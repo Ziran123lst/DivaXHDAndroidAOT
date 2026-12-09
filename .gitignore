@@ -81,3 +81,7 @@ port/runtime/test_divax_guest_runtime
 
 # 项目构建文件需跟踪（覆盖上面的 Makefile 通用规则）
 !port/runtime/Makefile
+
+# Python bytecode
+__pycache__/
+*.pyc
