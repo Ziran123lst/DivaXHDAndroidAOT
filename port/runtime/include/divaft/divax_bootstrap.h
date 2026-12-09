@@ -41,6 +41,13 @@ struct DivaxBootstrapStats {
   size_t import_unbound = 0;    // 无绑定（走 unbound stub，返回 ORBIS_OK）
 };
 
+// ApplyImportsToImage 的结果统计。
+struct ImportBindStats {
+  size_t bound = 0;          // 已写入 HLE 桩地址的 GOT 槽数
+  size_t unbound = 0;        // NID 无绑定、无桩地址而跳过
+  size_t out_of_bounds = 0;  // GOT 槽越界而跳过
+};
+
 // 运行时装配：持有 HleWire、宿主陷阱、PM4 录制后端与用户后端。
 // 生命周期：backend 须活过本对象（本对象只持有引用），其余部件由本对象拥有。
 class DivaxBootstrap {
@@ -64,6 +71,12 @@ class DivaxBootstrap {
   // 宿主陷阱表：已为契约中全部已绑定 NID 分配桩。
   DivaxHostTrap& trap() { return trap_; }
   const DivaxHostTrap& trap() const { return trap_; }
+
+  // 把 eboot 导入表的 GOT 槽绑定到本 bootstrap 的 HLE 桩地址：
+  //   image[im.reloc_target] = trap().StubAddress(im.nid) + im.addend（addend 通常为 0）。
+  // 这样 guest 代码经 GOT 间接调用导入函数时，会落到宿主桩而非未解析地址。
+  // 需先用「从 LoadResult 构造」的重载（或手动 AllocateAll）为导入 NID 分配桩。
+  ImportBindStats ApplyImportsToImage(LoadResult* image) const;
 
   // PM4 录制品（经 WithPm4 注册产生）：查询最近一次/累计命令流。
   const DivaxPm4RecordingBackend* recorder() const { return recorder_; }

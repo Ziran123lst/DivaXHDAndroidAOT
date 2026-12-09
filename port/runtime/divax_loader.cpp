@@ -17,6 +17,11 @@ T ReadLE(const uint8_t* p) {
   return v;  // x86-64 与 ARM64 均小端
 }
 
+template <typename T>
+void WriteLE(uint8_t* p, T v) {
+  std::memcpy(p, &v, sizeof(T));
+}
+
 std::string CStr(const uint8_t* base, size_t off, size_t limit) {
   size_t end = off;
   while (end < limit && base[end] != 0) ++end;
@@ -56,6 +61,21 @@ bool DivaxLoader::IsLoadable(const std::vector<uint8_t>& data, std::string* reas
     }
   }
   return true;
+}
+
+RelocApplyStats DivaxLoader::ApplyRelativeRelocations(LoadResult* image, uint64_t guest_base) {
+  RelocApplyStats stats;
+  if (!image) return stats;
+  for (const auto& r : image->relative_relocs) {
+    // target 是相对映像基址的偏移，写入点必须完整落在 8 字节映像内。
+    if (r.target > image->image.size() || image->image.size() - r.target < sizeof(uint64_t)) {
+      ++stats.out_of_bounds;
+      continue;
+    }
+    WriteLE<uint64_t>(image->image.data() + r.target, guest_base + r.addend);
+    ++stats.applied;
+  }
+  return stats;
 }
 
 bool DivaxLoader::UnwrapSelf(const std::vector<uint8_t>& data, size_t* elf_offset,
@@ -222,6 +242,7 @@ bool DivaxLoader::Relocate(const std::vector<uint8_t>& file_data, size_t /*elf_o
         if (h1 != std::string::npos) im.lib_code = n.substr(h1 + 1, h2 - h1 - 1);
         if (h2 != std::string::npos) im.mod_code = n.substr(h2 + 1);
         im.reloc_target = target;
+        im.addend = ReadLE<uint64_t>(blob.data() + off + 16);
         out->imports.push_back(im);
       }
     }

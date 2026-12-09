@@ -145,6 +145,45 @@ void TestRealEboot(const char* path) {
     if (im.nid == "zwY0YV91TTI") { has_gnm = true; break; }
   }
   CHECK(has_gnm);
+
+  // ── 重定位应用：image[target] 必须被写成 guest_base + addend ────────────
+  auto img = loader.Load(path, 0x12340000);  // 用一个非默认基址才能测出差异
+  CHECK(img.ok);
+  constexpr uint64_t kBase = 0x12340000;
+  const auto st = DivaxLoader::ApplyRelativeRelocations(&img, kBase);
+  CHECK(st.applied == img.relative_relocs.size());
+  CHECK(st.out_of_bounds == 0);
+  bool all_written = true;
+  for (const auto& rel : img.relative_relocs) {
+    uint64_t v = 0;
+    std::memcpy(&v, img.image.data() + rel.target, sizeof(v));
+    if (v != kBase + rel.addend) { all_written = false; break; }
+  }
+  CHECK(all_written);
+  // 幂等：重复应用结果不变。
+  DivaxLoader::ApplyRelativeRelocations(&img, kBase);
+  uint64_t first = 0, second = 0;
+  const auto& r0 = img.relative_relocs[0];
+  std::memcpy(&first, img.image.data() + r0.target, sizeof(first));
+  DivaxLoader::ApplyRelativeRelocations(&img, kBase);
+  std::memcpy(&second, img.image.data() + r0.target, sizeof(second));
+  CHECK(first == second && first == kBase + r0.addend);
+}
+
+// 覆盖 ApplyRelativeRelocations 的边界：越界 target 跳过并计数。
+void TestRelocBounds() {
+  std::printf("\n[重定位应用边界]\n");
+  LoadResult img;
+  img.image.assign(0x40, 0);
+  img.relative_relocs.push_back({0x20, 0x100});   // 合法
+  img.relative_relocs.push_back({0x3c, 0x200});   // target+8 越界（0x3c+8 > 0x40）
+  img.relative_relocs.push_back({0x100, 0x300});  // target 越界
+  const auto st = DivaxLoader::ApplyRelativeRelocations(&img, 0x9000);
+  CHECK(st.applied == 1);
+  CHECK(st.out_of_bounds == 2);
+  uint64_t v = 0;
+  std::memcpy(&v, img.image.data() + 0x20, sizeof(v));
+  CHECK(v == 0x9000 + 0x100);
 }
 
 }  // namespace
@@ -152,6 +191,7 @@ void TestRealEboot(const char* path) {
 int main(int argc, char** argv) {
   TestIsLoadable();
   TestSyntheticElf();
+  TestRelocBounds();
   // 测试循环统一传契约路径；这里只接受看起来像 eboot 的参数，否则用默认探测。
   const char* eboot = "/workspace/ext/base/CUSA02908/eboot.bin";
   if (argc > 1 && std::strstr(argv[1], "eboot") != nullptr) eboot = argv[1];

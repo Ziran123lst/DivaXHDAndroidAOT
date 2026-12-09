@@ -6,6 +6,7 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <optional>
 #include <span>
 #include <vector>
@@ -149,6 +150,35 @@ void TestLoaderHandoff(const char* contract) {
   CHECK(boot.stats().trap_stubs == boot.stats().import_bound);
   // eboot 里真实的 Gnm submit NID 必须从导入表拿到桩。
   CHECK(boot.trap().StubAddress("zwY0YV91TTI") != 0);
+
+  // ── 导入 GOT 槽绑定：把桩地址写进 eboot 映像的导入槽 ────────────────────
+  auto writable = loader.Load("/workspace/ext/base/CUSA02908/eboot.bin");
+  CHECK(writable.ok);
+  if (writable.ok) {
+    const auto bind = boot.ApplyImportsToImage(&writable);
+    // import_bound 统计的是唯一 NID；bind.bound 统计的是 GOT 槽（一个 NID 可有多个槽）。
+    CHECK(bind.bound >= boot.stats().import_bound);
+    CHECK(bind.bound + bind.unbound + bind.out_of_bounds == writable.imports.size());
+    CHECK(bind.out_of_bounds == 0);
+    // 逐槽核对：image[reloc_target] == StubAddress(nid) + addend。
+    bool all_bound = true;
+    for (const auto& im : writable.imports) {
+      const uint64_t stub = boot.trap().StubAddress(im.nid);
+      if (stub == 0) continue;  // 未绑定的导入本就跳过
+      uint64_t v = 0;
+      std::memcpy(&v, writable.image.data() + im.reloc_target, sizeof(v));
+      if (v != stub + im.addend) { all_bound = false; break; }
+    }
+    CHECK(all_bound);
+    // Gnm submit 的 GOT 槽必须指向它的桩地址。
+    for (const auto& im : writable.imports) {
+      if (im.nid != "zwY0YV91TTI") continue;
+      uint64_t v = 0;
+      std::memcpy(&v, writable.image.data() + im.reloc_target, sizeof(v));
+      CHECK(v == boot.trap().StubAddress("zwY0YV91TTI"));
+      break;
+    }
+  }
 }
 }  // namespace
 

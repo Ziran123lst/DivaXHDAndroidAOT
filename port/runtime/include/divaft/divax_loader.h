@@ -46,7 +46,14 @@ struct Segment {
 
 struct ImportSymbol {
   std::string nid, lib_code, mod_code;
-  uint64_t reloc_target;  // 重定位写入的 guest 地址
+  uint64_t reloc_target;  // 重定位写入的 guest 地址（GOT 槽，相对映像基址）
+  uint64_t addend = 0;    // RELA addend；PS4 的 JUMP_SLOT/GLOB_DAT 通常为 0
+};
+
+// ApplyRelativeRelocations 的结果统计。
+struct RelocApplyStats {
+  size_t applied = 0;        // 成功写入的 RELATIVE 重定位数
+  size_t out_of_bounds = 0;  // target 越界、被跳过的数量
 };
 
 struct ExportSymbol {
@@ -82,7 +89,13 @@ struct LoadResult {
 class DivaxLoader {
  public:
   // 从文件加载 eboot（SELF 或 ELF）。guest_base 为映像映射基址。
+  // 注意：Load 只「解析」重定位到 result.relative_relocs / imports，不写入 image。
+  // 需要在选定最终加载基址后调用 ApplyRelativeRelocations 完成重定位。
   LoadResult Load(const std::string& path, uint64_t guest_base = 0x10000);
+
+  // 把 RELATIVE 重定位应用到映像：image[target] = guest_base + addend（小端 8 字节）。
+  // target 是相对映像基址的偏移；越界目标跳过并计入 out_of_bounds。可重复调用（幂等）。
+  static RelocApplyStats ApplyRelativeRelocations(LoadResult* image, uint64_t guest_base);
 
   // 是否是可加载的已解密 SELF/ELF（拒绝零售加密）。
   static bool IsLoadable(const std::vector<uint8_t>& data, std::string* reason);

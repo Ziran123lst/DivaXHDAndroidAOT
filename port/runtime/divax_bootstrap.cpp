@@ -5,6 +5,7 @@
 #include "divaft/hle_divax_all.h"
 
 #include <algorithm>
+#include <cstring>
 #include <fstream>
 #include <sstream>
 
@@ -80,6 +81,27 @@ DivaxBootstrap::DivaxBootstrap(DivaxVideoBackend* backend, const std::string& co
   }
   stats_.import_unbound = stats_.import_total - stats_.import_bound;
   stats_.trap_stubs = trap_.size();
+}
+
+ImportBindStats DivaxBootstrap::ApplyImportsToImage(LoadResult* image) const {
+  ImportBindStats stats;
+  if (!image) return stats;
+  for (const auto& im : image->imports) {
+    if (im.reloc_target > image->image.size() ||
+        image->image.size() - im.reloc_target < sizeof(uint64_t)) {
+      ++stats.out_of_bounds;
+      continue;
+    }
+    const uint64_t stub = trap_.StubAddress(im.nid);
+    if (stub == 0) {
+      ++stats.unbound;
+      continue;
+    }
+    const uint64_t value = stub + im.addend;
+    std::memcpy(image->image.data() + im.reloc_target, &value, sizeof(value));
+    ++stats.bound;
+  }
+  return stats;
 }
 
 }  // namespace divaft
