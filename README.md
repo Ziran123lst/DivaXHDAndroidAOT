@@ -3,11 +3,15 @@
 参照 [`Ziran123lst/divaft-aot`](https://github.com/Ziran123lst/divaft-aot)
 （DIVA/FTDX CUSA08053 → Android/ARM64 原生 AOT 移植）建立的移植骨架。
 
-**当前状态：P0 / P1 / P2 / P3 已完成，P4（HLE 契约）准备就绪。** 已用 AOT 静态重编译产出 DIVA X 的
+**当前状态：P0–P3 完成，P4 已产出首个可编译 HLE 模块。** 已用 AOT 静态重编译产出 DIVA X 的
 **ARM64 native code**（`libbbaot.so`，29.3 MB，27,639 函数，零 lift 失败）。
-修复了 PS4 符号库名还原，并从 shadPS4 提取 4,303 条 NID 字典，把 646 个导入的
-**函数名覆盖率从 55.6% 提升到 87.3%**，生成可直接对接参考工程 `HleWire::LoadContract` 的
-`data/contract_divax.tsv`。剩余 P4 实现 / P5 图形 / P6 音视频 / P7 性能。
+从 shadPS4 提取 4,303 条 NID 字典，646 个导入的**函数名覆盖率 87.3%**，
+生成可对接 `HleWire::LoadContract` 的 `data/contract_divax.tsv`。
+
+**首个 HLE 模块 `port/runtime/hle_posix_divax.cpp`**：23 个 libScePosix 函数，
+本机编译零警告、18 项测试全过（这是真正的代码产物，不只是分析文档）。
+发现 PS4 NID 全局稳定（359 个同名函数中 349 个 NID 相同），10 个例外是参考工程自造。
+剩余 P4 其余库 / P5 图形 / P6 音视频 / P7 性能。
 
 → [`docs/移植进度.md`](docs/移植进度.md)（含复现命令与实测统计）
 
@@ -39,6 +43,11 @@ divax-port/
     ├── ref_contract_CUSA08053.tsv  参考工程 643 条 HLE 契约（复用基线）
     ├── nid_dict_shadps4.tsv        shadPS4 4303 条 NID→函数名（社区字典）
     └── contract_divax.tsv          DIVA X 646 条契约，可对接 HleWire ★
+└── port/runtime/                   ★ 首个可编译 HLE 模块
+    ├── include/divaft/hle_posix_divax.h
+    ├── hle_posix_divax.cpp         23 个 posix 函数（DIVA X 真 NID）
+    ├── test_hle_posix_divax.cpp    18 项单元测试
+    └── Makefile                    make test 本机验证
 ```
 
 ## 快速开始
