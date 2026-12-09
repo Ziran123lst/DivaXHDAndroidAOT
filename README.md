@@ -3,7 +3,7 @@
 参照 [`Ziran123lst/divaft-aot`](https://github.com/Ziran123lst/divaft-aot)
 （DIVA/FTDX CUSA08053 → Android/ARM64 原生 AOT 移植）建立的移植骨架。
 
-**当前状态：P0–P4 完成，606 个 HLE 绑定、缺口 0；P5 真实 GPU/APK 出画面待做。** DIVA X 的 AOT 已产出 ARM64 共享库
+**当前状态：P0–P4 完成，606 个 HLE 绑定、缺口 0；P5 已补 PM4 命令流解析层，真实 GPU/APK 出画面待做。** DIVA X 的 AOT 已产出 ARM64 共享库
 `libbbaot.so`（29.3 MB，27,639 函数，零 lift 失败），不随本仓库分发。646 个导入中已识别 565 个名称，
 可通过 `HleWire::LoadContract` 加载 `data/contract_divax.tsv`。
 
@@ -13,7 +13,7 @@ HLE 已覆盖契约中全部非 bundled 导入：646 − 40 = **606 个绑定，
 对话框与外设按"取消/未连接"降级、42 个未知 NID 走记录型占位。
 AOT 宿主桩编组层（`divax_host_trap.cpp`）把 guest 寄存器/栈/XMM 参数编组成 HLE 调用，
 并按 ABI 弹出返回地址——这是这些绑定能真正被 AOT 代码调到的前提。
-本机验证：`make -C port/runtime test`（12 套测试 / 636 项断言，默认与 ASan+UBSan 构建均通过；
+本机验证：`make -C port/runtime test`（13 套测试 / 952 项断言，默认与 ASan+UBSan 构建均通过；
 需同级 `divaft-aot` 参考工程）。
 
 两个关键修正：
@@ -70,7 +70,8 @@ divax-port/
     ├── divax_host_trap.cpp         AOT 宿主桩编组（寄存器/栈/XMM → HLE）
     ├── divax_guest_call.cpp        guest 回调桥
     ├── hle_divax_all.cpp           统一注册入口
-    ├── test_hle_*.cpp              12 个测试套件（636 项断言）
+    ├── divax_pm4.cpp / *_backend.h PM4 命令流解析 + 后端装饰器
+    ├── test_hle_*.cpp / test_divax_pm4.cpp  13 个测试套件（952 项断言）
     └── Makefile                    make test 本机验证（含覆盖率闸门）
 ```
 

@@ -1,6 +1,7 @@
 // Guest ABI and NIDs cross-checked against shadPS4 videoout, gnmdriver and systemservice.
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "divaft/hle_videoout_system_divax.h"
+#include "divaft/divax_pm4_backend.h"
 
 #include <algorithm>
 #include <array>
@@ -76,8 +77,18 @@ static_assert(sizeof(GuestSystemEvent) == 8196 && offsetof(GuestSystemEvent, pay
 // Guest pointer accesses follow HleWire's identity-mapped memory contract.
 struct Graphics {
   explicit Graphics(DivaxVideoBackend* b) : backend(b) { slots.fill(-1); }
+  // 可选 PM4 录制：把宿主后端包一层装饰器，Submit 时顺带解析命令流。
+  // owned_backend 必须与 backend 同生命期且析构顺序正确（见成员声明顺序）。
+  Graphics(DivaxVideoBackend* b, DivaxPm4RecordingBackend::Mapper mapper)
+      : owned_backend(b ? std::make_unique<DivaxPm4RecordingBackend>(*b, std::move(mapper))
+                        : nullptr),
+        backend(owned_backend ? owned_backend.get() : nullptr) {
+    slots.fill(-1);
+  }
   std::mutex mutex;
-  DivaxVideoBackend* const backend;
+  // owned_backend 声明在 backend 之前，先构造后析构，保证 backend 指针始终有效。
+  std::unique_ptr<DivaxPm4RecordingBackend> owned_backend;
+  DivaxVideoBackend* backend;
   bool open = false;
   std::array<int32_t, kSlots> slots;
   std::array<bool, kGroups> groups{};
@@ -109,8 +120,12 @@ std::shared_ptr<Graphics> graphics_slot;
 
 }  // namespace
 
-size_t RegisterGraphicsDivaxHle(HleWire& wire, DivaxVideoBackend* backend) {
-  auto state = std::make_shared<Graphics>(backend);
+namespace {
+// 内部实现：enable_pm4 为真时用装饰器包住 backend，并保留在 Graphics 中。
+size_t RegisterGraphicsImpl(HleWire& wire, DivaxVideoBackend* backend, bool enable_pm4,
+                            DivaxPm4RecordingBackend::Mapper mapper) {
+  auto state = enable_pm4 ? std::make_shared<Graphics>(backend, std::move(mapper))
+                          : std::make_shared<Graphics>(backend);
   {
     std::lock_guard lock(graphics_slot_mutex);
     graphics_slot = state;
@@ -305,6 +320,32 @@ size_t RegisterGraphicsDivaxHle(HleWire& wire, DivaxVideoBackend* backend) {
     return 0;
   });
   return n;
+}
+}  // namespace
+
+size_t RegisterGraphicsDivaxHle(HleWire& wire, DivaxVideoBackend* backend) {
+  return RegisterGraphicsImpl(wire, backend, false, {});
+}
+
+const DivaxPm4RecordingBackend* RegisterGraphicsDivaxHleWithPm4(
+    HleWire& wire, DivaxVideoBackend* backend,
+    DivaxPm4RecordingBackend::Mapper mapper) {
+  RegisterGraphicsImpl(wire, backend, true, std::move(mapper));
+  std::lock_guard lock(graphics_slot_mutex);
+  return graphics_slot && graphics_slot->owned_backend ? graphics_slot->owned_backend.get()
+                                                       : nullptr;
+}
+
+const Pm4CommandList* DivaxGraphicsPm4Last() {
+  std::lock_guard lock(graphics_slot_mutex);
+  return graphics_slot && graphics_slot->owned_backend ? &graphics_slot->owned_backend->last()
+                                                       : nullptr;
+}
+
+const Pm4CommandList::Stats* DivaxGraphicsPm4Total() {
+  std::lock_guard lock(graphics_slot_mutex);
+  return graphics_slot && graphics_slot->owned_backend ? &graphics_slot->owned_backend->total()
+                                                       : nullptr;
 }
 
 size_t RegisterSystemServiceDivaxHle(HleWire& wire) {

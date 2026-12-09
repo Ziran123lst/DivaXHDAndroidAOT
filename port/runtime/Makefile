@@ -28,6 +28,7 @@ MODULES = \
 	hle_unknown_divax.cpp \
 	hle_stub.cpp \
 	divax_guest_call.cpp \
+	divax_pm4.cpp \
 	hle_divax_all.cpp
 
 OBJS = $(addprefix $(OBJDIR)/,$(MODULES:.cpp=.o)) \
@@ -35,7 +36,8 @@ OBJS = $(addprefix $(OBJDIR)/,$(MODULES:.cpp=.o)) \
 
 TESTS = test_hle_posix_divax test_hle_rtc_sysmodule test_hle_pad_userservice \
 	test_hle_videoout_system test_hle_host_trap test_hle_fios test_hle_kernel \
-	test_hle_libc test_hle_gnm test_hle_platform test_hle_all test_hle_coverage
+	test_hle_libc test_hle_gnm test_hle_platform test_hle_all test_hle_coverage \
+	test_divax_pm4
 
 .PHONY: all test clean
 
@@ -57,6 +59,9 @@ $(OBJDIR)/hle_wire.o: $(REF)/hle_wire.cpp
 	$(CXX) $(CXXFLAGS) $(INC) -c $< -o $@
 
 test_hle_%: test_hle_%.cpp $(LIB)
+	$(CXX) $(CXXFLAGS) $(INC) $< $(LIB) -o $@
+
+test_divax_pm4: test_divax_pm4.cpp $(LIB)
 	$(CXX) $(CXXFLAGS) $(INC) $< $(LIB) -o $@
 
 clean:
