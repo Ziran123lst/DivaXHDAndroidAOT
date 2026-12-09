@@ -30,6 +30,8 @@ MODULES = \
 	hle_stub.cpp \
 	divax_guest_call.cpp \
 	divax_pm4.cpp \
+	divax_gfx_ir.cpp \
+	divax_vulkan_cmd.cpp \
 	divax_loader.cpp \
 	divax_bootstrap.cpp \
 	divax_guest_runtime.cpp \
@@ -42,7 +44,7 @@ TESTS = test_hle_posix_divax test_hle_rtc_sysmodule test_hle_pad_userservice \
 	test_hle_videoout_system test_hle_host_trap test_hle_fios test_hle_kernel \
 	test_hle_libc test_hle_gnm test_hle_platform test_hle_all test_hle_coverage \
 	test_hle_eboot_gap test_divax_pm4 test_divax_bootstrap test_divax_loader \
-	test_divax_guest_runtime
+	test_divax_guest_runtime test_divax_gfx_translate
 
 .PHONY: all test clean
 
@@ -76,6 +78,9 @@ test_divax_loader: test_divax_loader.cpp $(LIB)
 	$(CXX) $(CXXFLAGS) $(INC) $< $(LIB) -o $@
 
 test_divax_guest_runtime: test_divax_guest_runtime.cpp $(LIB)
+	$(CXX) $(CXXFLAGS) $(INC) $< $(LIB) -o $@
+
+test_divax_gfx_translate: test_divax_gfx_translate.cpp $(LIB)
 	$(CXX) $(CXXFLAGS) $(INC) $< $(LIB) -o $@
 
 clean:
