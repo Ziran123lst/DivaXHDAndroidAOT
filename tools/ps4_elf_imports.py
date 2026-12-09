@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
 """
-ps4_elf_imports.py — 从 PS4 ELF/SELF 提取导入 NID 清单
+ps4_elf_imports.py — 从 PS4 ELF/SELF 提取导入 NID 清单（含库名还原）
 
 依据 bb-recomp 的 shared/prepare/ps4.cpp 实现：
-  DT_SCE_SYMTAB / DT_SCE_SYMTABSZ 与 DT_SCE_STRTAB / DT_SCE_STRSIZE
-  都是相对 PT_SCE_DYNLIBDATA 段的偏移（不是虚拟地址）。
-
-符号名格式：`<11字符NID>#<库名>`，导入符号 st_shndx == 0。
+  - DT_SCE_SYMTAB / DT_SCE_SYMTABSZ、DT_SCE_STRTAB / DT_SCE_STRSIZE
+    都是相对 PT_SCE_DYNLIBDATA 段的偏移（不是虚拟地址）。
+  - 符号名格式：`<11字符NID>#<lib_key>#<mod_key>`
+    两个 key 是 encode_id(value>>48) 生成的短码，需用动态标签还原：
+       0x61000013 / 0x61000015 -> libraries
+       0x6100000d / 0x6100000f -> modules
+       value: key=encode_id(value>>48), name=string_at(strings, value&0xffffffff),
+              version=(value>>32)&0xffff
+    本工具以 lib_key（第二个字段）映射到库名。
 
 用法：
     python3 ps4_elf_imports.py eboot.elf --out imports.tsv
@@ -14,7 +19,6 @@ ps4_elf_imports.py — 从 PS4 ELF/SELF 提取导入 NID 清单
 """
 import struct, sys
 
-PT_LOAD = 1
 PT_DYNAMIC = 2
 PT_SCE_DYNLIBDATA = 0x61000000
 
@@ -22,6 +26,24 @@ DT_SCE_STRTAB = 0x61000035
 DT_SCE_STRSIZE = 0x61000037
 DT_SCE_SYMTAB = 0x61000039
 DT_SCE_SYMTABSZ = 0x6100003F
+
+# library / module 定义标签
+DT_LIB_A = 0x61000013
+DT_LIB_B = 0x61000015
+DT_MOD_A = 0x6100000d
+DT_MOD_B = 0x6100000f
+
+ID_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-"
+
+
+def encode_id(value):
+    """bb-recomp ps4.cpp: encode_id —— 整数转 PS4 短键。"""
+    r = ID_ALPHABET[value & 63]
+    value >>= 6
+    while value:
+        r = ID_ALPHABET[value & 63] + r
+        value >>= 6
+    return r
 
 
 def find_elf(d):
@@ -53,12 +75,15 @@ def parse(data):
     if not dyn or not lib:
         raise SystemExit(f"缺少 PT_DYNAMIC / PT_SCE_DYNLIBDATA（段类型: {[hex(p[0]) for p in phdrs]}）")
 
+    # 动态标签可能重复（library/module 各多条），全部收集
     tags = {}
+    dyn_entries = []
     for pos in range(dyn[1], dyn[1] + dyn[2], 16):
         tag, val = struct.unpack("<QQ", data[pos:pos + 16])
         if tag == 0:
             break
         tags[tag] = val
+        dyn_entries.append((tag, val))
 
     blob = data[lib[1]:lib[1] + lib[2]]
     a, n = tags[DT_SCE_SYMTAB], tags[DT_SCE_SYMTABSZ]
@@ -67,8 +92,21 @@ def parse(data):
     strings = blob[sa:sa + sn]
 
     def s(off):
+        if off < 0 or off >= len(strings):
+            return ""
         end = strings.find(b"\x00", off)
         return strings[off:end].decode("ascii", "replace") if end >= 0 else ""
+
+    # 还原 key -> 库名 / 模块名 映射
+    libraries = {}  # key -> (name, version)
+    modules = {}
+    for tag, val in dyn_entries:
+        if tag in (DT_LIB_A, DT_LIB_B):
+            key = encode_id(val >> 48)
+            libraries[key] = (s(val & 0xffffffff), (val >> 32) & 0xffff)
+        elif tag in (DT_MOD_A, DT_MOD_B):
+            key = encode_id(val >> 48)
+            modules[key] = (s(val & 0xffffffff), (val >> 32) & 0xffff)
 
     out = []
     for pos in range(0, len(syms), 24):
@@ -77,9 +115,15 @@ def parse(data):
         full = s(nameoff)
         if not full:
             continue
-        nid, sep, libname = full.partition("#")
+        parts = full.split("#")
+        nid = parts[0]
+        libname = ""
+        modname = ""
+        if len(parts) >= 3:
+            libname = libraries.get(parts[1], ("", 0))[0]
+            modname = modules.get(parts[2], ("", 0))[0]
         is_import = (shndx == 0 and (info & 15) == 2)
-        out.append(dict(nid=nid, lib=libname if sep else "", name=full,
+        out.append(dict(nid=nid, lib=libname, mod=modname, name=full,
                         import_=is_import, value=value, size=size,
                         info=info, shndx=shndx))
     return base, out
@@ -91,12 +135,14 @@ def main():
     data = open(sys.argv[1], "rb").read()
     base, rows = parse(data)
     imps = [r for r in rows if r["import_"]]
-    print(f"ELF 偏移 {base:#x} ｜ 符号 {len(rows)} ｜ 导入 {len(imps)} ｜ 库 {len(set(r['lib'] for r in imps))}", file=sys.stderr)
+    libs = sorted(set(r["lib"] for r in imps if r["lib"]))
+    print(f"ELF 偏移 {base:#x} ｜ 符号 {len(rows)} ｜ 导入 {len(imps)} ｜ 库 {len(libs)}", file=sys.stderr)
 
     out = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else None
     lines = ["# nid\tlib\tname"]
     for r in imps:
-        lines.append("\t".join([r["nid"], r["lib"], r["name"]]))
+        lib = r["lib"] or "(未知)"
+        lines.append("\t".join([r["nid"], lib, r["name"]]))
     text = "\n".join(lines) + "\n"
     if out:
         open(out, "w", encoding="utf-8").write(text)

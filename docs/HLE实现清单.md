@@ -1,0 +1,463 @@
+# DIVA X HLE 实现清单
+
+导入总数 **646** ｜ 来源合并覆盖率 **87.3%**
+
+
+| 来源 | 数量 | 说明 |
+|---|---:|---|
+| 参考工程已实现 | 359 | NID 在 FTDX 契约中，HLE 代码可直接复用 |
+| shadPS4 有函数名 | 205 | 仅知函数名，需新写 HLE（或用 shadPS4 实现移植） |
+| 未知 | 82 | 需查更多 NID 字典或逆向 |
+
+> **重要：bundled PRX 可覆盖大批「未知」NID。** 游戏自带 `sce_module/libc.prx`（903–973 KB）
+> 和 `libSceFios2.prx`（428–433 KB），均为可加载 SELF。参考工程对 libc/Fios2 采用的正是
+> **bundled 策略**（contract.tsv 中 234 条 source=），运行时直接加载随附 PRX、无需写 HLE。
+> 因此下表中 `libc` 26 个、`libSceFios2` 13 个、「未知」项**大概率走 bundled 即可解决**，
+> 真正需要新写 HLE 的「未知」主要在无随附 PRX 的库（kernel 11、Hmd 5、PlayGo 4 等）。
+
+## 按库统计
+
+| 库 | 总数 | 参考工程 | shadPS4 | 未知 |
+|---|---:|---:|---:|---:|
+| libc | 139 | 112 | 1 | 26 |
+| libSceGnmDriver | 106 | 94 | 12 | 0 |
+| libkernel | 60 | 28 | 21 | 11 |
+| libSceFios2 | 35 | 22 | 0 | 13 |
+| libScePosix | 26 | 3 | 20 | 3 |
+| libSceNpTus | 23 | 0 | 22 | 1 |
+| libSceHmd | 21 | 0 | 16 | 5 |
+| libSceVideoOut | 16 | 7 | 8 | 1 |
+| libSceAudio3d | 13 | 0 | 12 | 1 |
+| libSceNpManager | 13 | 5 | 5 | 3 |
+| libSceVrTracker | 12 | 0 | 12 | 0 |
+| libSceNgs2 | 11 | 7 | 4 | 0 |
+| libSceCamera | 10 | 0 | 9 | 1 |
+| libScePlayGo | 10 | 0 | 6 | 4 |
+| libSceSaveData | 10 | 8 | 1 | 1 |
+| libSceVideodec2 | 10 | 0 | 10 | 0 |
+| libSceUsbStorage | 9 | 0 | 7 | 2 |
+| libSceRtc | 8 | 5 | 2 | 1 |
+| libSceNpTrophy | 7 | 7 | 0 | 0 |
+| libSceHmdSetupDialog | 6 | 0 | 6 | 0 |
+| libScePad | 6 | 6 | 0 | 0 |
+| libSceAppContent | 5 | 5 | 0 | 0 |
+| libSceContentExport | 5 | 5 | 0 | 0 |
+| libSceContentSearch | 5 | 5 | 0 | 0 |
+| libSceImeDialog | 5 | 5 | 0 | 0 |
+| libSceJpegDec | 5 | 5 | 0 | 0 |
+| libSceMove | 5 | 0 | 4 | 1 |
+| libSceMsgDialog | 5 | 5 | 0 | 0 |
+| libScePngDec | 5 | 0 | 4 | 1 |
+| libSceSaveDataDialog | 5 | 5 | 0 | 0 |
+| libSceIme | 4 | 1 | 2 | 1 |
+| libSceJpegEnc | 4 | 4 | 0 | 0 |
+| libSceMouse | 4 | 1 | 1 | 2 |
+| libSceNetCtl | 4 | 0 | 4 | 0 |
+| libScePngEnc | 4 | 0 | 4 | 0 |
+| libSceScreenShot | 4 | 4 | 0 | 0 |
+| libSceSigninDialog | 4 | 0 | 4 | 0 |
+| libSceSystemService | 4 | 3 | 1 | 0 |
+| libSceUserService | 4 | 3 | 1 | 0 |
+| libSceAudioIn | 3 | 0 | 3 | 0 |
+| libSceNet | 3 | 0 | 1 | 2 |
+| libSceSysmodule | 3 | 3 | 0 | 0 |
+| libSceHttp | 2 | 0 | 1 | 1 |
+| libSceSsl | 2 | 0 | 1 | 1 |
+| libSceCommonDialog | 1 | 1 | 0 | 0 |
+
+## 待实现函数（shadPS4 已知函数名，参考工程无）
+
+这些函数 shadPS4 已有名字与语义，优先移植其实现。
+
+### libSceNpTus (22)
+- `sceNpTusAbortRequest` — NID `2eq1bMwgZYo`
+- `sceNpTusAddAndGetVariable` — NID `cRVmNrJDbG8`
+- `sceNpTusAddAndGetVariableVUser` — NID `ukr6FBSrkJw`
+- `sceNpTusCreateNpTitleCtx` — NID `BIkMmUfNKWM`
+- `sceNpTusCreateRequest` — NID `3bh2aBvvmvM`
+- `sceNpTusDeleteMultiSlotData` — NID `0DT5bP6YzBo`
+- `sceNpTusDeleteMultiSlotDataVUser` — NID `xutwCvsydkk`
+- `sceNpTusDeleteMultiSlotVariable` — NID `mYhbiRtkE1Y`
+- `sceNpTusDeleteMultiSlotVariableVUser` — NID `o02Mtf8G6V0`
+- `sceNpTusDeleteNpTitleCtx` — NID `H3uq7x0sZOI`
+- `sceNpTusDeleteRequest` — NID `CcIH40dYS88`
+- `sceNpTusGetData` — NID `XOzszO4ONWU`
+- `sceNpTusGetDataVUser` — NID `GQHCksS7aLs`
+- `sceNpTusGetMultiSlotDataStatus` — NID `pgcNwFHoOL4`
+- `sceNpTusGetMultiSlotDataStatusVUser` — NID `NGCeFUl5ckM`
+- `sceNpTusGetMultiSlotVariable` — NID `F+eQlfcka98`
+- `sceNpTusGetMultiSlotVariableVUser` — NID `uFxVYJEkcmc`
+- `sceNpTusSetData` — NID `4NrufkNCkiE`
+- `sceNpTusSetDataVUser` — NID `+RhzSuuXwxo`
+- `sceNpTusSetMultiSlotVariable` — NID `c6aYoa47YgI`
+- `sceNpTusSetMultiSlotVariableVUser` — NID `1Cz0hTJFyh4`
+- `sceNpTusTryAndSetVariable` — NID `ukC55HsotJ4`
+
+### libkernel (21)
+- `TlsGetAddr` — NID `vNe1w4diLCs`
+- `posix_pthread_equal` — NID `3PtV6p3QNX4`
+- `posix_pthread_exit` — NID `3kg7rT0NQIs`
+- `sceKernelClose` — NID `UK2Tl2DWUns`
+- `sceKernelCreateEventFlag` — NID `BpFoboUJoZU`
+- `sceKernelCreateSema` — NID `188x57JYp0g`
+- `sceKernelDeleteEqueue` — NID `jpFjmgAC5AE`
+- `sceKernelDeleteEventFlag` — NID `8mql9OcQnd4`
+- `sceKernelDeleteSema` — NID `R1Jvn8bSCW8`
+- `sceKernelGetProcessTimeCounter` — NID `fgxnMeTNUtY`
+- `sceKernelGetdents` — NID `j2AIqSqJP0w`
+- `sceKernelLoadStartModule` — NID `wzvqT4UqKX8`
+- `sceKernelOpen` — NID `1G3lF1Gg1k8`
+- `sceKernelRead` — NID `Cg4srZ6TKbU`
+- `sceKernelSetEventFlag` — NID `IOnSvHzqu6A`
+- `sceKernelSignalSema` — NID `4czppHBiriw`
+- `sceKernelStat` — NID `eV9wAD2riIA`
+- `sceKernelStopUnloadModule` — NID `QKd0qM58Qes`
+- `sceKernelWaitEventFlag` — NID `JTvBflhYazQ`
+- `sceKernelWaitSema` — NID `Zxa0VhQVTsk`
+- `sceKernelWrite` — NID `4wSze92BhLI`
+
+### libScePosix (20)
+- `posix_munmap` — NID `UqDGjXA5yUM`
+- `posix_nanosleep` — NID `yS8U2TGCe1A`
+- `posix_open` — NID `wuCroIGjt2g`
+- `posix_pthread_attr_destroy` — NID `zHchY8ft5pk`
+- `posix_pthread_attr_setguardsize` — NID `JKyG3SWyA10`
+- `posix_pthread_attr_setschedparam` — NID `euKRgm0Vn2M`
+- `posix_pthread_attr_setstacksize` — NID `2Q0z6rnBrTE`
+- `posix_pthread_cond_broadcast` — NID `mkx2fVhNMsg`
+- `posix_pthread_cond_destroy` — NID `RXXqi4CtF8w`
+- `posix_pthread_cond_signal` — NID `2MOy+rUfuhQ`
+- `posix_pthread_cond_timedwait` — NID `27bAgiJmOh0`
+- `posix_pthread_cond_wait` — NID `Op8TBGY5KHg`
+- `posix_pthread_detach` — NID `+U1R4WtXvoc`
+- `posix_pthread_equal` — NID `7Xl257M4VNI`
+- `posix_pthread_join` — NID `h9CcP3J0oVM`
+- `posix_pthread_mutex_destroy` — NID `ltCfaGr2JGE`
+- `posix_pthread_mutex_lock` — NID `7H0iTOciTLo`
+- `posix_pthread_mutex_unlock` — NID `2Z+PpY6CaJg`
+- `posix_pthread_self` — NID `EotR8a3ASf4`
+- `posix_pthread_yield` — NID `B5GmVDKwpn0`
+
+### libSceHmd (16)
+- `sceHmdClose` — NID `6biw1XHTSqQ`
+- `sceHmdGetDeviceInformation` — NID `thDt9upZlp8`
+- `sceHmdGetFieldOfView` — NID `NPQwYFqi0bs`
+- `sceHmdOpen` — NID `d2g5Ij7EUzo`
+- `sceHmdReprojectionFinalize` — NID `ZrV5YIqD09I`
+- `sceHmdReprojectionInitialize` — NID `OuygGEWkins`
+- `sceHmdReprojectionQueryGarlicBuffAlign` — NID `TkcANcGM0s8`
+- `sceHmdReprojectionQueryGarlicBuffSize` — NID `z0KtN1vqF2E`
+- `sceHmdReprojectionQueryOnionBuffSize` — NID `kLUAkN6a1e8`
+- `sceHmdReprojectionSetDisplayBuffers` — NID `E+dPfjeQLHI`
+- `sceHmdReprojectionSetOutputMinColor` — NID `LjdLRysHU6Y`
+- `sceHmdReprojectionStart` — NID `dntZTJ7meIU`
+- `sceHmdReprojectionStartWideNear` — NID `3JyuejcNhC0`
+- `sceHmdReprojectionStartWithOverlay` — NID `kcldQ7zLYQQ`
+- `sceHmdReprojectionStop` — NID `vzMEkwBQciM`
+- `sceHmdReprojectionUnsetDisplayBuffers` — NID `iGNNpDDjcwo`
+
+### libSceAudio3d (12)
+- `sceAudio3dAudioOutClose` — NID `pZlOm1aF3aA`
+- `sceAudio3dAudioOutOpen` — NID `ucEsi62soTo`
+- `sceAudio3dAudioOutOutput` — NID `7NYEzJ9SJbM`
+- `sceAudio3dBedWrite` — NID `9tEwE0GV0qo`
+- `sceAudio3dInitialize` — NID `UmCvjSmuZIw`
+- `sceAudio3dObjectReserve` — NID `jO2tec4dJ2M`
+- `sceAudio3dObjectSetAttributes` — NID `4uyHN9q4ZeU`
+- `sceAudio3dPortAdvance` — NID `lw0qrdSjZt8`
+- `sceAudio3dPortClose` — NID `OyVqOeVNtSk`
+- `sceAudio3dPortOpen` — NID `XeDDK0xJWQA`
+- `sceAudio3dPortPush` — NID `VEVhZ9qd4ZY`
+- `sceAudio3dTerminate` — NID `WW1TS2iz5yc`
+
+### libSceGnmDriver (12)
+- `sceGnmDrawIndexIndirectMulti` — NID `5q95ravnueg`
+- `sceGnmDrawIndirectMulti` — NID `f5QQLp9rzGk`
+- `sceGnmDrawInitToDefaultContextState` — NID `8lH54sfjfmU`
+- `sceGnmValidateDisableDiagnostics` — NID `SXw4dZEkgpA`
+- `sceGnmValidateDispatchCommandBuffers` — NID `qGP74T5OWJc`
+- `sceGnmValidateDrawCommandBuffers` — NID `hsZPf1lON7E`
+- `sceGnmValidateGetDiagnosticInfo` — NID `RX7XCNSaL6I`
+- `sceGnmValidateGetDiagnostics` — NID `5SHGNwLXBV4`
+- `sceGnmValidateGetVersion` — NID `HzMN7ANqYEc`
+- `sceGnmValidateOnSubmitEnabled` — NID `rTIV11nMQuM`
+- `sceGnmValidateResetState` — NID `MBMa6EFu4Ko`
+- `sceGnmValidationRegisterMemoryCheckCallback` — NID `Q7t4VEYLafI`
+
+### libSceVrTracker (12)
+- `sceVrTrackerGetPlayAreaWarningInfo` — NID `zvyKP0Z3UvU`
+- `sceVrTrackerGetResult` — NID `76OBvrrQXUc`
+- `sceVrTrackerGetTime` — NID `XoeWzXlrnMw`
+- `sceVrTrackerGpuSubmit` — NID `TVegDMLaBB8`
+- `sceVrTrackerGpuWaitAndCpuProcess` — NID `ARhgpXvwoR0`
+- `sceVrTrackerInit` — NID `QkRl7pART9M`
+- `sceVrTrackerQueryMemory` — NID `K7yhYrsIBPc`
+- `sceVrTrackerRecalibrate` — NID `EUCaQtXXYNI`
+- `sceVrTrackerRegisterDevice` — NID `sIh8GwcevaQ`
+- `sceVrTrackerSetDurationUntilStatusNotTracking` — NID `qBjnR0HtMYI`
+- `sceVrTrackerTerm` — NID `IBv4P3q1pQ0`
+- `sceVrTrackerUnregisterDevice` — NID `Q8skQqEwn5c`
+
+### libSceVideodec2 (10)
+- `sceVideodec2AllocateComputeQueue` — NID `eD+X2SmxUt4`
+- `sceVideodec2CreateDecoder` — NID `CNNRoRYd8XI`
+- `sceVideodec2Decode` — NID `852F5+q6+iM`
+- `sceVideodec2DeleteDecoder` — NID `jwImxXRGSKA`
+- `sceVideodec2Flush` — NID `l1hXwscLuCY`
+- `sceVideodec2GetPictureInfo` — NID `NtXRa3dRzU0`
+- `sceVideodec2QueryComputeMemoryInfo` — NID `RnDibcGCPKw`
+- `sceVideodec2QueryDecoderMemoryInfo` — NID `qqMCwlULR+E`
+- `sceVideodec2ReleaseComputeQueue` — NID `UvtA3FAiF4Y`
+- `sceVideodec2Reset` — NID `wJXikG6QFN8`
+
+### libSceCamera (9)
+- `sceCameraClose` — NID `OMS9LlcrvBo`
+- `sceCameraGetFrameData` — NID `mxgMmR+1Kr0`
+- `sceCameraIsAttached` — NID `p6n3Npi3YY4`
+- `sceCameraIsValidFrameData` — NID `U3BVwQl2R5Q`
+- `sceCameraOpen` — NID `BHn83xrF92E`
+- `sceCameraSetConfig` — NID `VQ+5kAqsE2Q`
+- `sceCameraSetVideoSync` — NID `wpeyFwJ+UEI`
+- `sceCameraStart` — NID `9EpRYMy7rHU`
+- `sceCameraStop` — NID `2G2C0nmd++M`
+
+### libSceVideoOut (8)
+- `sceVideoOutAddVblankEvent` — NID `Xru92wHJRmg`
+- `sceVideoOutConfigureOutputMode_` — NID `N1bEoJ4SRw4`
+- `sceVideoOutDeleteVblankEvent` — NID `oNOQn3knW6s`
+- `sceVideoOutGetResolutionStatus` — NID `6kPnj51T62Y`
+- `sceVideoOutIsFlipPending` — NID `zgXifHT9ErY`
+- `sceVideoOutModeSetAny_` — NID `pjkDsgxli6c`
+- `sceVideoOutSubmitFlip` — NID `U46NwOiJpys`
+- `sceVideoOutUnregisterBuffers` — NID `N5KDtkIjjJ4`
+
+### libSceUsbStorage (7)
+- `sceUsbStorageGetDeviceList` — NID `mryrNITeYvI`
+- `sceUsbStorageInit` — NID `BDDZwF5kuTc`
+- `sceUsbStorageIsExist` — NID `tO8DvyElInw`
+- `sceUsbStorageRegisterCallback` — NID `vFkdkzJgSpw`
+- `sceUsbStorageRequestMap` — NID `IDYJZSeBgDs`
+- `sceUsbStorageRequestUnmap` — NID `fl3roYs7F9U`
+- `sceUsbStorageTerm` — NID `Wp8zHTocS5E`
+
+### libSceHmdSetupDialog (6)
+- `sceHmdSetupDialogClose` — NID `nmHzU4Gh0xs`
+- `sceHmdSetupDialogGetResult` — NID `6lVRHMV5LY0`
+- `sceHmdSetupDialogInitialize` — NID `NB1Y2kA2jCY`
+- `sceHmdSetupDialogOpen` — NID `NNgiV4T+akU`
+- `sceHmdSetupDialogTerminate` — NID `+z4OJmFreZc`
+- `sceHmdSetupDialogUpdateStatus` — NID `Ud7j3+RDIBg`
+
+### libScePlayGo (6)
+- `scePlayGoClose` — NID `Uco1I0dlDi8`
+- `scePlayGoGetLocus` — NID `uWIYLFkkwqk`
+- `scePlayGoGetToDoList` — NID `Nn7zKwnA5q0`
+- `scePlayGoInitialize` — NID `ts6GlZOKRrE`
+- `scePlayGoOpen` — NID `M1Gma1ocrGE`
+- `scePlayGoSetInstallSpeed` — NID `4AAcTU9R3XM`
+
+### libSceNpManager (5)
+- `sceNpCheckNpAvailability` — NID `2rsFmlGWleQ`
+- `sceNpCreateRequest` — NID `GpLQDNKICac`
+- `sceNpGetOnlineId` — NID `XDncXQIJUSk`
+- `sceNpGetParentalControlInfo` — NID `ilwLM4zOmu4`
+- `sceNpWaitAsync` — NID `jyi5p9XWUSs`
+
+### libSceMove (4)
+- `sceMoveOpen` — NID `HzC60MfjJxU`
+- `sceMoveReadStateLatest` — NID `ttU+JOhShl4`
+- `sceMoveReadStateRecent` — NID `f2bcpK6kJfg`
+- `sceMoveSetVibration` — NID `IFQwtT2CeY0`
+
+### libSceNetCtl (4)
+- `sceNetCtlCheckCallback` — NID `iQw3iQPhvUQ`
+- `sceNetCtlGetState` — NID `uBPlr0lbuiI`
+- `sceNetCtlInit` — NID `gky0+oaNM4k`
+- `sceNetCtlTerm` — NID `Z4wwCFiBELQ`
+
+### libSceNgs2 (4)
+- `sceNgs2ParseWaveformData` — NID `hyVLT2VlOYk`
+- `sceNgs2RackCreateWithAllocator` — NID `U546k6orxQo`
+- `sceNgs2RackGetInfo` — NID `M4LYATRhRUE`
+- `sceNgs2SystemCreateWithAllocator` — NID `mPYgU4oYpuY`
+
+### libScePngDec (4)
+- `scePngDecCreate` — NID `m0uW+8pFyaw`
+- `scePngDecDecode` — NID `WC216DD3El4`
+- `scePngDecDelete` — NID `QbD+eENEwo8`
+- `scePngDecParseHeader` — NID `U6h4e5JRPaQ`
+
+### libScePngEnc (4)
+- `scePngEncCreate` — NID `7aGTPfrqT9s`
+- `scePngEncDelete` — NID `RUrWdwTWZy8`
+- `scePngEncEncode` — NID `xgDjJKpcyHo`
+- `scePngEncQueryMemorySize` — NID `9030RnBDoh4`
+
+### libSceSigninDialog (4)
+- `sceSigninDialogInitialize` — NID `mlYGfmqE3fQ`
+- `sceSigninDialogOpen` — NID `JlpJVoRWv7U`
+- `sceSigninDialogTerminate` — NID `LXlmS6PvJdU`
+- `sceSigninDialogUpdateStatus` — NID `Bw31liTFT3A`
+
+### libSceAudioIn (3)
+- `sceAudioInClose` — NID `Jh6WbHhnI68`
+- `sceAudioInInput` — NID `LozEOU8+anM`
+- `sceAudioInOpen` — NID `5NE8Sjc7VC8`
+
+### libSceIme (2)
+- `sceImeKeyboardGetInfo` — NID `VkqLPArfFdc`
+- `sceImeKeyboardOpen` — NID `eaFXjfJv3xs`
+
+### libSceRtc (2)
+- `sceRtcConvertLocalTimeToUtc` — NID `8Yr143yEnRo`
+- `sceRtcGetTime_t` — NID `BtqmpTRXHgk`
+
+### libSceHttp (1)
+- `sceHttpInit` — NID `A9cVMUtEp4Y`
+
+### libSceMouse (1)
+- `sceMouseOpen` — NID `RaqxZIf6DvE`
+
+### libSceNet (1)
+- `sceNetPoolCreate` — NID `dgJBaeJnGpo`
+
+### libSceSaveData (1)
+- `sceSaveDataDelete` — NID `S1GkePI17zQ`
+
+### libSceSsl (1)
+- `sceSslInit` — NID `hdpVEUDFW3s`
+
+### libSceSystemService (1)
+- `sceSystemServiceReceiveEvent` — NID `656LMQSrg6U`
+
+### libSceUserService (1)
+- `sceUserServiceGetEvent` — NID `yH17Q6NWtVg`
+
+### libc (1)
+- `internal_exp2` — NID `dnaeGXbjP6E`
+
+## 完全未知（需查字典 / 逆向）
+
+### libc (26)
+- `EH-x713A99c`
+- `DuW5ZqZv-70`
+- `ob5xAW4ln-0`
+- `tcVi5SivF7Q`
+- `c41UEHVtiEA`
+- `VUzjXknPPBs`
+- `9yDWMxEFdJU`
+- `CkY0AVa-frg`
+- `-QgqOT5u2Vk`
+- `zvl6nrvd0sE`
+- `b-xTWRgI1qw`
+- `6ei1eQn2WIc`
+- `mnufPlYbnN0`
+- `pDFe-IgbTPg`
+- `u0XOsuOmOzc`
+- `nlaojL9hDtA`
+- `m5wN+SwZOR4`
+- `q0F6yS-rCms`
+- `kHg45qPC6f0`
+- `kDZvoVssCgQ`
+- `-kU6bB4M-+k`
+- `oVkZ8W8-Q8A`
+- `fiOgmWkP+Xc`
+- `Lyx2DzUL7Lc`
+- `iU0z6SdUNbI`
+- `uVRcM2yFdP4`
+
+### libSceFios2 (13)
+- `6jTNxzXckKU`
+- `YlKCkfJL+Y8`
+- `X+7rIfY97Ps`
+- `bfgo2Otmqz0`
+- `q8CfetImdIY`
+- `FdjoqFQOlt0`
+- `w13Ojm7ON9o`
+- `n5TUlwdhGSA`
+- `vtHd00f0O50`
+- `bDupEgbQ6Fk`
+- `OY8v8WDzn3s`
+- `2wvqS7Odb6M`
+- `U6Qhv-QWXTc`
+
+### libkernel (11)
+- `kBwCPsYX-m4`
+- `-Wreprtu0Qs`
+- `El+cQ20DynU`
+- `eXbUSpEaTsA`
+- `DzES9hQF4f4`
+- `4+h9EzwKF4I`
+- `smWEktiyyG0`
+- `F8bUHwAG284`
+- `g+PZd2hiacg`
+- `kDh-NfxgMtE`
+- `oib76F-12fk`
+
+### libSceHmd (5)
+- `BWY-qKM5hxE`
+- `s-J66ar9g50`
+- `IWybWbR-xvA`
+- `z-RMILqP6tE`
+- `mKa8scOc4-k`
+
+### libScePlayGo (4)
+- `v6EZ-YWRdMs`
+- `-RJWNMK3fC8`
+- `-Q1-u1a7p0g`
+- `MPe0EeBGM-E`
+
+### libSceNpManager (3)
+- `p-o74CnoNzY`
+- `GFhVUpRmbHE`
+- `bMG3cVmUmuk`
+
+### libScePosix (3)
+- `K-jXhbt2gn4`
+- `wtkt-teR1so`
+- `OxhIB8LB-PQ`
+
+### libSceMouse (2)
+- `cAnT0Rw-IwU`
+- `x8qnXqh-tiM`
+
+### libSceNet (2)
+- `K7RlrTkI-mw`
+- `cTGkc6-TBlI`
+
+### libSceUsbStorage (2)
+- `-GvBqz54ssU`
+- `+Ib-MHNUf80`
+
+### libSceAudio3d (1)
+- `1HXxo-+1qCw`
+
+### libSceCamera (1)
+- `WZpxnSAM-ds`
+
+### libSceHttp (1)
+- `Ik-KpLTlf7Q`
+
+### libSceIme (1)
+- `-4GCfYdNF1s`
+
+### libSceMove (1)
+- `j1ITE-EoJmE`
+
+### libSceNpTus (1)
+- `-SUR+UoLS6c`
+
+### libScePngDec (1)
+- `-6srIGbLTIU`
+
+### libSceRtc (1)
+- `M1TvFst-jrM`
+
+### libSceSaveData (1)
+- `85zul--eGXs`
+
+### libSceSsl (1)
+- `0K1yQ6Lv-Yc`
+
+### libSceVideoOut (1)
+- `uquVH4-Du78`
