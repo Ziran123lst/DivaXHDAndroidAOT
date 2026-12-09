@@ -1,26 +1,36 @@
 # DIVA X HLE 实现清单
 
-导入总数 **646** ｜ 已识别名称 **565（87.5%）** ｜ 已注册 HLE **91 项**
+导入总数 **646** ｜ 已识别名称 **565（87.5%）** ｜ 已绑定 HLE **606 项**（非 bundled 缺口 0）
 
-## 已注册并完成本机测试的 HLE（91 项，含有限语义的绑定）
+> 本清单的"已绑定"表示 NID 有实现入口，不等于功能等价。完整语义等级与剩余工作见
+> [`移植报告.md`](移植报告.md)。
 
-| 模块 | 函数数 | NID 来源 | 语义参考 | 测试 |
-|---|---:|---|---|---:|
-| `hle_posix_divax.cpp` | 23 | DIVA X 真 NID | shadPS4 kernel/threads | 18 项 |
-| `hle_rtc_sysmodule_divax.cpp` | 10 | DIVA X 真 NID | shadPS4 rtc/sysmodule | 20 项 |
-| `hle_pad_userservice_divax.cpp` | 10 | DIVA X 真 NID | shadPS4 pad/userservice | 41 项 |
-| `hle_videoout_system_divax.cpp` | 26 | DIVA X 真 NID | shadPS4 videoout/gnmdriver/systemservice | 89 项 |
-| `hle_fios_divax.cpp` | 22 | DIVA X 真 NID | 官方 SDK 原型 + 参考工程布局 | 67 项 |
-| `divax_host_trap.cpp` | — | NID → 桩地址 | bb-recomp RECOMP_ABI 宿主调用约定 | 49 项 |
+## 已绑定并完成本机测试的 HLE（606 项）
 
-- libScePad 6 个（`scePadInit/Open/Read/ReadState/GetControllerInformation/SetVibration`）、
-  libSceUserService 4 个（`sceUserServiceInitialize/Terminate/GetInitialUser/GetEvent`）—— 玩家输入/用户事件。
-- libSceVideoOut 16 个、libSceSystemService 4 个、libSceGnmDriver 6 个；后者仅覆盖基础提交，未实现 PM4 翻译。
-- `AddVblankEvent` 和 `DeleteVblankEvent` 已绑定，但需要内核事件队列适配；当前明确返回未接入错误。
-- libSceFios2 22 个：FH/DH/Stat/异步 Op/IOFilter，同步接口映射宿主 POSIX，`/app0` → 游戏根。
-  契约里另有 13 个由随附 `libSceFios2.prx` 提供（bundled），不需要 HLE。
+| 模块 | 绑定 | 语义等级 | 测试 |
+|---|---:|---|---:|
+| `hle_posix_divax.cpp` | 23 | 真 | 18 项 |
+| `hle_rtc_sysmodule_divax.cpp` | 10 | 真 | 20 项 |
+| `hle_pad_userservice_divax.cpp` | 10 | 真 | 41 项 |
+| `hle_videoout_system_divax.cpp` | 26 | 半（无 GPU 后端） | 89 项 |
+| `hle_fios_divax.cpp` | 22 | 真（POSIX 后端） | 67 项 |
+| `hle_kernel_divax.cpp` | 49 | 真 | 74 项 |
+| `hle_libc_divax.cpp` | 112 | 真 | 77 项 |
+| `hle_gnm_divax.cpp` | 100 | 半（63 真 + 记录型） | 65 项 |
+| `hle_storage_divax.cpp` | 42 | 真/降级 | 108 项（platform 合计） |
+| `hle_np_divax.cpp` | 50 | 降级（离线分支） | 同上 |
+| `hle_audio_divax.cpp` | 26 | 半（输出静音） | 同上 |
+| `hle_codec_divax.cpp` | 27 | 半（头解析真） | 同上 |
+| `hle_ui_divax.cpp` | 20 | 降级（对话框取消） | 同上 |
+| `hle_vr_divax.cpp` | 47 | 降级（设备未连接） | 同上 |
+| `hle_unknown_divax.cpp` | 42 | 记录型占位 | 同上 |
+| `divax_host_trap.cpp` | — | AOT 调用边界 | 49 项 |
+
 - `divax_host_trap.cpp` 不是 HLE 函数，而是**调用边界**：把 AOT guest 的寄存器/栈/XMM 编组成
-  HLE 调用并弹返回地址。没有它，上面 91 个绑定在 AOT 运行时里都调不到。
+  HLE 调用并弹返回地址。没有它，上面 606 个绑定在 AOT 运行时里都调不到。
+- `hle_unknown_divax.cpp` 的 42 项不是"实现"，是返回 0 并统计调用次数的记录型占位，
+  用来在运行期抓真实调用点再逆向。
+- 契约里 40 条 `bundled` 由随附 `libc.prx` / `libSceFios2.prx` 提供，不需要写 HLE。
 
 下面按**名称来源**统计，不代表已实现或可直接复用。
 

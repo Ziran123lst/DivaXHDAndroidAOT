@@ -20,6 +20,7 @@
 #include "divaft/hle_wire.h"
 
 #include <cstdint>
+#include <string>
 
 namespace divaft {
 
@@ -33,6 +34,9 @@ size_t RegisterFiosDivaxHle(HleWire& wire);
 // 宿主路径配置。/app0 与已登记挂载点都映射到宿主目录；未匹配的路径原样交给 POSIX。
 void DivaxFiosSetGameRoot(const char* host_dir);
 void DivaxFiosMount(const char* guest_point, const char* host_dir);
+
+// 把 guest 路径按当前挂载表翻译成宿主路径（libkernel 的 sceKernelOpen/Stat 等共用）。
+std::string DivaxFiosMapPath(const std::string& guest_path);
 
 // 注入异步 op 完成回调（可为 nullptr：只记统计，不回调 guest）。
 void DivaxFiosSetCallbackInvoker(DivaxFiosCallback cb);

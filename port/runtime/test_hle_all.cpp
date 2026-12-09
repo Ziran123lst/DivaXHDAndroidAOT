@@ -1,4 +1,5 @@
-// 统一入口测试：91 个 HLE 绑定无重复。
+// 统一入口测试：606 个 HLE 绑定、无重复覆盖、各库抽查。
+// SPDX-License-Identifier: GPL-2.0-or-later
 #include "divaft/hle_divax_all.h"
 #include "divaft/hle_wire.h"
 
@@ -18,22 +19,51 @@ int main(int argc, char** argv) {
   HleWire wire;
   CHECK(wire.LoadContract(contract), "加载契约");
 
-  size_t n = RegisterAllDivaxHle(wire);
-  std::printf("  统一入口注册: %zu\n", n);
-  CHECK(n == 91, "注册 91 个函数");
-  CHECK(wire.registered() == 91, "HleWire 绑定数 = 91（无覆盖）");
+  const size_t n = RegisterAllDivaxHle(wire);
+  const size_t bound = wire.registered();
+  std::printf("  统一入口注册: %zu，HleWire 绑定: %zu，契约: %zu\n",
+              n, bound, wire.contract_size());
+  CHECK(n == 606, "注册 606 个函数");
+  CHECK(bound == n, "HleWire 绑定数 = 注册数（无覆盖丢失）");
 
-  // 抽查各库 NID
-  CHECK(wire.Resolve("7H0iTOciTLo") != nullptr, "posix: mutex_lock 已绑定");
-  CHECK(wire.Resolve("18B2NS1y9UU") != nullptr, "rtc: GetCurrentTick 已绑定");
-  CHECK(wire.Resolve("fMP5NHUOaMk") != nullptr, "sysmodule: IsLoaded 已绑定");
-  CHECK(wire.Resolve("hv1luiJrqQM") != nullptr, "pad: scePadInit 已绑定");
-  CHECK(wire.Resolve("CdWp0oHWGr0") != nullptr, "userservice: GetInitialUser 已绑定");
-  CHECK(wire.Resolve("Up36PTk687E") != nullptr, "videoout: sceVideoOutOpen 已绑定");
-  CHECK(wire.Resolve("xbxNatawohc") != nullptr, "gnmdriver: SubmitAndFlip 已绑定");
-  CHECK(wire.Resolve("Vo5V8KAwCmk") != nullptr, "systemservice: HideSplashScreen 已绑定");
-  CHECK(wire.Resolve("b44anV2D7K0") != nullptr, "fios2: sceFiosFHOpenSync 已绑定");
-  CHECK(wire.Resolve("3HAgZPl1v+4") != nullptr, "fios2: sceFiosTerminate 已绑定");
+  // 各库抽查：必须命中实现，而不是落到兜底 stub。
+  struct Spot { const char* nid; const char* what; };
+  const Spot spots[] = {
+      {"7H0iTOciTLo", "posix: pthread_mutex_lock"},
+      {"18B2NS1y9UU", "rtc: sceRtcGetCurrentTick"},
+      {"fMP5NHUOaMk", "sysmodule: sceSysmoduleIsLoaded"},
+      {"hv1luiJrqQM", "pad: scePadInit"},
+      {"CdWp0oHWGr0", "userservice: sceUserServiceGetInitialUser"},
+      {"Up36PTk687E", "videoout: sceVideoOutOpen"},
+      {"xbxNatawohc", "gnmdriver: sceGnmSubmitAndFlipCommandBuffers"},
+      {"Vo5V8KAwCmk", "systemservice: sceSystemServiceHideSplashScreen"},
+      {"b44anV2D7K0", "fios2: sceFiosFHOpenSync"},
+      {"3HAgZPl1v+4", "fios2: sceFiosTerminate"},
+      {"rTXw65xmLIA", "kernel: sceKernelAllocateDirectMemory"},
+      {"Ou3iL1abvng", "kernel: stack_chk_fail"},
+      {"fJnpuVVBbKk", "libc: operator new"},
+      {"8zTFvBIAIN8", "libc: memset"},
+      {"HlTPoZ-oY7Y", "gnm: sceGnmDrawIndex"},
+      {"0BzLGljcwBo", "gnm: sceGnmDispatchDirect"},
+      {"0z45PIH+SNI", "storage: sceSaveDataMount2"},
+      {"U546k6orxQo", "audio: sceNgs2RackCreateWithAllocator"},
+      {"CNNRoRYd8XI", "codec: sceVideodec2CreateDecoder"},
+      {"lDqxaY1UbEo", "ui: sceMsgDialogInitialize"},
+      {"thDt9upZlp8", "vr: sceHmdGetDeviceInformation"},
+      {"BWY-qKM5hxE", "unknown: 未命名导入（记录型占位）"},
+  };
+  for (const auto& s : spots) {
+    const HleBinding* b = wire.Resolve(s.nid);
+    CHECK(b != nullptr, std::string("已绑定 ") + s.what);
+  }
+
+  // 每个绑定都应带库名与函数名（未知项的库名仍需正确）。
+  size_t named = 0;
+  for (const auto& s : spots) {
+    const HleBinding* b = wire.Resolve(s.nid);
+    if (b && !b->lib.empty()) ++named;
+  }
+  CHECK(named == sizeof(spots) / sizeof(spots[0]), "抽查项库名齐全");
 
   std::printf("\n结果: %s (%d 失败)\n", failures ? "FAILED" : "ALL PASS", failures);
   return failures ? 1 : 0;

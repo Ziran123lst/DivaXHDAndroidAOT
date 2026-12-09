@@ -47,4 +47,14 @@ size_t RegisterSystemServiceDivaxHle(HleWire& wire);
 // 由宿主注入系统事件。参数最多 8192 字节；最多保留 256 条待取事件。
 void DivaxPushSystemServiceEvent(int32_t event_type, const void* param, uint32_t param_size);
 
+// ── GnmDriver 与 VideoOut 共享端口状态的桥 ───────────────────────────────────
+// sceGnmRequestFlipAndSubmitDone 要先提交命令再翻页，这两步分属 GnmDriver 与
+// VideoOut 两个库。RegisterGraphicsDivaxHle 把端口状态登记到这里，GnmDriver 侧
+// 通过下面三个函数操作同一份状态（同一进程只有一个游戏，单实例足够）。
+bool DivaxGraphicsAvailable();
+bool DivaxGraphicsSubmitDone();
+bool DivaxGraphicsSubmitAndFlip(int32_t handle, int32_t index, int32_t mode, int64_t arg);
+// 诊断：累计翻页次数与提交次数（无后端时也能观察游戏节奏）。
+uint64_t DivaxGraphicsFlipCount();
+
 }  // namespace divaft

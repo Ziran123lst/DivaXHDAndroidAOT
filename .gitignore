@@ -68,13 +68,8 @@ Testing/
 .cache/
 
 # HLE 本机测试编译出的二进制（源码 test_hle_*.cpp 仍跟踪）
-port/runtime/test_hle_posix_divax
-port/runtime/test_hle_rtc_sysmodule
-port/runtime/test_hle_pad_userservice
-port/runtime/test_hle_videoout_system
-port/runtime/test_hle_host_trap
-port/runtime/test_hle_fios
-port/runtime/test_hle_all
+port/runtime/test_hle_*
+!port/runtime/test_hle_*.cpp
 
 # 项目构建文件需跟踪（覆盖上面的 Makefile 通用规则）
 !port/runtime/Makefile

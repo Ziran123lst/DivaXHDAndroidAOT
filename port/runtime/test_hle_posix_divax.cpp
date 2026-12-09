@@ -81,6 +81,8 @@ int main(int argc, char** argv) {
   CHECK(wire.ContractName("Op8TBGY5KHg") == "posix_pthread_cond_wait",
         "ContractName 反查函数名");
 
+  divaft::DivaxPosixSyncCleanup();
+
   std::printf("\n结果: %s (%d 失败)\n", failures ? "FAILED" : "ALL PASS", failures);
   return failures ? 1 : 0;
 }

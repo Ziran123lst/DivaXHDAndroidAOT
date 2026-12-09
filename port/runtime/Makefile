@@ -1,60 +1,63 @@
 # DIVA X HLE 模块本机验证构建
-# 编译 hle_wire.cpp + 各 hle_*_divax.cpp + 单元测试，不依赖 FEX/shadPS4
+# 把全部 hle_*_divax.cpp 编成静态库，再逐个链接单元测试；不依赖 FEX/shadPS4。
 CXX ?= g++
-CXXFLAGS ?= -std=c++20 -Wall -Wextra -O2 -pthread
+CXXFLAGS ?= -std=c++20 -Wall -Wextra -Werror -O2 -pthread
+AR ?= ar
 
 REF = ../../../divaft-aot/divaft-port/runtime
-INC = $(addprefix -I,$(REF)/include include)
-WIRE = $(REF)/hle_wire.cpp
+INC = -I$(REF)/include -Iinclude
 CONTRACT = ../../data/contract_divax.tsv
+OBJDIR = build
+LIB = $(OBJDIR)/libdivaxhle.a
 
-.PHONY: all test posix rtc paduserservice videoout trap fios allmods clean
+MODULES = \
+	hle_posix_divax.cpp \
+	hle_rtc_sysmodule_divax.cpp \
+	hle_pad_userservice_divax.cpp \
+	hle_videoout_system_divax.cpp \
+	hle_fios_divax.cpp \
+	hle_kernel_divax.cpp \
+	hle_libc_divax.cpp \
+	hle_gnm_divax.cpp \
+	hle_storage_divax.cpp \
+	hle_np_divax.cpp \
+	hle_audio_divax.cpp \
+	hle_codec_divax.cpp \
+	hle_ui_divax.cpp \
+	hle_vr_divax.cpp \
+	hle_unknown_divax.cpp \
+	hle_stub.cpp \
+	divax_guest_call.cpp \
+	hle_divax_all.cpp
+
+OBJS = $(addprefix $(OBJDIR)/,$(MODULES:.cpp=.o)) \
+	$(OBJDIR)/divax_host_trap.o $(OBJDIR)/hle_wire.o
+
+TESTS = test_hle_posix_divax test_hle_rtc_sysmodule test_hle_pad_userservice \
+	test_hle_videoout_system test_hle_host_trap test_hle_fios test_hle_kernel \
+	test_hle_libc test_hle_gnm test_hle_platform test_hle_all test_hle_coverage
+
+.PHONY: all test clean
 
 all: test
 
-test: posix rtc paduserservice videoout trap fios allmods
+test: $(TESTS)
+	@for t in $(TESTS); do echo "=== $$t ==="; ./$$t $(CONTRACT) || exit 1; done
 
-posix: test_hle_posix_divax
-	./test_hle_posix_divax $(CONTRACT)
+$(LIB): $(OBJS)
+	@mkdir -p $(OBJDIR)
+	$(AR) rcs $@ $^
 
-rtc: test_hle_rtc_sysmodule
-	./test_hle_rtc_sysmodule $(CONTRACT)
+$(OBJDIR)/%.o: %.cpp
+	@mkdir -p $(OBJDIR)
+	$(CXX) $(CXXFLAGS) $(INC) -c $< -o $@
 
-paduserservice: test_hle_pad_userservice
-	./test_hle_pad_userservice $(CONTRACT)
+$(OBJDIR)/hle_wire.o: $(REF)/hle_wire.cpp
+	@mkdir -p $(OBJDIR)
+	$(CXX) $(CXXFLAGS) $(INC) -c $< -o $@
 
-videoout: test_hle_videoout_system
-	./test_hle_videoout_system $(CONTRACT)
-
-trap: test_hle_host_trap
-	./test_hle_host_trap $(CONTRACT)
-
-fios: test_hle_fios
-	./test_hle_fios $(CONTRACT)
-
-allmods: test_hle_all
-	./test_hle_all $(CONTRACT)
-
-test_hle_posix_divax: test_hle_posix_divax.cpp hle_posix_divax.cpp $(WIRE)
-	$(CXX) $(CXXFLAGS) $(INC) $^ -o $@
-
-test_hle_rtc_sysmodule: test_hle_rtc_sysmodule.cpp hle_rtc_sysmodule_divax.cpp $(WIRE)
-	$(CXX) $(CXXFLAGS) $(INC) $^ -o $@
-
-test_hle_pad_userservice: test_hle_pad_userservice.cpp hle_pad_userservice_divax.cpp $(WIRE)
-	$(CXX) $(CXXFLAGS) $(INC) $^ -o $@
-
-test_hle_videoout_system: test_hle_videoout_system.cpp hle_videoout_system_divax.cpp $(WIRE)
-	$(CXX) $(CXXFLAGS) $(INC) $^ -o $@
-
-test_hle_host_trap: test_hle_host_trap.cpp divax_host_trap.cpp hle_videoout_system_divax.cpp hle_pad_userservice_divax.cpp $(WIRE)
-	$(CXX) $(CXXFLAGS) $(INC) $^ -o $@
-
-test_hle_fios: test_hle_fios.cpp hle_fios_divax.cpp $(WIRE)
-	$(CXX) $(CXXFLAGS) $(INC) $^ -o $@
-
-test_hle_all: test_hle_all.cpp hle_divax_all.cpp hle_posix_divax.cpp hle_rtc_sysmodule_divax.cpp hle_pad_userservice_divax.cpp hle_videoout_system_divax.cpp hle_fios_divax.cpp $(WIRE)
-	$(CXX) $(CXXFLAGS) $(INC) $^ -o $@
+test_hle_%: test_hle_%.cpp $(LIB)
+	$(CXX) $(CXXFLAGS) $(INC) $< $(LIB) -o $@
 
 clean:
-	rm -f test_hle_posix_divax test_hle_rtc_sysmodule test_hle_pad_userservice test_hle_videoout_system test_hle_host_trap test_hle_fios test_hle_all
+	rm -rf $(OBJDIR) $(TESTS)

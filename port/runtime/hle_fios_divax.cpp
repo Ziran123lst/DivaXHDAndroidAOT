@@ -429,4 +429,8 @@ size_t RegisterFiosDivaxHle(HleWire& wire) {
   return n;
 }
 
+std::string DivaxFiosMapPath(const std::string& guest_path) {
+  return MapPath(guest_path.c_str());
+}
+
 }  // namespace divaft

@@ -3,23 +3,26 @@
 参照 [`Ziran123lst/divaft-aot`](https://github.com/Ziran123lst/divaft-aot)
 （DIVA/FTDX CUSA08053 → Android/ARM64 原生 AOT 移植）建立的移植骨架。
 
-**当前状态：P0–P3 完成，P4 本机可注册 91 个 HLE 绑定。** DIVA X 的 AOT 已产出 ARM64 共享库
+**当前状态：P0–P4 完成，606 个 HLE 绑定、缺口 0；P5 真实 GPU/APK 出画面待做。** DIVA X 的 AOT 已产出 ARM64 共享库
 `libbbaot.so`（29.3 MB，27,639 函数，零 lift 失败），不随本仓库分发。646 个导入中已识别 565 个名称，
 可通过 `HleWire::LoadContract` 加载 `data/contract_divax.tsv`。
 
-图形 HLE 注册了 16 个 VideoOut 与 6 个 GnmDriver 入口。测试后端验证了显示缓冲生命周期、DCB/CCB
-描述符转发，以及提交被接受后才翻页。**还未接入真实 GPU 后端，也未验证 APK 出画面。**
-文件 IO 走 libSceFios2 的 22 个入口（FH/DH/Stat/异步 Op），`/app0` 映射到宿主游戏根。
+HLE 已覆盖契约中全部非 bundled 导入：646 − 40 = **606 个绑定，缺口 0**。
+其中 libc/kernel/posix/Fios/RTC/存档是完整语义；Gnm/VideoOut 有真实校验与提交/翻页桥，
+但**没有 PM4 翻译和真实 GPU 后端，也未验证 APK 出画面**；音频输出静音、编解码只解析头部、
+对话框与外设按"取消/未连接"降级、42 个未知 NID 走记录型占位。
 AOT 宿主桩编组层（`divax_host_trap.cpp`）把 guest 寄存器/栈/XMM 参数编组成 HLE 调用，
-并按 ABI 弹出返回地址——这是 69→91 这些绑定能真正被 AOT 代码调到的前提。
-本机验证：`make -C port/runtime test`（需同级 `divaft-aot` 参考工程）。
+并按 ABI 弹出返回地址——这是这些绑定能真正被 AOT 代码调到的前提。
+本机验证：`make -C port/runtime test`（12 套测试 / 636 项断言，默认与 ASan+UBSan 构建均通过；
+需同级 `divaft-aot` 参考工程）。
 
 两个关键修正：
 1. PS4 NID 全局稳定（359 个同名函数中 349 个 NID 相同），10 个例外是参考工程自造。
 2. **参考工程 643 条契约里只有 170 个真有实现**，DIVA X 真正可复用只有 123 个（非 359）。
 
-剩余 P4 其余库 / P5 图形 / P6 音视频 / P7 性能。
+剩余：P5 真实 GPU 后端与 AOT 联调 / P6 音视频 / P7 性能。
 
+→ [`docs/移植报告.md`](docs/移植报告.md)（完整结论、架构、验证与风险）★
 → [`docs/移植进度.md`](docs/移植进度.md)（含复现命令与实测统计）
 
 先读 → [`docs/可行性评估.md`](docs/可行性评估.md)
@@ -50,24 +53,25 @@ divax-port/
     ├── ref_contract_CUSA08053.tsv  参考工程 643 条 HLE 契约（复用基线）
     ├── nid_dict_shadps4.tsv        shadPS4 4304 条 NID→函数名（社区字典）
     └── contract_divax.tsv          DIVA X 646 条契约，可对接 HleWire ★
-└── port/runtime/                   ★ 可编译 HLE 模块（累计 91 个绑定）
+└── port/runtime/                   ★ 可编译 HLE 模块（606 个绑定）
     ├── include/divaft/
-    │   ├── hle_posix_divax.h
-    │   ├── hle_rtc_sysmodule_divax.h
-    │   ├── hle_pad_userservice_divax.h
-    │   ├── hle_videoout_system_divax.h
-    │   ├── hle_fios_divax.h
-    │   ├── divax_host_trap.h
-    │   └── hle_divax_all.h
-    ├── hle_posix_divax.cpp         23 个 posix 函数
-    ├── hle_rtc_sysmodule_divax.cpp 7 rtc + 3 sysmodule
-    ├── hle_pad_userservice_divax.cpp 6 pad + 4 userservice
-    ├── hle_videoout_system_divax.cpp 16 videoout + 6 gnmdriver + 4 systemservice
-    ├── hle_fios_divax.cpp          22 个 Fios2 文件 IO 函数
+    │   ├── hle_common.h            指针安全读写 / 错误码 / 注册助手
+    │   ├── hle_*_divax.h           17 个模块头文件
+    │   ├── divax_host_trap.h       AOT 宿主陷阱 ABI
+    │   └── divax_guest_call.h      guest 回调注入
+    ├── hle_posix_divax.cpp         23       hle_rtc_sysmodule_divax.cpp   10
+    ├── hle_pad_userservice_divax.cpp 10     hle_videoout_system_divax.cpp 26
+    ├── hle_fios_divax.cpp          22       hle_kernel_divax.cpp          49
+    ├── hle_libc_divax.cpp          112      hle_gnm_divax.cpp             100
+    ├── hle_storage_divax.cpp       42       hle_np_divax.cpp              50
+    ├── hle_audio_divax.cpp         26       hle_codec_divax.cpp           27
+    ├── hle_ui_divax.cpp            20       hle_vr_divax.cpp              47
+    ├── hle_unknown_divax.cpp       42       hle_stub.cpp                  记录型占位
     ├── divax_host_trap.cpp         AOT 宿主桩编组（寄存器/栈/XMM → HLE）
+    ├── divax_guest_call.cpp        guest 回调桥
     ├── hle_divax_all.cpp           统一注册入口
-    ├── test_hle_*.cpp              7 个测试套件（297 项断言）
-    └── Makefile                    make test 本机验证
+    ├── test_hle_*.cpp              12 个测试套件（636 项断言）
+    └── Makefile                    make test 本机验证（含覆盖率闸门）
 ```
 
 ## 快速开始

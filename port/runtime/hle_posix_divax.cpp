@@ -14,6 +14,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "divaft/hle_posix_divax.h"
 
+#include "divaft/divax_guest_call.h"
+
 #include <pthread.h>
 #include <sched.h>
 #include <time.h>
@@ -202,6 +204,137 @@ size_t RegisterPosixDivaxHle(HleWire& wire) {
     sched_yield(); return 0; });
 
   return n;
+}
+
+// ---------------------------------------------------------------------------
+// 供 libkernel 的 scePthread*/posix_pthread_* 复用同一套 backing（见头文件说明）。
+// ---------------------------------------------------------------------------
+namespace posix_backing {
+
+pthread_mutex_t* Mutex(uint64_t h) {
+  std::lock_guard<std::mutex> lk(g_sync_mu);
+  auto it = g_mutexes.find(h);
+  if (it != g_mutexes.end()) return it->second;
+  auto* m = new pthread_mutex_t;
+  pthread_mutexattr_t attr;
+  pthread_mutexattr_init(&attr);
+  pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_RECURSIVE);
+  pthread_mutex_init(m, &attr);
+  pthread_mutexattr_destroy(&attr);
+  g_mutexes[h] = m;
+  return m;
+}
+
+pthread_cond_t* Cond(uint64_t h) {
+  std::lock_guard<std::mutex> lk(g_sync_mu);
+  auto it = g_conds.find(h);
+  if (it != g_conds.end()) return it->second;
+  auto* c = new pthread_cond_t;
+  pthread_cond_init(c, nullptr);
+  g_conds[h] = c;
+  return c;
+}
+
+bool ReleaseMutex(uint64_t h) {
+  std::lock_guard<std::mutex> lk(g_sync_mu);
+  auto it = g_mutexes.find(h);
+  if (it == g_mutexes.end()) return false;
+  pthread_mutex_destroy(it->second);
+  delete it->second;
+  g_mutexes.erase(it);
+  return true;
+}
+
+bool ReleaseCond(uint64_t h) {
+  std::lock_guard<std::mutex> lk(g_sync_mu);
+  auto it = g_conds.find(h);
+  if (it == g_conds.end()) return false;
+  pthread_cond_destroy(it->second);
+  delete it->second;
+  g_conds.erase(it);
+  return true;
+}
+
+uint64_t ThreadCreate(uint64_t thread_addr, uint64_t entry, uint64_t arg, const char* name) {
+  if (!thread_addr || !entry) return EINVAL_;
+  auto* gt = new GuestThread;
+  {
+    std::lock_guard<std::mutex> lk(g_sync_mu);
+    if (g_threads.count(thread_addr)) {
+      delete gt;
+      return EINVAL_;
+    }
+    g_threads[thread_addr] = gt;
+  }
+  gt->th = std::thread([gt, entry, arg, nm = name ? std::string(name) : std::string()] {
+    if (!nm.empty()) {
+      // 宿主线程名上限 15 字节（含结尾），超长截断。
+      char buf[16] = {};
+      std::snprintf(buf, sizeof(buf), "%s", nm.c_str());
+      pthread_setname_np(pthread_self(), buf);
+    }
+    gt->retval = DivaxHasGuestInvoke() ? DivaxInvokeGuest(entry, &arg, 1) : arg;
+    // 与真实 pthread 一致：joinable 线程退出后资源由 join 回收；已 detach 的自行释放。
+    std::lock_guard<std::mutex> lk(g_sync_mu);
+    gt->done = true;
+    if (gt->detached) delete gt;
+  });
+  return 0;
+}
+
+uint64_t ThreadJoin(uint64_t thread_addr, uint64_t retval_addr) {
+  GuestThread* gt = nullptr;
+  {
+    std::lock_guard<std::mutex> lk(g_sync_mu);
+    auto it = g_threads.find(thread_addr);
+    if (it == g_threads.end()) return EINVAL_;
+    gt = it->second;
+    g_threads.erase(it);
+  }
+  if (gt->th.joinable()) gt->th.join();
+  if (retval_addr) *reinterpret_cast<uint64_t*>(retval_addr) = gt->retval;
+  delete gt;
+  return 0;
+}
+
+uint64_t ThreadDetach(uint64_t thread_addr) {
+  std::lock_guard<std::mutex> lk(g_sync_mu);
+  auto it = g_threads.find(thread_addr);
+  if (it == g_threads.end()) return EINVAL_;
+  GuestThread* gt = it->second;
+  g_threads.erase(it);
+  if (!gt->done) {
+    // 线程体退出时看到 detached 会自行 delete。
+    if (gt->th.joinable()) gt->th.detach();
+    gt->detached = true;
+  } else {
+    if (gt->th.joinable()) gt->th.join();  // 已 done：join 立即返回
+    delete gt;
+  }
+  return 0;
+}
+
+}  // namespace posix_backing
+
+void DivaxPosixSyncCleanup() {
+  std::lock_guard<std::mutex> lk(g_sync_mu);
+  for (auto& [_, m] : g_mutexes) {
+    pthread_mutex_destroy(m);
+    delete m;
+  }
+  g_mutexes.clear();
+  for (auto& [_, c] : g_conds) {
+    pthread_cond_destroy(c);
+    delete c;
+  }
+  g_conds.clear();
+  // 线程记录不 join：关闭阶段可能有线程还卡在 cond_wait 上，join 会挂死。
+  // detach 后交给宿主进程退出流程回收。
+  for (auto& [_, t] : g_threads) {
+    if (t->th.joinable()) t->th.detach();
+    delete t;
+  }
+  g_threads.clear();
 }
 
 }  // namespace divaft

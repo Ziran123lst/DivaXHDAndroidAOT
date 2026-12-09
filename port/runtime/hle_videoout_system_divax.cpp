@@ -103,10 +103,18 @@ struct Graphics {
 std::mutex system_mutex;
 std::deque<GuestSystemEvent> system_events;
 
+// GnmDriver 与 VideoOut 共享的端口状态（RegisterGraphicsDivaxHle 时登记）。
+std::mutex graphics_slot_mutex;
+std::shared_ptr<Graphics> graphics_slot;
+
 }  // namespace
 
 size_t RegisterGraphicsDivaxHle(HleWire& wire, DivaxVideoBackend* backend) {
   auto state = std::make_shared<Graphics>(backend);
+  {
+    std::lock_guard lock(graphics_slot_mutex);
+    graphics_slot = state;
+  }
   size_t n = 0;
   auto video = [&](const char* nid, const char* name, HleFn fn) {
     wire.Register(nid, "libSceVideoOut", name, std::move(fn));
@@ -335,6 +343,45 @@ void DivaxPushSystemServiceEvent(int32_t event_type, const void* param, uint32_t
   std::lock_guard lock(system_mutex);
   if (system_events.size() == 256) system_events.pop_front();
   system_events.push_back(event);
+}
+
+// ── GnmDriver ↔ VideoOut 的共享状态桥 ───────────────────────────────────────
+namespace {
+std::shared_ptr<Graphics> LockedGraphics() {
+  std::lock_guard lock(graphics_slot_mutex);
+  return graphics_slot;
+}
+}  // namespace
+
+bool DivaxGraphicsAvailable() {
+  auto g = LockedGraphics();
+  return g && g->open;
+}
+
+bool DivaxGraphicsSubmitDone() {
+  auto g = LockedGraphics();
+  if (!g || !g->backend) return false;
+  std::lock_guard lock(g->mutex);
+  g->backend->SubmitDone();
+  return true;
+}
+
+bool DivaxGraphicsSubmitAndFlip(int32_t handle, int32_t index, int32_t mode, int64_t arg) {
+  auto g = LockedGraphics();
+  if (!g) return false;
+  std::lock_guard lock(g->mutex);
+  if (const uint32_t err = g->CheckFlip(handle, index)) return false;
+  if (!g->backend) return false;
+  g->backend->SubmitDone();
+  g->Flip(index, mode, arg);
+  return true;
+}
+
+uint64_t DivaxGraphicsFlipCount() {
+  auto g = LockedGraphics();
+  if (!g) return 0;
+  std::lock_guard lock(g->mutex);
+  return g->status.count;
 }
 
 }  // namespace divaft
