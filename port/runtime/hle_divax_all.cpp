@@ -4,6 +4,7 @@
 
 #include "divaft/hle_audio_divax.h"
 #include "divaft/hle_codec_divax.h"
+#include "divaft/hle_eboot_gap_divax.h"
 #include "divaft/hle_fios_divax.h"
 #include "divaft/hle_gnm_divax.h"
 #include "divaft/hle_kernel_divax.h"
@@ -48,6 +49,7 @@ DivaxHleRegistration RegisterAllDivaxHleEx(HleWire& wire, DivaxPadSource pad_sou
   RegisterUiDivaxHle(wire);
   RegisterVrDivaxHle(wire);
   RegisterUnknownDivaxHle(wire);
+  RegisterEbootGapDivaxHle(wire);  // 34 个契约外 gap NID（记录型）
 
   out.bindings = wire.registered() - before;  // wire 用 nid 去重，实测净增即绑定数
   return out;
@@ -55,7 +57,8 @@ DivaxHleRegistration RegisterAllDivaxHleEx(HleWire& wire, DivaxPadSource pad_sou
 
 size_t RegisterAllDivaxHle(HleWire& wire, DivaxPadSource pad_source,
                            DivaxVideoBackend* backend) {
-  // 合计 606 个 NID，正好覆盖契约中全部非 bundled 导入（见 test_hle_coverage）。
+  // 606 个契约内 NID（覆盖契约全部非 bundled 导入）+ 34 个契约外 gap NID = 640。
+  // gap 是 eboot 实际导入但契约遗漏的（见 hle_eboot_gap_divax.h / data/eboot_gap.tsv）。
   return RegisterPosixDivaxHle(wire)             // 23
        + RegisterRtcDivaxHle(wire)               // 7
        + RegisterSysmoduleDivaxHle(wire)         // 3
@@ -73,7 +76,8 @@ size_t RegisterAllDivaxHle(HleWire& wire, DivaxPadSource pad_source,
        + RegisterCodecDivaxHle(wire)             // 27
        + RegisterUiDivaxHle(wire)                // 20
        + RegisterVrDivaxHle(wire)                // 47
-       + RegisterUnknownDivaxHle(wire);          // 42（语义未知，记录型）
+       + RegisterUnknownDivaxHle(wire)           // 42（语义未知，记录型）
+       + RegisterEbootGapDivaxHle(wire);         // 34（契约外 gap，记录型）
 }
 
 }  // namespace divaft

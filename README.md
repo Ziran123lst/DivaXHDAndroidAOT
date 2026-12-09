@@ -3,17 +3,17 @@
 参照 [`Ziran123lst/divaft-aot`](https://github.com/Ziran123lst/divaft-aot)
 （DIVA/FTDX CUSA08053 → Android/ARM64 原生 AOT 移植）建立的移植骨架。
 
-**当前状态：P0–P4 完成，606 个 HLE 绑定、缺口 0；P5 已补 PM4 解析、运行时装配（bootstrap）、eboot 加载器与重定位应用，真实 GPU/APK 出画面待做。** DIVA X 的 AOT 已产出 ARM64 共享库
+**当前状态：P0–P4 完成，640 个 HLE 绑定（606 契约 + 34 gap）、缺口 0；P5 已补 PM4 解析、运行时装配（bootstrap）、eboot 加载器与重定位应用、契约遗漏补漏（34 gap），真实 GPU/APK 出画面待做。** DIVA X 的 AOT 已产出 ARM64 共享库
 `libbbaot.so`（29.3 MB，27,639 函数，零 lift 失败），不随本仓库分发。646 个导入中已识别 565 个名称，
 可通过 `HleWire::LoadContract` 加载 `data/contract_divax.tsv`。
 
-HLE 已覆盖契约中全部非 bundled 导入：646 − 40 = **606 个绑定，缺口 0**。
+HLE 覆盖契约中全部非 bundled 导入：646 − 40 = **606 个绑定，缺口 0**；另补 34 个契约遗漏的 eboot 实际导入 NID（gap），共 **640 个绑定**。
 其中 libc/kernel/posix/Fios/RTC/存档是完整语义；Gnm/VideoOut 有真实校验与提交/翻页桥，
 但**没有 PM4 翻译和真实 GPU 后端，也未验证 APK 出画面**；音频输出静音、编解码只解析头部、
 对话框与外设按"取消/未连接"降级、42 个未知 NID 走记录型占位。
 AOT 宿主桩编组层（`divax_host_trap.cpp`）把 guest 寄存器/栈/XMM 参数编组成 HLE 调用，
 并按 ABI 弹出返回地址——这是这些绑定能真正被 AOT 代码调到的前提。
-本机验证：`make -C port/runtime test`（15 套测试 / 1023 项断言，默认与 ASan+UBSan 构建均通过；
+本机验证：`make -C port/runtime test`（16 套测试 / 1035 项断言，默认与 ASan+UBSan 构建均通过；
 需同级 `divaft-aot` 参考工程）。
 
 两个关键修正：
@@ -67,13 +67,14 @@ divax-port/
     ├── hle_audio_divax.cpp         26       hle_codec_divax.cpp           27
     ├── hle_ui_divax.cpp            20       hle_vr_divax.cpp              47
     ├── hle_unknown_divax.cpp       42       hle_stub.cpp                  记录型占位
+    ├── hle_eboot_gap_divax.cpp     34       契约遗漏的 eboot 导入（记录型）
     ├── divax_host_trap.cpp         AOT 宿主桩编组（寄存器/栈/XMM → HLE）
     ├── divax_guest_call.cpp        guest 回调桥
     ├── hle_divax_all.cpp           统一注册入口
     ├── divax_pm4.cpp / *_backend.h PM4 命令流解析 + 后端装饰器
     ├── divax_loader.cpp/h              SELF/ELF 加载（导入/导出/重定位，实测真实 eboot）
-    ├── divax_bootstrap.cpp/h          运行时装配（契约→606 HLE→陷阱→PM4 后端）
-    ├── test_hle_*.cpp / test_divax_pm4.cpp / test_divax_bootstrap.cpp / test_divax_loader.cpp  15 套（1023 项断言）
+    ├── divax_bootstrap.cpp/h          运行时装配（契约→640 HLE→陷阱→PM4 后端）
+    ├── test_hle_*.cpp / test_divax_pm4.cpp / test_divax_bootstrap.cpp / test_divax_loader.cpp  16 套（1035 项断言）
     └── Makefile                    make test 本机验证（含覆盖率闸门）
 ```
 

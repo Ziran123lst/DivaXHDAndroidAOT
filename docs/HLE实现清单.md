@@ -24,6 +24,7 @@
 | `hle_ui_divax.cpp` | 20 | 降级（对话框取消） | 同上 |
 | `hle_vr_divax.cpp` | 47 | 降级（设备未连接） | 同上 |
 | `hle_unknown_divax.cpp` | 42 | 记录型占位 | 同上 |
+| `hle_eboot_gap_divax.cpp` | 34 | 记录型占位 | 契约遗漏的 eboot 导入（含 sceGnmSetCsShader 等 3 个绘制函数） |
 | `divax_host_trap.cpp` | — | AOT 调用边界 | 49 项 |
 
 - `divax_host_trap.cpp` 不是 HLE 函数，而是**调用边界**：把 AOT guest 的寄存器/栈/XMM 编组成

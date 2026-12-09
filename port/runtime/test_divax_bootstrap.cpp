@@ -56,7 +56,7 @@ void TestAssembly(const char* contract) {
   RecordingBackend backend;
   DivaxBootstrap boot(&backend, contract);
   CHECK(boot.stats().contract_entries >= 646);
-  CHECK(boot.stats().hle_bindings == 606);
+  CHECK(boot.stats().hle_bindings == 640);
   // 只有已绑定 NID 才分配桩；40 条 bundled 由 PRX 提供，不占桩位。
   CHECK(boot.stats().trap_stubs == boot.stats().hle_bindings);
   CHECK(boot.import_nids().size() >= 646);
@@ -140,11 +140,11 @@ void TestLoaderHandoff(const char* contract) {
   std::printf("\n[loader → bootstrap 装配]\n");
   RecordingBackend backend;
   DivaxBootstrap boot(&backend, contract, image);
-  CHECK(boot.stats().hle_bindings == 606);
+  CHECK(boot.stats().hle_bindings == 640);
   // CUSA02908 base eboot 实测：461 唯一导入，398 已绑定，63 未绑定
   // （含 bundled PRX 提供的与契约外的）。允许小版本差异用区间。
   CHECK(boot.stats().import_total >= 450 && boot.stats().import_total <= 500);
-  CHECK(boot.stats().import_bound >= 380 && boot.stats().import_bound <= 430);
+  CHECK(boot.stats().import_bound >= 420 && boot.stats().import_bound <= 470);
   CHECK(boot.stats().import_unbound > 0);
   CHECK(boot.stats().import_bound + boot.stats().import_unbound == boot.stats().import_total);
   CHECK(boot.stats().trap_stubs == boot.stats().import_bound);

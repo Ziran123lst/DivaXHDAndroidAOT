@@ -1,4 +1,4 @@
-// 统一入口测试：606 个 HLE 绑定、无重复覆盖、各库抽查。
+// 统一入口测试：640 个 HLE 绑定（606 契约内 + 34 eboot gap）、无重复覆盖、各库抽查。
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "divaft/hle_divax_all.h"
 #include "divaft/hle_wire.h"
@@ -23,7 +23,7 @@ int main(int argc, char** argv) {
   const size_t bound = wire.registered();
   std::printf("  统一入口注册: %zu，HleWire 绑定: %zu，契约: %zu\n",
               n, bound, wire.contract_size());
-  CHECK(n == 606, "注册 606 个函数");
+  CHECK(n == 640, "注册 640 个函数（606 契约内 + 34 eboot gap）");
   CHECK(bound == n, "HleWire 绑定数 = 注册数（无覆盖丢失）");
 
   // 各库抽查：必须命中实现，而不是落到兜底 stub。

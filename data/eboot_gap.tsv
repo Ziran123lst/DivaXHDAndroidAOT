@@ -1,0 +1,36 @@
+# eboot.bin 实际导入、但 contract_divax.tsv 遗漏的 NID
+# nid	name	libcode	source
+-Bl9-SZ2noc		o	unknown
+-L+-8F0+gBc		o	unknown
+0H2vBYbTLHI	sceGnmDrawInitDefaultHardwareState200	E	shadps4
+0hlfW1O4Aa4		o	unknown
+32HQAQdwM2o	sceSaveDataMount	Y	shadps4
+4MgRw-bVNQU		E	unknown
+7dlAxeH-htg		o	unknown
+BKidCxmLC5w		o	unknown
+Bq8m04PN1zw		o	unknown
+Ecwid6wJMhY		o	unknown
+FQ9NFbBHb5Y		o	unknown
+H8AprKeZtNg		o	unknown
+KXltnCwEJHQ	sceGnmSetCsShader	E	shadps4
+LTov9gMEqCU		o	unknown
+NLwJ3q+64bY		o	unknown
+P330P3dFF68		o	unknown
+PDX01ziUz+4		o	unknown
+QlcJbyd6jxM		o	unknown
+Qoo175Ig+-k		o	unknown
+QxqK-IdpumU		o	unknown
+RbzWN8X21hY		o	unknown
+Uw3OTZFPNt4		o	unknown
+YDnLaav6W6Q		o	unknown
+aX8H2+BBlWE		o	unknown
+bQVd5YzCal0	sceGnmSetPsShader	E	shadps4
+f7uOxY9mM1U	g_stack_chk_guard	n	shadps4
+kn0yiYeExgA		o	unknown
+kxXCvcat1cM		o	unknown
+mOnfZ5aNDQE		o	unknown
+pSpDCDyxkaY		o	unknown
+sqWytnhYdEg		o	unknown
+wiR+rIcbnlc		o	unknown
+yLE5H3058Ao		o	unknown
+zS94yyJRSUs		o	unknown

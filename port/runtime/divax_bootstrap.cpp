@@ -3,6 +3,7 @@
 #include "divaft/divax_bootstrap.h"
 
 #include "divaft/hle_divax_all.h"
+#include "divaft/hle_eboot_gap_divax.h"
 
 #include <algorithm>
 #include <cstring>
@@ -50,8 +51,12 @@ DivaxBootstrap::DivaxBootstrap(DivaxVideoBackend* backend, const std::string& co
   stats_.hle_bindings = reg.bindings;
   recorder_ = reg.recorder;
 
-  // 3) 为契约里所有已绑定 NID 分配宿主桩。
-  import_nids_ = UniqueNids(ReadContractNids(contract_path));
+  // 3) 为契约里所有已绑定 NID + 契约外 gap NID 分配宿主桩。
+  //    gap NID 不在契约 TSV 里，但有 HLE 绑定，也必须有桩才可被 guest 调到。
+  std::vector<std::string> raw = ReadContractNids(contract_path);
+  const auto& gap = DivaxEbootGapNids();
+  raw.insert(raw.end(), gap.begin(), gap.end());
+  import_nids_ = UniqueNids(std::move(raw));
   trap_.SetBase(trap_base);
   trap_.AllocateAll(import_nids_);
   stats_.trap_stubs = trap_.size();
