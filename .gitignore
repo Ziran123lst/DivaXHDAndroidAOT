@@ -74,6 +74,8 @@ port/runtime/test_divax_pm4
 !port/runtime/test_divax_pm4.cpp
 port/runtime/test_divax_bootstrap
 !port/runtime/test_divax_bootstrap.cpp
+port/runtime/test_divax_loader
+!port/runtime/test_divax_loader.cpp
 
 # 项目构建文件需跟踪（覆盖上面的 Makefile 通用规则）
 !port/runtime/Makefile

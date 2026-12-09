@@ -18,6 +18,7 @@
 
 #include "divaft/divax_pm4_backend.h"
 #include "divaft/divax_host_trap.h"
+#include "divaft/divax_loader.h"
 #include "divaft/hle_videoout_system_divax.h"
 #include "divaft/hle_wire.h"
 
@@ -34,6 +35,10 @@ struct DivaxBootstrapStats {
   size_t contract_entries = 0;
   size_t hle_bindings = 0;
   size_t trap_stubs = 0;
+  // 从真实 eboot 导入表装配时的覆盖统计（见从 LoadResult 构造的重载）。
+  size_t import_total = 0;      // eboot 唯一导入 NID 数
+  size_t import_bound = 0;      // 其中有 HLE 绑定、已分配桩
+  size_t import_unbound = 0;    // 无绑定（走 unbound stub，返回 ORBIS_OK）
 };
 
 // 运行时装配：持有 HleWire、宿主陷阱、PM4 录制后端与用户后端。
@@ -45,6 +50,12 @@ class DivaxBootstrap {
   //   pm4_mapper : guest→host 命令缓冲地址映射；默认恒等（本机/identity-mapped 运行时）
   DivaxBootstrap(DivaxVideoBackend* backend, const std::string& contract_path,
                  uint64_t trap_base = 0x90000000,
+                 DivaxPm4RecordingBackend::Mapper pm4_mapper = {});
+
+  // 从真实 eboot 的加载结果装配：桩只为「导入表里且已绑定」的 NID 分配，
+  // 并记录覆盖率。契约仍从 contract_path 加载（供名称/HLE 绑定）。
+  DivaxBootstrap(DivaxVideoBackend* backend, const std::string& contract_path,
+                 const LoadResult& image, uint64_t trap_base = 0x90000000,
                  DivaxPm4RecordingBackend::Mapper pm4_mapper = {});
 
   HleWire& wire() { return wire_; }

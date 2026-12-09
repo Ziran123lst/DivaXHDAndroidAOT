@@ -4,6 +4,7 @@
 
 #include "divaft/hle_divax_all.h"
 
+#include <algorithm>
 #include <fstream>
 #include <sstream>
 
@@ -26,6 +27,15 @@ std::vector<std::string> ReadContractNids(const std::string& path) {
 
 }  // namespace
 
+namespace {
+// 从一组 NID 装配陷阱，返回去重后的唯一 NID 集合。
+std::vector<std::string> UniqueNids(std::vector<std::string> nids) {
+  std::sort(nids.begin(), nids.end());
+  nids.erase(std::unique(nids.begin(), nids.end()), nids.end());
+  return nids;
+}
+}  // namespace
+
 DivaxBootstrap::DivaxBootstrap(DivaxVideoBackend* backend, const std::string& contract_path,
                                uint64_t trap_base, DivaxPm4RecordingBackend::Mapper pm4_mapper)
     : effective_backend_(backend ? backend : &null_backend_), trap_(wire_) {
@@ -39,10 +49,36 @@ DivaxBootstrap::DivaxBootstrap(DivaxVideoBackend* backend, const std::string& co
   stats_.hle_bindings = reg.bindings;
   recorder_ = reg.recorder;
 
-  // 3) 为契约里所有已绑定 NID 分配宿主桩；未绑定的导入也分配（Dispatch 时按 unbound 处理）。
-  import_nids_ = ReadContractNids(contract_path);
+  // 3) 为契约里所有已绑定 NID 分配宿主桩。
+  import_nids_ = UniqueNids(ReadContractNids(contract_path));
   trap_.SetBase(trap_base);
   trap_.AllocateAll(import_nids_);
+  stats_.trap_stubs = trap_.size();
+}
+
+DivaxBootstrap::DivaxBootstrap(DivaxVideoBackend* backend, const std::string& contract_path,
+                               const LoadResult& image, uint64_t trap_base,
+                               DivaxPm4RecordingBackend::Mapper pm4_mapper)
+    : effective_backend_(backend ? backend : &null_backend_), trap_(wire_) {
+  wire_.LoadContract(contract_path);
+  stats_.contract_entries = wire_.contract_size();
+
+  const auto reg = RegisterAllDivaxHleEx(wire_, nullptr, effective_backend_, true,
+                                          std::move(pm4_mapper));
+  stats_.hle_bindings = reg.bindings;
+  recorder_ = reg.recorder;
+
+  // 桩只为「真实导入表 + 已绑定」的 NID 分配。
+  std::vector<std::string> raw;
+  raw.reserve(image.imports.size());
+  for (const auto& im : image.imports) raw.push_back(im.nid);
+  import_nids_ = UniqueNids(std::move(raw));
+  stats_.import_total = import_nids_.size();
+  trap_.SetBase(trap_base);
+  for (const auto& nid : import_nids_) {
+    if (trap_.Allocate(nid)) ++stats_.import_bound;
+  }
+  stats_.import_unbound = stats_.import_total - stats_.import_bound;
   stats_.trap_stubs = trap_.size();
 }
 

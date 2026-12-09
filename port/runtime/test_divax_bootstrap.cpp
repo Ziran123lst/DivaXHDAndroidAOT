@@ -127,6 +127,29 @@ void TestUnknownStub(const char* contract) {
   CHECK(boot.trap().stats().unknown == 1);
   CHECK(regs.gpr[kRax] == 0x1234);
 }
+
+// loader → bootstrap handoff：从真实 eboot 导入表装配桩并核对覆盖率。
+void TestLoaderHandoff(const char* contract) {
+  DivaxLoader loader;
+  const auto image = loader.Load("/workspace/ext/base/CUSA02908/eboot.bin");
+  if (!image.ok) {
+    std::printf("\n[loader 装配] 跳过（无 eboot）\n");
+    return;
+  }
+  std::printf("\n[loader → bootstrap 装配]\n");
+  RecordingBackend backend;
+  DivaxBootstrap boot(&backend, contract, image);
+  CHECK(boot.stats().hle_bindings == 606);
+  // CUSA02908 base eboot 实测：461 唯一导入，398 已绑定，63 未绑定
+  // （含 bundled PRX 提供的与契约外的）。允许小版本差异用区间。
+  CHECK(boot.stats().import_total >= 450 && boot.stats().import_total <= 500);
+  CHECK(boot.stats().import_bound >= 380 && boot.stats().import_bound <= 430);
+  CHECK(boot.stats().import_unbound > 0);
+  CHECK(boot.stats().import_bound + boot.stats().import_unbound == boot.stats().import_total);
+  CHECK(boot.stats().trap_stubs == boot.stats().import_bound);
+  // eboot 里真实的 Gnm submit NID 必须从导入表拿到桩。
+  CHECK(boot.trap().StubAddress("zwY0YV91TTI") != 0);
+}
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -135,5 +158,6 @@ int main(int argc, char** argv) {
   TestTrapCall(contract);
   TestSubmitThroughTrap(contract);
   TestUnknownStub(contract);
+  TestLoaderHandoff(contract);
   return Summary("divax_bootstrap");
 }
