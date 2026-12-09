@@ -79,16 +79,30 @@ PRX 私有且字典未收录，无法从公开符号名判断函数/变量；但
 数据，只要 PRX 导出表里有对应 NID，运行时按导出地址填充 GOT 槽即可，同样无需 HLE。
 `g_stack_chk_guard`（libcode `n`=libkernel）已在 34 个 gap 中作为记录型桩处理，不在这 29 个之列。
 
-## 后续建议（按优先级）
+## 已实现：bundled PRX 加载与接线（2026-12-09）
 
-1. **加载 bundled PRX**：在 `DivaxGuestRuntime` 里增加 `LoadModule(prx_path)`，把 `libc.prx` /
-   `libSceFios2.prx` 作为 guest 模块映射，构建 `NID → guest 导出地址` 表。
-2. **导入接线分流**：约束 eboot 导入时，优先级 `HLE 桩 > bundled PRX 导出 > 记录型桩`。
-   当前 `ApplyImportsToImage` 只写 HLE 桩；对这 29 个 NID 应改为写 PRX 导出地址。
-3. **验证**：接线后可断言这 29 个 GOT 槽指向 PRX 导出地址而非 0，把"未绑定 29"降为 0。
+上述建议已全部落地到运行时代码，`divax_guest_runtime.cpp` 新增：
 
-参考工程 `diva_runtime.cpp` 已有 `LoadLibc` / `WireImports`（libc 导出命中走 guest→guest）
-的同款实现，可直接借鉴其分派结构。
+| 方法 | 作用 |
+|---|---|
+| `LoadModule(prx_path)` | 加载 PRX → 恒等映射 + RELATIVE 重定位 → 构建导出表 → 接 PRX 自身导入到 HLE |
+| `ResolveImport(nid)` | 分派：`HLE 桩 > bundled PRX 导出 > 0` |
+| `LinkImports(image)` | 按 `ResolveImport` 回填所有 GOT 槽，返回 hle/bundled/unresolved 统计 |
+| `UnresolvedImportCount()` | 统计主映像仍无法解析的导入 NID 数 |
+
+接线流程：`Load(eboot)` → `LoadModule(libc.prx)` → `LoadModule(libSceFios2.prx)` →
+`LinkImports(image())`。实测结果：
+
+- 加载前 `UnresolvedImportCount()==29`；加载两个 PRX 后 **==0**。
+- 29 个 NID 全部解析为 PRX 导出地址（18 libc + 11 Fios2），且都不是 HLE 桩。
+- `LinkImports` 统计：`bundled=29`、`unresolved=0`、`out_of_bounds=0`；逐 GOT 槽核对
+  `image[reloc_target] == ResolveImport(nid) + addend`。
+
+`test_divax_guest_runtime.cpp` 新增 `TestBundledPrxLinking`（132 项断言）；连同原有测试，
+新测试文件共 170 项断言。默认构建 17 套、ASan+UBSan 17 套均全绿。
+
+> 注：这是**接线层面**的闭环——GOT 槽指向真实 PRX 导出地址而非 0。PRX 内部指令的实际
+> 执行仍由 AOT 产物负责，本运行时的受控最小 CPU 不负责解释 PRX 海量代码。
 
 ## 复现
 

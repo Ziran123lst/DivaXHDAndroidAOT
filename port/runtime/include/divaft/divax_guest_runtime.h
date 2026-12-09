@@ -29,6 +29,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace divaft {
@@ -142,6 +143,23 @@ struct DivaxRuntimeStats {
   uint64_t guest_calls = 0;  // host→guest 回调次数
 };
 
+// 一个已加载的 bundled PRX 模块（恒等映射）。
+struct DivaxBundledModule {
+  std::string path;
+  LoadResult image;                                  // 拥有映像字节
+  uint64_t base = 0;                                 // 映像宿主基址（= guest 基址）
+  std::unordered_map<std::string, uint64_t> exports;  // nid → guest 地址
+  size_t import_wired = 0;                           // 本模块导入已接到 HLE 桩的数量
+};
+
+// LinkImports 的结果统计。
+struct DivaxLinkStats {
+  size_t hle = 0;       // GOT 槽填了 HLE 桩地址
+  size_t bundled = 0;   // GOT 槽填了 bundled PRX 导出地址
+  size_t unresolved = 0;  // 既无 HLE 桩也无 PRX 导出，保持 0
+  size_t out_of_bounds = 0;
+};
+
 // 一个运行时 = 一份映像 + 一个 bootstrap（HLE + 陷阱）。
 // 生命周期：backend 须活过本对象；映像由本对象拥有。
 class DivaxGuestRuntime final : public DivaxTrapSink {
@@ -161,6 +179,23 @@ class DivaxGuestRuntime final : public DivaxTrapSink {
   // 复用当前映像重新装配（改变桩基址/重定位后调用）。
   bool Rebind(std::string* err = nullptr);
 
+  // 加载一个 bundled PRX（SELF/ELF）：恒等映射 + RELATIVE 重定位 + 构建导出表。
+  // 返回模块指针（存入 modules()，生命周期由本对象拥有）；失败返回 nullptr 并写 err。
+  // 返回的指针稳定（模块以 unique_ptr 持有，vector 扩容不移动对象）。
+  const DivaxBundledModule* LoadModule(const std::string& prx_path, std::string* err = nullptr);
+
+  // 把 image 的所有导入 GOT 槽接线：优先 HLE 桩，其次已加载 PRX 的导出地址。
+  // image 通常为主 eboot；返回统计。
+  DivaxLinkStats LinkImports(LoadResult* image) const;
+
+  // 解析 NID 的目标地址：HLE 桩 > bundled PRX 导出 > 0。
+  uint64_t ResolveImport(const std::string& nid) const;
+
+  // 统计主映像当前仍无法解析的导入 NID（目标地址为 0）数。
+  size_t UnresolvedImportCount() const;
+
+  const std::vector<std::unique_ptr<DivaxBundledModule>>& modules() const { return modules_; }
+
   // DivaxTrapSink 实现：桩地址判定与 Dispatch。
   bool IsTrap(uint64_t addr) const override;
   uint64_t Dispatch(uint64_t addr, DivaxRegs* regs) override;
@@ -176,6 +211,8 @@ class DivaxGuestRuntime final : public DivaxTrapSink {
   DivaxMiniCpu& cpu() { return cpu_; }
   const DivaxMiniCpu& cpu() const { return cpu_; }
   DivaxGuestMemory& memory() { return memory_; }
+  LoadResult* image() { return &image_; }
+  const LoadResult* image() const { return &image_; }
   DivaxBootstrap& bootstrap() { return *boot_; }
   const DivaxBootstrap& bootstrap() const { return *boot_; }
 
@@ -197,6 +234,8 @@ class DivaxGuestRuntime final : public DivaxTrapSink {
   std::optional<DivaxBootstrap> boot_;
 
   LoadResult image_;
+  // unique_ptr 稳定地址：DivaxGuestMemory 持有指向模块 image.image 的裸指针。
+  std::vector<std::unique_ptr<DivaxBundledModule>> modules_;  // bundled PRX
   std::vector<uint8_t> stack_;
   // 回调哨兵：1 字节 HLT。host→guest 回调的伪返回地址指向它，guest RET 后即停机。
   std::vector<uint8_t> sentinel_;

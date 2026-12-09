@@ -334,6 +334,11 @@ bool DivaxGuestRuntime::Rebuild(std::string* err) {
   sentinel_addr_ = reinterpret_cast<uint64_t>(sentinel_.data());
   memory_.Map(sentinel_addr_, &sentinel_);
 
+  // 重新映射已加载的 bundled PRX（Rebind 后需恢复）。
+  for (const auto& m : modules_) {
+    if (m && m->image.ok) memory_.Map(m->base, &m->image.image);
+  }
+
   entry_ = image_base_ + image_.entry;
   DivaxCpuState& s = cpu_.state();
   s = DivaxCpuState{};
@@ -370,6 +375,91 @@ bool DivaxGuestRuntime::Adopt(LoadResult image, std::string* err) {
 }
 
 bool DivaxGuestRuntime::Rebind(std::string* err) { return Rebuild(err); }
+
+const DivaxBundledModule* DivaxGuestRuntime::LoadModule(const std::string& prx_path,
+                                                        std::string* err) {
+  DivaxLoader loader;
+  LoadResult image = loader.Load(prx_path);
+  if (!image.ok) {
+    if (err) *err = image.error;
+    return nullptr;
+  }
+
+  auto mod = std::make_unique<DivaxBundledModule>();
+  mod->path = prx_path;
+  mod->image = std::move(image);
+
+  // 恒等映射：PRX 映像宿主缓冲区地址即 guest 基址；应用 RELATIVE 重定位。
+  mod->base = reinterpret_cast<uint64_t>(mod->image.image.data());
+  DivaxLoader::ApplyRelativeRelocations(&mod->image, mod->base);
+
+  // 构建导出表：nid → guest 地址（base + 导出偏移）。
+  for (const auto& e : mod->image.exports) mod->exports[e.nid] = mod->base + e.addr;
+
+  // 映射进 guest 地址空间。
+  memory_.Map(mod->base, &mod->image.image);
+
+  // 为 PRX 自身的导入分配 HLE 桩（若 wire 有实现），并回填其 GOT 槽。
+  // 这样 PRX 调用 libkernel 等系统库时也能落到 HLE。
+  for (const auto& im : mod->image.imports) {
+    const uint64_t stub = boot_->trap().Allocate(im.nid);
+    if (!stub) continue;
+    if (im.reloc_target > mod->image.image.size() ||
+        mod->image.image.size() - im.reloc_target < sizeof(uint64_t)) {
+      continue;
+    }
+    const uint64_t value = stub + im.addend;
+    std::memcpy(mod->image.image.data() + im.reloc_target, &value, sizeof(value));
+    ++mod->import_wired;
+  }
+
+  const DivaxBundledModule* ret = mod.get();
+  modules_.push_back(std::move(mod));
+  return ret;
+}
+
+uint64_t DivaxGuestRuntime::ResolveImport(const std::string& nid) const {
+  // 1) HLE 桩优先（契约内 606 + eboot gap 34）。
+  const uint64_t stub = boot_->trap().StubAddress(nid);
+  if (stub) return stub;
+  // 2) bundled PRX 导出。
+  for (const auto& m : modules_) {
+    if (!m) continue;
+    const auto it = m->exports.find(nid);
+    if (it != m->exports.end()) return it->second;
+  }
+  return 0;
+}
+
+DivaxLinkStats DivaxGuestRuntime::LinkImports(LoadResult* image) const {
+  DivaxLinkStats stats;
+  if (!image) return stats;
+  for (const auto& im : image->imports) {
+    if (im.reloc_target > image->image.size() ||
+        image->image.size() - im.reloc_target < sizeof(uint64_t)) {
+      ++stats.out_of_bounds;
+      continue;
+    }
+    const uint64_t target = ResolveImport(im.nid);
+    if (!target) {
+      ++stats.unresolved;
+      continue;
+    }
+    const uint64_t value = target + im.addend;
+    std::memcpy(image->image.data() + im.reloc_target, &value, sizeof(value));
+    if (boot_->trap().StubAddress(im.nid)) ++stats.hle;
+    else ++stats.bundled;
+  }
+  return stats;
+}
+
+size_t DivaxGuestRuntime::UnresolvedImportCount() const {
+  size_t n = 0;
+  for (const auto& im : image_.imports) {
+    if (ResolveImport(im.nid) == 0) ++n;
+  }
+  return n;
+}
 
 bool DivaxGuestRuntime::IsTrap(uint64_t addr) const {
   return boot_->trap().Contains(addr);

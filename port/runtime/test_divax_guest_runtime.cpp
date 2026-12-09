@@ -151,6 +151,95 @@ void TestErrorPaths(const char* contract) {
   CHECK(rt.cpu().stats().decode_errors == 1);
 }
 
+// 29 个未绑定 NID（全部由 bundled PRX 提供：18 libc + 11 Fios2）。
+static const char* kBundledNids[] = {
+    "EH-x713A99c", "DuW5ZqZv-70", "ob5xAW4ln-0", "tcVi5SivF7Q", "c41UEHVtiEA",
+    "9yDWMxEFdJU", "CkY0AVa-frg", "VUzjXknPPBs", "zvl6nrvd0sE", "b-xTWRgI1qw",
+    "6ei1eQn2WIc", "mnufPlYbnN0", "nlaojL9hDtA", "m5wN+SwZOR4", "fiOgmWkP+Xc",
+    "uVRcM2yFdP4", "Lyx2DzUL7Lc", "iU0z6SdUNbI",
+    "bfgo2Otmqz0", "X+7rIfY97Ps", "6jTNxzXckKU", "YlKCkfJL+Y8", "q8CfetImdIY",
+    "w13Ojm7ON9o", "FdjoqFQOlt0", "OY8v8WDzn3s", "2wvqS7Odb6M", "vtHd00f0O50",
+    "U6Qhv-QWXTc",
+};
+
+void TestBundledPrxLinking(const char* contract, const char* eboot) {
+  NullBackend backend;
+  DivaxGuestRuntime rt(contract, &backend);
+  std::string err;
+  if (!rt.Load(eboot, &err)) {
+    std::printf("\n[bundled PRX 接线] 跳过（%s）\n", err.c_str());
+    return;
+  }
+  std::printf("\n[bundled PRX 接线]\n");
+
+  // 加载前：29 个 NID 无 HLE 桩，ResolveImport=0。
+  const size_t before = rt.UnresolvedImportCount();
+  CHECK(before == 29);
+  for (const char* nid : kBundledNids) CHECK(rt.ResolveImport(nid) == 0);
+
+  // 加载两个 bundled PRX。
+  const char* base = "/workspace/ext/base/CUSA02908/sce_module/";
+  std::string p1 = std::string(base) + "libc.prx";
+  std::string p2 = std::string(base) + "libSceFios2.prx";
+  const auto* libc = rt.LoadModule(p1, &err);
+  CHECK(libc != nullptr);
+  if (!libc) std::printf("  libc: %s\n", err.c_str());
+  const auto* fios = rt.LoadModule(p2, &err);
+  CHECK(fios != nullptr);
+  if (!fios) std::printf("  fios: %s\n", err.c_str());
+  if (!libc || !fios) return;
+
+  CHECK(libc->exports.size() == 2165);
+  CHECK(fios->exports.size() == 170);
+  CHECK(libc->base != 0 && fios->base != 0);
+  CHECK(libc->base != rt.image_base());  // 独立于主映像
+
+  // 加载后：29 个全部解析为 PRX 导出地址（非 HLE 桩）。
+  CHECK(rt.UnresolvedImportCount() == 0);
+  size_t resolved = 0;
+  for (const char* nid : kBundledNids) {
+    const uint64_t addr = rt.ResolveImport(nid);
+    CHECK(addr != 0);
+    CHECK(!rt.IsTrap(addr));  // 是 PRX 导出，不是 HLE 桩
+    if (addr) ++resolved;
+  }
+  CHECK(resolved == 29);
+
+  // 逐 NID 核对地址确实来自 PRX 导出表（base + export.addr）。
+  auto expect = [&](const DivaxBundledModule* m, const char* nid) -> uint64_t {
+    auto it = m->exports.find(nid);
+    return it == m->exports.end() ? 0 : it->second;
+  };
+  size_t from_libc = 0, from_fios = 0;
+  for (const char* nid : kBundledNids) {
+    const uint64_t addr = rt.ResolveImport(nid);
+    const uint64_t e1 = expect(libc, nid), e2 = expect(fios, nid);
+    if (e1) { CHECK(addr == e1); ++from_libc; }
+    else if (e2) { CHECK(addr == e2); ++from_fios; }
+    else CHECK(false);  // 必须来自其中一个 PRX
+  }
+  CHECK(from_libc == 18);
+  CHECK(from_fios == 11);
+
+  // LinkImports 把主映像 GOT 槽填成解析地址；未绑定降为 0。
+  const auto stats = rt.LinkImports(rt.image());
+  CHECK(stats.unresolved == 0);
+  CHECK(stats.out_of_bounds == 0);
+  CHECK(stats.bundled == 29);  // 29 个由 PRX 提供
+  // 守恒：所有 GOT 槽要么走 HLE、要么走 PRX，无未解析/越界。
+  CHECK(stats.hle + stats.bundled + stats.unresolved + stats.out_of_bounds ==
+        rt.image()->imports.size());
+
+  // 逐槽核对：image[reloc_target] == ResolveImport(nid) + addend。
+  bool all_wired = true;
+  for (const auto& im : rt.image()->imports) {
+    uint64_t v = 0;
+    std::memcpy(&v, rt.image()->image.data() + im.reloc_target, sizeof(v));
+    if (v != rt.ResolveImport(im.nid) + im.addend) { all_wired = false; break; }
+  }
+  CHECK(all_wired);
+}
+
 void TestRealEbootMapping(const char* contract, const char* eboot) {
   DivaxGuestRuntime rt(contract);
   std::string err;
@@ -192,5 +281,6 @@ int main(int argc, char** argv) {
   TestGuestCallback(contract);
   TestErrorPaths(contract);
   TestRealEbootMapping(contract, eboot);
+  TestBundledPrxLinking(contract, eboot);
   return Summary("divax_guest_runtime");
 }
