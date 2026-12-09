@@ -3,13 +3,14 @@
 参照 [`Ziran123lst/divaft-aot`](https://github.com/Ziran123lst/divaft-aot)
 （DIVA/FTDX CUSA08053 → Android/ARM64 原生 AOT 移植）建立的移植骨架。
 
-**当前状态：P0–P3 完成，P4 已产出首个可编译 HLE 模块。** 已用 AOT 静态重编译产出 DIVA X 的
+**当前状态：P0–P3 完成，P4 已产出 43 个可编译 HLE 函数。** 已用 AOT 静态重编译产出 DIVA X 的
 **ARM64 native code**（`libbbaot.so`，29.3 MB，27,639 函数，零 lift 失败）。
 从 shadPS4 提取 4,303 条 NID 字典，646 个导入的**函数名覆盖率 87.3%**，
 生成可对接 `HleWire::LoadContract` 的 `data/contract_divax.tsv`。
 
-**HLE 模块累计 33 个函数**（`port/runtime/`）：posix 23 + rtc 7 + sysmodule 3，
-三个测试套件全过、零警告，附统一入口 `hle_divax_all.cpp`。这是真正的代码产物，不只是分析文档。
+**HLE 模块累计 43 个函数**（`port/runtime/`）：posix 23 + rtc 7 + sysmodule 3 + pad 6 + userservice 4，
+四个测试套件全过、零警告，附统一入口 `hle_divax_all.cpp`。这是真正的代码产物，不只是分析文档。
+Pad/UserService 模块让游戏能接收玩家输入与用户事件——DIVA 演奏的关键路径。
 
 两个关键修正：
 1. PS4 NID 全局稳定（359 个同名函数中 349 个 NID 相同），10 个例外是参考工程自造。
@@ -47,15 +48,17 @@ divax-port/
     ├── ref_contract_CUSA08053.tsv  参考工程 643 条 HLE 契约（复用基线）
     ├── nid_dict_shadps4.tsv        shadPS4 4303 条 NID→函数名（社区字典）
     └── contract_divax.tsv          DIVA X 646 条契约，可对接 HleWire ★
-└── port/runtime/                   ★ 可编译 HLE 模块（累计 33 函数）
+└── port/runtime/                   ★ 可编译 HLE 模块（累计 43 函数）
     ├── include/divaft/
     │   ├── hle_posix_divax.h
     │   ├── hle_rtc_sysmodule_divax.h
+    │   ├── hle_pad_userservice_divax.h
     │   └── hle_divax_all.h
     ├── hle_posix_divax.cpp         23 个 posix 函数
     ├── hle_rtc_sysmodule_divax.cpp 7 rtc + 3 sysmodule
+    ├── hle_pad_userservice_divax.cpp 6 pad + 4 userservice
     ├── hle_divax_all.cpp           统一注册入口
-    ├── test_hle_*.cpp              3 个测试套件（41 项断言）
+    ├── test_hle_*.cpp              4 个测试套件（87 项断言）
     └── Makefile                    make test 本机验证
 ```
 

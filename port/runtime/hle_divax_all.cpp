@@ -4,13 +4,16 @@
 
 #include "divaft/hle_posix_divax.h"
 #include "divaft/hle_rtc_sysmodule_divax.h"
+#include "divaft/hle_pad_userservice_divax.h"
 
 namespace divaft {
 
-size_t RegisterAllDivaxHle(HleWire& wire) {
+size_t RegisterAllDivaxHle(HleWire& wire, DivaxPadSource pad_source) {
   return RegisterPosixDivaxHle(wire)
        + RegisterRtcDivaxHle(wire)
-       + RegisterSysmoduleDivaxHle(wire);
+       + RegisterSysmoduleDivaxHle(wire)
+       + RegisterPadDivaxHle(wire, pad_source)
+       + RegisterUserServiceDivaxHle(wire);
 }
 
 }  // namespace divaft

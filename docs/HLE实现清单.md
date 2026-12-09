@@ -1,7 +1,18 @@
 # DIVA X HLE 实现清单
 
-导入总数 **646** ｜ 来源合并覆盖率 **87.3%**
+导入总数 **646** ｜ 来源合并覆盖率 **87.3%** ｜ 已写 HLE **43 个函数**
 
+## ✅ 已实现并本机验证的 HLE（43 个，`make test` 全过）
+
+| 模块 | 函数数 | NID 来源 | 语义参考 | 测试 |
+|---|---:|---|---|---:|
+| `hle_posix_divax.cpp` | 23 | DIVA X 真 NID | shadPS4 kernel/threads | 18 项 |
+| `hle_rtc_sysmodule_divax.cpp` | 10 | DIVA X 真 NID | shadPS4 rtc/sysmodule | 20 项 |
+| `hle_pad_userservice_divax.cpp` | 10 | DIVA X 真 NID | shadPS4 pad/userservice | 41 项 |
+
+其中 libScePad 6 个（`scePadInit/Open/Read/ReadState/GetControllerInformation/SetVibration`）、
+libSceUserService 4 个（`sceUserServiceInitialize/Terminate/GetInitialUser/GetEvent`）。
+下面「按库统计」里这两库仍标「参考工程 N 个」表示契约来源分类，**实际代码已由上述模块实现**。
 
 | 来源 | 数量 | 说明 |
 |---|---:|---|
