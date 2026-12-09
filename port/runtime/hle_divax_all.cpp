@@ -20,13 +20,46 @@
 
 namespace divaft {
 
+DivaxHleRegistration RegisterAllDivaxHleEx(HleWire& wire, DivaxPadSource pad_source,
+                                           DivaxVideoBackend* backend, bool with_pm4,
+                                           DivaxPm4RecordingBackend::Mapper mapper) {
+  DivaxHleRegistration out;
+  const size_t before = wire.registered();
+
+  // 图形入口：with_pm4 时保留装饰器供链路查询；两个入口注册同一组 NID。
+  if (with_pm4) out.recorder = RegisterGraphicsDivaxHleWithPm4(wire, backend, std::move(mapper));
+  else RegisterGraphicsDivaxHle(wire, backend);
+
+  // 其余 17 个模块，与 RegisterAllDivaxHle 共用同一清单。
+  RegisterPosixDivaxHle(wire);
+  RegisterRtcDivaxHle(wire);
+  RegisterSysmoduleDivaxHle(wire);
+  RegisterPadDivaxHle(wire, pad_source);
+  RegisterUserServiceDivaxHle(wire);
+  RegisterSystemServiceDivaxHle(wire);
+  RegisterFiosDivaxHle(wire);
+  RegisterKernelDivaxHle(wire);
+  RegisterLibcDivaxHle(wire);
+  RegisterGnmDivaxHle(wire);
+  RegisterStorageDivaxHle(wire);
+  RegisterNpDivaxHle(wire);
+  RegisterAudioDivaxHle(wire);
+  RegisterCodecDivaxHle(wire);
+  RegisterUiDivaxHle(wire);
+  RegisterVrDivaxHle(wire);
+  RegisterUnknownDivaxHle(wire);
+
+  out.bindings = wire.registered() - before;  // wire 用 nid 去重，实测净增即绑定数
+  return out;
+}
+
 size_t RegisterAllDivaxHle(HleWire& wire, DivaxPadSource pad_source,
                            DivaxVideoBackend* backend) {
   // 合计 606 个 NID，正好覆盖契约中全部非 bundled 导入（见 test_hle_coverage）。
   return RegisterPosixDivaxHle(wire)             // 23
        + RegisterRtcDivaxHle(wire)               // 7
        + RegisterSysmoduleDivaxHle(wire)         // 3
-       + RegisterPadDivaxHle(wire, pad_source)    // 6
+       + RegisterPadDivaxHle(wire, pad_source)   // 6
        + RegisterUserServiceDivaxHle(wire)       // 4
        + RegisterGraphicsDivaxHle(wire, backend) // 16 VideoOut + 6 Gnm 提交
        + RegisterSystemServiceDivaxHle(wire)     // 4
