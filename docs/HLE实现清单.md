@@ -1,8 +1,8 @@
 # DIVA X HLE 实现清单
 
-导入总数 **646** ｜ 已识别名称 **565（87.5%）** ｜ 已注册 HLE **69 项**
+导入总数 **646** ｜ 已识别名称 **565（87.5%）** ｜ 已注册 HLE **91 项**
 
-## 已注册并完成本机测试的 HLE（69 项，含有限语义的绑定）
+## 已注册并完成本机测试的 HLE（91 项，含有限语义的绑定）
 
 | 模块 | 函数数 | NID 来源 | 语义参考 | 测试 |
 |---|---:|---|---|---:|
@@ -10,11 +10,17 @@
 | `hle_rtc_sysmodule_divax.cpp` | 10 | DIVA X 真 NID | shadPS4 rtc/sysmodule | 20 项 |
 | `hle_pad_userservice_divax.cpp` | 10 | DIVA X 真 NID | shadPS4 pad/userservice | 41 项 |
 | `hle_videoout_system_divax.cpp` | 26 | DIVA X 真 NID | shadPS4 videoout/gnmdriver/systemservice | 89 项 |
+| `hle_fios_divax.cpp` | 22 | DIVA X 真 NID | 官方 SDK 原型 + 参考工程布局 | 67 项 |
+| `divax_host_trap.cpp` | — | NID → 桩地址 | bb-recomp RECOMP_ABI 宿主调用约定 | 49 项 |
 
 - libScePad 6 个（`scePadInit/Open/Read/ReadState/GetControllerInformation/SetVibration`）、
   libSceUserService 4 个（`sceUserServiceInitialize/Terminate/GetInitialUser/GetEvent`）—— 玩家输入/用户事件。
 - libSceVideoOut 16 个、libSceSystemService 4 个、libSceGnmDriver 6 个；后者仅覆盖基础提交，未实现 PM4 翻译。
 - `AddVblankEvent` 和 `DeleteVblankEvent` 已绑定，但需要内核事件队列适配；当前明确返回未接入错误。
+- libSceFios2 22 个：FH/DH/Stat/异步 Op/IOFilter，同步接口映射宿主 POSIX，`/app0` → 游戏根。
+  契约里另有 13 个由随附 `libSceFios2.prx` 提供（bundled），不需要 HLE。
+- `divax_host_trap.cpp` 不是 HLE 函数，而是**调用边界**：把 AOT guest 的寄存器/栈/XMM 编组成
+  HLE 调用并弹返回地址。没有它，上面 91 个绑定在 AOT 运行时里都调不到。
 
 下面按**名称来源**统计，不代表已实现或可直接复用。
 
@@ -27,7 +33,8 @@
 > **重要：bundled PRX 可覆盖大批「未知」NID。** 游戏自带 `sce_module/libc.prx`（903–973 KB）
 > 和 `libSceFios2.prx`（428–433 KB），均为可加载 SELF。参考工程对 libc/Fios2 采用的正是
 > **bundled 策略**（contract.tsv 中 234 条 source=），运行时直接加载随附 PRX、无需写 HLE。
-> 因此下表中 `libc` 26 个、`libSceFios2` 13 个、「未知」项**大概率走 bundled 即可解决**，
+> 因此下表中 `libc` 26 个、`libSceFios2` 13 个、「未知」项**大概率走 bundled 即可解决**
+> （libSceFios2 的 22 个参考工程项现已全部由 `hle_fios_divax.cpp` 实现，13 个 bundled 项不需要写），
 > 真正需要新写 HLE 的「未知」主要在无随附 PRX 的库（kernel 11、Hmd 5、PlayGo 4 等）。
 
 ## 按库统计
@@ -383,6 +390,8 @@
 - `uVRcM2yFdP4`
 
 ### libSceFios2 (13)
+
+这 13 个 NID 由随附 `libSceFios2.prx` 提供（bundled），不需要写 HLE；列在此处仅作完整性记录。
 - `6jTNxzXckKU`
 - `YlKCkfJL+Y8`
 - `X+7rIfY97Ps`

@@ -5,6 +5,7 @@
 #include "divaft/hle_posix_divax.h"
 #include "divaft/hle_rtc_sysmodule_divax.h"
 #include "divaft/hle_pad_userservice_divax.h"
+#include "divaft/hle_fios_divax.h"
 #include "divaft/hle_videoout_system_divax.h"
 
 namespace divaft {
@@ -17,7 +18,8 @@ size_t RegisterAllDivaxHle(HleWire& wire, DivaxPadSource pad_source,
        + RegisterPadDivaxHle(wire, pad_source)
        + RegisterUserServiceDivaxHle(wire)
        + RegisterGraphicsDivaxHle(wire, backend)
-       + RegisterSystemServiceDivaxHle(wire);
+       + RegisterSystemServiceDivaxHle(wire)
+       + RegisterFiosDivaxHle(wire);
 }
 
 }  // namespace divaft

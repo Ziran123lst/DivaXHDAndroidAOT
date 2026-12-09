@@ -8,11 +8,11 @@ INC = $(addprefix -I,$(REF)/include include)
 WIRE = $(REF)/hle_wire.cpp
 CONTRACT = ../../data/contract_divax.tsv
 
-.PHONY: all test posix rtc paduserservice videoout allmods clean
+.PHONY: all test posix rtc paduserservice videoout trap fios allmods clean
 
 all: test
 
-test: posix rtc paduserservice videoout allmods
+test: posix rtc paduserservice videoout trap fios allmods
 
 posix: test_hle_posix_divax
 	./test_hle_posix_divax $(CONTRACT)
@@ -25,6 +25,12 @@ paduserservice: test_hle_pad_userservice
 
 videoout: test_hle_videoout_system
 	./test_hle_videoout_system $(CONTRACT)
+
+trap: test_hle_host_trap
+	./test_hle_host_trap $(CONTRACT)
+
+fios: test_hle_fios
+	./test_hle_fios $(CONTRACT)
 
 allmods: test_hle_all
 	./test_hle_all $(CONTRACT)
@@ -41,8 +47,14 @@ test_hle_pad_userservice: test_hle_pad_userservice.cpp hle_pad_userservice_divax
 test_hle_videoout_system: test_hle_videoout_system.cpp hle_videoout_system_divax.cpp $(WIRE)
 	$(CXX) $(CXXFLAGS) $(INC) $^ -o $@
 
-test_hle_all: test_hle_all.cpp hle_divax_all.cpp hle_posix_divax.cpp hle_rtc_sysmodule_divax.cpp hle_pad_userservice_divax.cpp hle_videoout_system_divax.cpp $(WIRE)
+test_hle_host_trap: test_hle_host_trap.cpp divax_host_trap.cpp hle_videoout_system_divax.cpp hle_pad_userservice_divax.cpp $(WIRE)
+	$(CXX) $(CXXFLAGS) $(INC) $^ -o $@
+
+test_hle_fios: test_hle_fios.cpp hle_fios_divax.cpp $(WIRE)
+	$(CXX) $(CXXFLAGS) $(INC) $^ -o $@
+
+test_hle_all: test_hle_all.cpp hle_divax_all.cpp hle_posix_divax.cpp hle_rtc_sysmodule_divax.cpp hle_pad_userservice_divax.cpp hle_videoout_system_divax.cpp hle_fios_divax.cpp $(WIRE)
 	$(CXX) $(CXXFLAGS) $(INC) $^ -o $@
 
 clean:
-	rm -f test_hle_posix_divax test_hle_rtc_sysmodule test_hle_pad_userservice test_hle_videoout_system test_hle_all
+	rm -f test_hle_posix_divax test_hle_rtc_sysmodule test_hle_pad_userservice test_hle_videoout_system test_hle_host_trap test_hle_fios test_hle_all

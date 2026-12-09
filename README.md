@@ -3,12 +3,15 @@
 参照 [`Ziran123lst/divaft-aot`](https://github.com/Ziran123lst/divaft-aot)
 （DIVA/FTDX CUSA08053 → Android/ARM64 原生 AOT 移植）建立的移植骨架。
 
-**当前状态：P0–P3 完成，P4 本机可注册 69 个 HLE 绑定。** DIVA X 的 AOT 已产出 ARM64 共享库
+**当前状态：P0–P3 完成，P4 本机可注册 91 个 HLE 绑定。** DIVA X 的 AOT 已产出 ARM64 共享库
 `libbbaot.so`（29.3 MB，27,639 函数，零 lift 失败），不随本仓库分发。646 个导入中已识别 565 个名称，
 可通过 `HleWire::LoadContract` 加载 `data/contract_divax.tsv`。
 
 图形 HLE 注册了 16 个 VideoOut 与 6 个 GnmDriver 入口。测试后端验证了显示缓冲生命周期、DCB/CCB
 描述符转发，以及提交被接受后才翻页。**还未接入真实 GPU 后端，也未验证 APK 出画面。**
+文件 IO 走 libSceFios2 的 22 个入口（FH/DH/Stat/异步 Op），`/app0` 映射到宿主游戏根。
+AOT 宿主桩编组层（`divax_host_trap.cpp`）把 guest 寄存器/栈/XMM 参数编组成 HLE 调用，
+并按 ABI 弹出返回地址——这是 69→91 这些绑定能真正被 AOT 代码调到的前提。
 本机验证：`make -C port/runtime test`（需同级 `divaft-aot` 参考工程）。
 
 两个关键修正：
@@ -47,19 +50,23 @@ divax-port/
     ├── ref_contract_CUSA08053.tsv  参考工程 643 条 HLE 契约（复用基线）
     ├── nid_dict_shadps4.tsv        shadPS4 4304 条 NID→函数名（社区字典）
     └── contract_divax.tsv          DIVA X 646 条契约，可对接 HleWire ★
-└── port/runtime/                   ★ 可编译 HLE 模块（累计 69 个绑定）
+└── port/runtime/                   ★ 可编译 HLE 模块（累计 91 个绑定）
     ├── include/divaft/
     │   ├── hle_posix_divax.h
     │   ├── hle_rtc_sysmodule_divax.h
     │   ├── hle_pad_userservice_divax.h
     │   ├── hle_videoout_system_divax.h
+    │   ├── hle_fios_divax.h
+    │   ├── divax_host_trap.h
     │   └── hle_divax_all.h
     ├── hle_posix_divax.cpp         23 个 posix 函数
     ├── hle_rtc_sysmodule_divax.cpp 7 rtc + 3 sysmodule
     ├── hle_pad_userservice_divax.cpp 6 pad + 4 userservice
     ├── hle_videoout_system_divax.cpp 16 videoout + 6 gnmdriver + 4 systemservice
+    ├── hle_fios_divax.cpp          22 个 Fios2 文件 IO 函数
+    ├── divax_host_trap.cpp         AOT 宿主桩编组（寄存器/栈/XMM → HLE）
     ├── hle_divax_all.cpp           统一注册入口
-    ├── test_hle_*.cpp              5 个测试套件（179 项断言）
+    ├── test_hle_*.cpp              7 个测试套件（297 项断言）
     └── Makefile                    make test 本机验证
 ```
 
