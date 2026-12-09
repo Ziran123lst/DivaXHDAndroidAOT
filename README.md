@@ -8,9 +8,13 @@
 从 shadPS4 提取 4,303 条 NID 字典，646 个导入的**函数名覆盖率 87.3%**，
 生成可对接 `HleWire::LoadContract` 的 `data/contract_divax.tsv`。
 
-**首个 HLE 模块 `port/runtime/hle_posix_divax.cpp`**：23 个 libScePosix 函数，
-本机编译零警告、18 项测试全过（这是真正的代码产物，不只是分析文档）。
-发现 PS4 NID 全局稳定（359 个同名函数中 349 个 NID 相同），10 个例外是参考工程自造。
+**HLE 模块累计 33 个函数**（`port/runtime/`）：posix 23 + rtc 7 + sysmodule 3，
+三个测试套件全过、零警告，附统一入口 `hle_divax_all.cpp`。这是真正的代码产物，不只是分析文档。
+
+两个关键修正：
+1. PS4 NID 全局稳定（359 个同名函数中 349 个 NID 相同），10 个例外是参考工程自造。
+2. **参考工程 643 条契约里只有 170 个真有实现**，DIVA X 真正可复用只有 123 个（非 359）。
+
 剩余 P4 其余库 / P5 图形 / P6 音视频 / P7 性能。
 
 → [`docs/移植进度.md`](docs/移植进度.md)（含复现命令与实测统计）
@@ -43,10 +47,15 @@ divax-port/
     ├── ref_contract_CUSA08053.tsv  参考工程 643 条 HLE 契约（复用基线）
     ├── nid_dict_shadps4.tsv        shadPS4 4303 条 NID→函数名（社区字典）
     └── contract_divax.tsv          DIVA X 646 条契约，可对接 HleWire ★
-└── port/runtime/                   ★ 首个可编译 HLE 模块
-    ├── include/divaft/hle_posix_divax.h
-    ├── hle_posix_divax.cpp         23 个 posix 函数（DIVA X 真 NID）
-    ├── test_hle_posix_divax.cpp    18 项单元测试
+└── port/runtime/                   ★ 可编译 HLE 模块（累计 33 函数）
+    ├── include/divaft/
+    │   ├── hle_posix_divax.h
+    │   ├── hle_rtc_sysmodule_divax.h
+    │   └── hle_divax_all.h
+    ├── hle_posix_divax.cpp         23 个 posix 函数
+    ├── hle_rtc_sysmodule_divax.cpp 7 rtc + 3 sysmodule
+    ├── hle_divax_all.cpp           统一注册入口
+    ├── test_hle_*.cpp              3 个测试套件（41 项断言）
     └── Makefile                    make test 本机验证
 ```
 
