@@ -71,6 +71,7 @@ Testing/
 port/runtime/test_hle_posix_divax
 port/runtime/test_hle_rtc_sysmodule
 port/runtime/test_hle_pad_userservice
+port/runtime/test_hle_videoout_system
 port/runtime/test_hle_all
 
 # 项目构建文件需跟踪（覆盖上面的 Makefile 通用规则）
