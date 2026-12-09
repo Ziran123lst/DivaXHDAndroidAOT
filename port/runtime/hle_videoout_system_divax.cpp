@@ -1,406 +1,340 @@
-// divax-port — libSceVideoOut + libSceSystemService HLE（DIVA X / CUSA02908）
-//
-// NID 来自 DIVA X 导入分析（contract_divax.tsv），与 shadPS4 Export 完全一致。
-// 语义/布局参考 shadPS4 videoout 与 systemservice。用宿主标准库重写，可本机测试。
-//
-// ── 错误码（32 位负数，返回时符号扩展到 uint64）──────────────────────────────
-//   ORBIS_VIDEO_OUT_ERROR_INVALID_VALUE      0x80290001
-//   ORBIS_VIDEO_OUT_ERROR_INVALID_ADDRESS    0x80290002
-//   ORBIS_VIDEO_OUT_ERROR_INVALID_INDEX      0x8029000A
-//   ORBIS_VIDEO_OUT_ERROR_INVALID_HANDLE     0x8029000B
-//   ORBIS_VIDEO_OUT_ERROR_INVALID_EVENT_QUEUE 0x8029000C
-//   ORBIS_SYSTEM_SERVICE_ERROR_PARAMETER     0x80A10003
-//   ORBIS_SYSTEM_SERVICE_ERROR_NO_EVENT      0x80A10004
-//
-// ── 关键结构布局（shadPS4 x86-64 小端）──────────────────────────────────────
-//   BufferAttribute(40B): +0 pixel_format +4 tiling +8 aspect(i32) +12 w +16 h
-//                         +20 pitch +24 option +28 reserved0(u32) +32 reserved1(u64)
-//   FlipStatus(64B):      +0 count(u64) +8 process_time(u64) +16 tsc(u64)
-//                         +24 flip_arg(i64=-1) +32 submit_tsc(u64) +40 reserved0(u64)
-//                         +48 gc_queue_num(i32) +52 flip_pending_num(i32)
-//                         +56 current_buffer(i32=-1) +60 reserved1(u32)
-//   ResolutionStatus(44B):+0 full_w +4 full_h +8 pane_w +12 pane_h +16 refresh(u64=3)
-//                         +24 screen_inch(f32=50) +28 flags(u16) +30 reserved(u16) +32 reserved[3](u32)
-//   ColorSettings(16B):   +0 gamma(f32) +4 reserved[3](u32)
-//   SysServiceStatus:     +0 event_num(i32) +4..9 各 bool 标志
-//   SysServiceSafeArea(132B): +0 ratio(f32=1.0) +4 reserved[128]
-//
+// Guest ABI and NIDs cross-checked against shadPS4 videoout, gnmdriver and systemservice.
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "divaft/hle_videoout_system_divax.h"
 
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <chrono>
+#include <cstddef>
 #include <cstring>
-#include <cstdint>
-#include <ctime>
-#include <mutex>
 #include <deque>
-#include <vector>
+#include <memory>
+#include <mutex>
+#include <utility>
 
 namespace divaft {
 namespace {
 
-constexpr int ORBIS_OK = 0;
-constexpr int32_t ERR_INVALID_VALUE = static_cast<int32_t>(0x80290001u);
-constexpr int32_t ERR_INVALID_ADDRESS = static_cast<int32_t>(0x80290002u);
-constexpr int32_t ERR_INVALID_INDEX = static_cast<int32_t>(0x8029000Au);
-constexpr int32_t ERR_INVALID_HANDLE = static_cast<int32_t>(0x8029000Bu);
-constexpr int32_t ERR_INVALID_EQUEUE = static_cast<int32_t>(0x8029000Cu);
-constexpr int32_t ERR_SS_PARAMETER = static_cast<int32_t>(0x80A10003u);
-constexpr int32_t ERR_SS_NO_EVENT = static_cast<int32_t>(0x80A10004u);
+constexpr uint32_t kValue = 0x80290001, kAddress = 0x80290002;
+constexpr uint32_t kPitch = 0x80290004, kResolution = 0x80290005;
+constexpr uint32_t kTiling = 0x80290007, kAspect = 0x80290008;
+constexpr uint32_t kBusy = 0x80290009, kIndex = 0x8029000a;
+constexpr uint32_t kHandle = 0x8029000b, kEqueue = 0x8029000c;
+constexpr uint32_t kNoSlot = 0x8029000f, kOccupied = 0x80290010;
+constexpr uint32_t kUnsupported = 0x80290016, kNoDevice = 0x80290018;
+constexpr uint32_t kBadSubmit = 0x80d11000, kSubmitFailed = 0x80d110ff;
+constexpr uint32_t kFlipRequestFailed = 0x80d11082;
+constexpr uint32_t kSystemParam = 0x80a10003, kNoEvent = 0x80a10004;
+constexpr uint32_t kMaxBatch = 64;  // This bridge's resource limit, not a hardware claim.
+constexpr uint32_t kMaxCommandBytes = 0x3ffffc;
+constexpr int32_t kOutput = 1, kGroups = 4, kSlots = 16;
+constexpr unsigned kModeSize = 32;
 
-uint64_t Err(int32_t e) {
-  return static_cast<uint64_t>(static_cast<int64_t>(e));
+static_assert(std::endian::native == std::endian::little);
+uint64_t Error(uint32_t code) {
+  return static_cast<uint64_t>(std::bit_cast<int32_t>(code));
 }
 
-// ── 记录型空后端（默认）──────────────────────────────────────────────────────
-class NullVideoBackend final : public DivaxVideoBackend {
- public:
-  bool Open(uint32_t w, uint32_t h) override { w_ = w; h_ = h; open_ = true; return true; }
-  void Close() override { open_ = false; }
-  void SetBufferAttribute(const DivaxBufferAttr& a) override { attr_ = a; }
-  void RegisterBuffers(uint32_t, const uint64_t*, uint32_t num) override { buffers_ += num; }
-  void UnregisterBuffers(uint32_t) override {}
-  void Flip(int32_t, int64_t) override { ++flips_; }
-  void WaitVblank() override { ++vblanks_; }
-  uint64_t flips() const override { return flips_; }
-  uint64_t cmdbufs() const override { return 0; }
-  uint32_t width() const { return w_; }
-  uint32_t height() const { return h_; }
-  bool is_open() const { return open_; }
-  DivaxBufferAttr attr() const { return attr_; }
- private:
-  uint32_t w_ = 0, h_ = 0;
-  bool open_ = false;
-  DivaxBufferAttr attr_;
-  uint64_t flips_ = 0, buffers_ = 0, vblanks_ = 0;
-};
+template <typename T> T Load(uint64_t from) {
+  T value;
+  std::memcpy(&value, reinterpret_cast<const void*>(from), sizeof(T));
+  return value;
+}
+template <typename T> void Store(uint64_t to, const T& value) {
+  std::memcpy(reinterpret_cast<void*>(to), &value, sizeof(T));
+}
 
-// ── VideoOut 端口状态 ────────────────────────────────────────────────────────
-struct Port {
-  bool is_open = true;
-  int32_t flip_rate = 0;
-  uint64_t flip_count = 0;
-  int32_t current_buffer = -1;
-  bool registered = false;
+struct GuestBufferAttr {
   DivaxBufferAttr attr;
+  uint32_t reserved0;
+  uint64_t reserved1;
+};
+struct GuestFlipStatus {
+  uint64_t count = 0, process_time = 0, tsc = 0;
+  int64_t flip_arg = -1;
+  uint64_t submit_tsc = 0, reserved0 = 0;
+  int32_t gc_queue_num = 0, pending = 0, current_buffer = -1;
+  uint32_t reserved1 = 0;
+};
+struct GuestResolution {
+  int32_t full_width = 1920, full_height = 1080, pane_width = 1920, pane_height = 1080;
+  uint64_t refresh_rate = 3;  // 59.94 Hz enum
+  float inches = 50.0f;
+  uint16_t flags = 0, reserved0 = 0;
+  uint32_t reserved1[4]{};  // final entry explicitly represents the ABI tail padding
+};
+struct GuestSystemEvent {
+  int32_t type;
+  std::array<uint8_t, 8192> payload{};
+};
+static_assert(sizeof(GuestBufferAttr) == 40 && offsetof(GuestBufferAttr, reserved1) == 32);
+static_assert(sizeof(GuestFlipStatus) == 64 && offsetof(GuestFlipStatus, current_buffer) == 56);
+static_assert(sizeof(GuestResolution) == 48 && offsetof(GuestResolution, refresh_rate) == 16);
+static_assert(sizeof(GuestSystemEvent) == 8196 && offsetof(GuestSystemEvent, payload) == 4);
+
+// Guest pointer accesses follow HleWire's identity-mapped memory contract.
+struct Graphics {
+  explicit Graphics(DivaxVideoBackend* b) : backend(b) { slots.fill(-1); }
+  std::mutex mutex;
+  DivaxVideoBackend* const backend;
+  bool open = false;
+  std::array<int32_t, kSlots> slots;
+  std::array<bool, kGroups> groups{};
+  GuestFlipStatus status;
+  int32_t flip_rate = 0;
+
+  bool IsOpen(int32_t handle) const { return handle == kOutput && open; }
+  uint32_t CheckFlip(int32_t handle, int32_t index) const {
+    if (!IsOpen(handle)) return kHandle;
+    if (index < -1 || index >= kSlots || (index >= 0 && slots[index] < 0)) return kIndex;
+    return 0;
+  }
+  void Flip(int32_t index, int32_t mode, int64_t arg) {
+    if (backend) backend->Flip(index, mode, arg);
+    ++status.count;
+    status.current_buffer = index;
+    status.flip_arg = arg;
+    status.process_time = std::chrono::duration_cast<std::chrono::microseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+  }
 };
 
-std::mutex g_vo_mu;
-int32_t g_next_handle = 1;
-std::vector<Port> g_ports;  // index = handle - 1
-DivaxVideoBackend* g_backend = nullptr;
-NullVideoBackend g_null_backend;
-
-DivaxVideoBackend& Backend() { return g_backend ? *g_backend : g_null_backend; }
-
-Port* GetPort(int32_t handle) {
-  if (handle < 1) return nullptr;
-  size_t idx = static_cast<size_t>(handle - 1);
-  if (idx >= g_ports.size()) return nullptr;
-  return &g_ports[idx];
-}
-
-// ── SystemService 事件队列 ───────────────────────────────────────────────────
-std::mutex g_ss_mu;
-struct SsEvent {
-  int32_t event_type;
-  std::vector<uint8_t> param;
-};
-std::deque<SsEvent> g_ss_events;
-
-void FillResolutionStatus(uint8_t* d) {
-  std::memset(d, 0, 44);
-  *reinterpret_cast<int32_t*>(d + 0) = 1920;   // full_width
-  *reinterpret_cast<int32_t*>(d + 4) = 1080;   // full_height
-  *reinterpret_cast<int32_t*>(d + 8) = 1920;   // pane_width
-  *reinterpret_cast<int32_t*>(d + 12) = 1080;  // pane_height
-  *reinterpret_cast<uint64_t*>(d + 16) = 3;    // refresh_rate = 59.94Hz
-  *reinterpret_cast<float*>(d + 24) = 50.0f;   // screen_size_in_inch
-}
-
-void FillFlipStatus(uint8_t* d, const Port& port) {
-  std::memset(d, 0, 64);
-  *reinterpret_cast<uint64_t*>(d + 0) = port.flip_count;   // count
-  *reinterpret_cast<int64_t*>(d + 24) = -1;                // flip_arg
-  *reinterpret_cast<int32_t*>(d + 48) = 0;                 // gc_queue_num
-  *reinterpret_cast<int32_t*>(d + 52) = 0;                 // flip_pending_num
-  *reinterpret_cast<int32_t*>(d + 56) = port.current_buffer;
-}
+std::mutex system_mutex;
+std::deque<GuestSystemEvent> system_events;
 
 }  // namespace
 
-// ════════════════════════ libSceVideoOut ════════════════════════════════════
-size_t RegisterVideoOutDivaxHle(HleWire& wire, DivaxVideoBackend* backend) {
-  g_backend = backend;
+size_t RegisterGraphicsDivaxHle(HleWire& wire, DivaxVideoBackend* backend) {
+  auto state = std::make_shared<Graphics>(backend);
   size_t n = 0;
-  auto reg = [&](const char* nid, HleFn fn) {
-    wire.Register(nid, "libSceVideoOut", nid, std::move(fn));
+  auto video = [&](const char* nid, const char* name, HleFn fn) {
+    wire.Register(nid, "libSceVideoOut", name, std::move(fn));
     ++n;
   };
-
-  // sceVideoOutOpen(userId, busType, index, param) -> handle
-  reg("Up36PTk687E", [](const uint64_t* a, unsigned) -> uint64_t {
-    int32_t bus_type = static_cast<int32_t>(a[1]);
-    int32_t index = static_cast<int32_t>(a[2]);
-    (void)bus_type;  // shadPS4 ASSERT(busType==MAIN)，本机宽松处理
-    if (index != 0) return Err(ERR_INVALID_VALUE);
-    std::lock_guard<std::mutex> lk(g_vo_mu);
-    if (g_ports.size() >= 4) return Err(0x80290009);  // RESOURCE_BUSY
-    int32_t handle = g_next_handle++;
-    g_ports.push_back(Port{});
-    // 默认 1920x1080；实际尺寸由后续 SetBufferAttribute 更新
-    Backend().Open(1920, 1080);
-    return static_cast<uint64_t>(handle);
+  video("Up36PTk687E", "sceVideoOutOpen", [state](const uint64_t* a, unsigned) -> uint64_t {
+    if (static_cast<int32_t>(a[1]) != 0 || static_cast<int32_t>(a[2]) != 0) return Error(kValue);
+    std::lock_guard lock(state->mutex);
+    if (state->open) return Error(kBusy);
+    if (state->backend && !state->backend->Open(1920, 1080)) return Error(kNoDevice);
+    state->open = true;
+    return kOutput;
   });
-
-  // sceVideoOutSetBufferAttribute(attr*, pixelFormat, tiling, aspect, w, h, pitch)
-  reg("i6-sR91Wt-4", [](const uint64_t* a, unsigned) -> uint64_t {
-    uint64_t out = a[0];
-    if (!out) return Err(ERR_INVALID_ADDRESS);
-    DivaxBufferAttr attr;
-    attr.pixel_format = static_cast<uint32_t>(a[1]);
-    attr.tiling_mode = static_cast<uint32_t>(a[2]);
-    attr.aspect_ratio = static_cast<int32_t>(a[3]);
-    attr.width = static_cast<uint32_t>(a[4]);
-    attr.height = static_cast<uint32_t>(a[5]);
-    attr.pitch_in_pixel = static_cast<uint32_t>(a[6]);
-    // 填 guest BufferAttribute（40B）
-    uint8_t* d = reinterpret_cast<uint8_t*>(out);
-    std::memset(d, 0, 40);
-    *reinterpret_cast<uint32_t*>(d + 0) = attr.pixel_format;
-    *reinterpret_cast<uint32_t*>(d + 4) = attr.tiling_mode;
-    *reinterpret_cast<int32_t*>(d + 8) = attr.aspect_ratio;
-    *reinterpret_cast<uint32_t*>(d + 12) = attr.width;
-    *reinterpret_cast<uint32_t*>(d + 16) = attr.height;
-    *reinterpret_cast<uint32_t*>(d + 20) = attr.pitch_in_pixel;
-    // option=0 (NONE)
-    std::lock_guard<std::mutex> lk(g_vo_mu);
-    // 更新最近打开的端口属性；后端也接收
-    if (!g_ports.empty()) g_ports.back().attr = attr;
-    Backend().SetBufferAttribute(attr);
-    return ORBIS_OK;
-  });
-
-  // sceVideoOutRegisterBuffers(handle, startIndex, addresses, bufferNum, attr*)
-  reg("w3BY+tAEiQY", [](const uint64_t* a, unsigned) -> uint64_t {
-    int32_t handle = static_cast<int32_t>(a[0]);
-    int32_t start = static_cast<int32_t>(a[1]);
-    uint64_t addrs = a[2];
-    int32_t num = static_cast<int32_t>(a[3]);
-    if (!addrs || !a[4]) return Err(ERR_INVALID_ADDRESS);
-    std::lock_guard<std::mutex> lk(g_vo_mu);
-    Port* port = GetPort(handle);
-    if (!port || !port->is_open) return Err(ERR_INVALID_HANDLE);
-    port->registered = true;
-    Backend().RegisterBuffers(static_cast<uint32_t>(start),
-                              reinterpret_cast<const uint64_t*>(addrs),
-                              static_cast<uint32_t>(num));
-    return ORBIS_OK;
-  });
-
-  // sceVideoOutUnregisterBuffers(handle, attributeIndex)
-  reg("N5KDtkIjjJ4", [](const uint64_t* a, unsigned) -> uint64_t {
-    int32_t handle = static_cast<int32_t>(a[0]);
-    std::lock_guard<std::mutex> lk(g_vo_mu);
-    Port* port = GetPort(handle);
-    if (!port || !port->is_open) return Err(ERR_INVALID_HANDLE);
-    port->registered = false;
-    Backend().UnregisterBuffers(static_cast<uint32_t>(a[1]));
-    return ORBIS_OK;
-  });
-
-  // sceVideoOutSetFlipRate(handle, rate)
-  reg("CBiu4mCE1DA", [](const uint64_t* a, unsigned) -> uint64_t {
-    std::lock_guard<std::mutex> lk(g_vo_mu);
-    Port* port = GetPort(static_cast<int32_t>(a[0]));
-    if (!port) return Err(ERR_INVALID_HANDLE);
-    port->flip_rate = static_cast<int32_t>(a[1]);
-    return ORBIS_OK;
-  });
-
-  // sceVideoOutIsFlipPending(handle) -> pending 数（本机翻页即时完成，恒 0）
-  reg("zgXifHT9ErY", [](const uint64_t* a, unsigned) -> uint64_t {
-    std::lock_guard<std::mutex> lk(g_vo_mu);
-    Port* port = GetPort(static_cast<int32_t>(a[0]));
-    if (!port) return Err(ERR_INVALID_HANDLE);
+  video("uquVH4-Du78", "sceVideoOutClose", [state](const uint64_t* a, unsigned) -> uint64_t {
+    std::lock_guard lock(state->mutex);
+    if (!state->IsOpen(a[0])) return Error(kHandle);
+    if (state->backend) state->backend->Close();
+    state->open = false;
+    state->slots.fill(-1);
+    state->groups.fill(false);
+    state->status = {};
+    state->flip_rate = 0;
     return 0;
   });
-
-  // sceVideoOutSubmitFlip(handle, bufferIndex, flipMode, flipArg)
-  reg("U46NwOiJpys", [](const uint64_t* a, unsigned) -> uint64_t {
-    int32_t handle = static_cast<int32_t>(a[0]);
-    int32_t buffer_index = static_cast<int32_t>(a[1]);
-    int64_t flip_arg = static_cast<int64_t>(a[3]);
-    if (buffer_index < -1 || buffer_index > 15) return Err(ERR_INVALID_INDEX);
-    std::lock_guard<std::mutex> lk(g_vo_mu);
-    Port* port = GetPort(handle);
-    if (!port) return Err(ERR_INVALID_HANDLE);
-    ++port->flip_count;
-    port->current_buffer = buffer_index;
-    Backend().Flip(buffer_index, flip_arg);
-    return ORBIS_OK;
+  video("i6-sR91Wt-4", "sceVideoOutSetBufferAttribute", [](const uint64_t* a, unsigned count) -> uint64_t {
+    if (count < 7 || !a[0]) return 0;  // void guest ABI
+    const GuestBufferAttr attr{{uint32_t(a[1]), uint32_t(a[2]), int32_t(a[3]),
+                                uint32_t(a[4]), uint32_t(a[5]), uint32_t(a[6]), 0}, 0, 0};
+    Store(a[0], attr);
+    return 0;
+  });
+  video("w3BY+tAEiQY", "sceVideoOutRegisterBuffers", [state](const uint64_t* a, unsigned) -> uint64_t {
+    const int32_t start = a[1], count = a[3];
+    if (!a[2] || !a[4]) return Error(kAddress);
+    if (start < 0 || start >= kSlots || count < 1 || count > kSlots - start) return Error(kValue);
+    std::lock_guard lock(state->mutex);
+    if (!state->IsOpen(a[0])) return Error(kHandle);
+    const auto group = std::find(state->groups.begin(), state->groups.end(), false);
+    if (group == state->groups.end()) return Error(kNoSlot);
+    const auto index = static_cast<int32_t>(group - state->groups.begin());
+    auto first = state->slots.begin() + start;
+    if (std::any_of(first, first + count, [](int32_t slot) { return slot >= 0; }))
+      return Error(kOccupied);
+    const auto attr = Load<GuestBufferAttr>(a[4]);
+    if (attr.reserved0 || attr.reserved1) return Error(kValue);
+    if (attr.attr.aspect_ratio != 0) return Error(kAspect);
+    if (attr.attr.tiling_mode > 1) return Error(kTiling);
+    if (!attr.attr.width || !attr.attr.height) return Error(kResolution);
+    if (attr.attr.pitch_in_pixel < attr.attr.width) return Error(kPitch);
+    std::array<uint64_t, kSlots> addresses{};
+    for (int32_t i = 0; i < count; ++i) {
+      addresses[i] = Load<uint64_t>(a[2] + i * sizeof(uint64_t));
+      if (!addresses[i]) return Error(kAddress);
+    }
+    if (state->backend) state->backend->RegisterBuffers(index, start, {addresses.data(), size_t(count)}, attr.attr);
+    *group = true;
+    std::fill_n(first, count, index);
+    return index;
+  });
+  video("N5KDtkIjjJ4", "sceVideoOutUnregisterBuffers", [state](const uint64_t* a, unsigned) -> uint64_t {
+    const int32_t group = a[1];
+    std::lock_guard lock(state->mutex);
+    if (!state->IsOpen(a[0])) return Error(kHandle);
+    if (group < 0 || group >= kGroups || !state->groups[group]) return Error(kValue);
+    if (state->backend) state->backend->UnregisterBuffers(group);
+    state->groups[group] = false;
+    std::replace(state->slots.begin(), state->slots.end(), group, -1);
+    return 0;
+  });
+  video("CBiu4mCE1DA", "sceVideoOutSetFlipRate", [state](const uint64_t* a, unsigned) -> uint64_t {
+    std::lock_guard lock(state->mutex);
+    if (!state->IsOpen(a[0])) return Error(kHandle);
+    state->flip_rate = static_cast<int32_t>(a[1]);  // no pacing in this synchronous model
+    return 0;
+  });
+  video("zgXifHT9ErY", "sceVideoOutIsFlipPending", [state](const uint64_t* a, unsigned) -> uint64_t {
+    std::lock_guard lock(state->mutex);
+    return state->IsOpen(a[0]) ? 0 : Error(kHandle);
+  });
+  video("U46NwOiJpys", "sceVideoOutSubmitFlip", [state](const uint64_t* a, unsigned) -> uint64_t {
+    std::lock_guard lock(state->mutex);
+    if (auto error = state->CheckFlip(a[0], a[1])) return Error(error);
+    state->Flip(a[1], a[2], std::bit_cast<int64_t>(a[3]));
+    return 0;
+  });
+  video("SbU3dwp80lQ", "sceVideoOutGetFlipStatus", [state](const uint64_t* a, unsigned) -> uint64_t {
+    std::lock_guard lock(state->mutex);
+    if (!state->IsOpen(a[0])) return Error(kHandle);
+    if (!a[1]) return Error(kAddress);
+    Store(a[1], state->status);
+    return 0;
+  });
+  video("6kPnj51T62Y", "sceVideoOutGetResolutionStatus", [state](const uint64_t* a, unsigned) -> uint64_t {
+    std::lock_guard lock(state->mutex);
+    if (!state->IsOpen(a[0])) return Error(kHandle);
+    if (!a[1]) return Error(kAddress);
+    Store(a[1], GuestResolution{});
+    return 0;
+  });
+  auto vblank_unavailable = [state](const uint64_t* a, unsigned) -> uint64_t {
+    std::lock_guard lock(state->mutex);
+    // Do not claim registration if there's no kernel equeue adapter to deliver events.
+    return Error(state->IsOpen(a[1]) ? kEqueue : kHandle);
+  };
+  video("Xru92wHJRmg", "sceVideoOutAddVblankEvent", vblank_unavailable);
+  video("oNOQn3knW6s", "sceVideoOutDeleteVblankEvent", vblank_unavailable);
+  wire.RegisterExt("DYhhWbJSeRg", "libSceVideoOut", "sceVideoOutColorSettingsSetGamma",
+      [](const uint64_t* a, unsigned, const double* fp, HleReturn*) -> uint64_t {
+    if (!a[0]) return Error(kAddress);
+    if (!fp) return Error(kValue);
+    const auto gamma = std::bit_cast<float>(uint32_t(std::bit_cast<uint64_t>(fp[0])));
+    if (!(gamma >= 0.1f && gamma <= 2.0f)) return Error(kValue);
+    Store(a[0], gamma);
+    return 0;
+  });
+  ++n;
+  video("pv9CI5VC+R0", "sceVideoOutAdjustColor", [state](const uint64_t* a, unsigned) -> uint64_t {
+    std::lock_guard lock(state->mutex);
+    if (!state->IsOpen(a[0])) return Error(kHandle);
+    if (!a[1]) return Error(kAddress);
+    const float gamma = Load<float>(a[1]);
+    if (!(gamma >= 0.1f && gamma <= 2.0f)) return Error(kValue);
+    if (state->backend) state->backend->SetGamma(gamma);
+    return 0;
+  });
+  video("pjkDsgxli6c", "sceVideoOutModeSetAny_", [](const uint64_t* a, unsigned) -> uint64_t {
+    const uint32_t size = a[1];
+    if (a[0] && size == kModeSize) {
+      std::memset(reinterpret_cast<void*>(a[0]), 0xff, kModeSize);
+      Store(a[0], size);
+    }
+    return 0;
+  });
+  video("N1bEoJ4SRw4", "sceVideoOutConfigureOutputMode_", [state](const uint64_t* a, unsigned) -> uint64_t {
+    std::lock_guard lock(state->mutex);
+    if (!state->IsOpen(a[0])) return Error(kHandle);
+    if (!a[2]) return Error(kAddress);
+    if (uint32_t(a[1]) != 0 || uint32_t(a[4]) != kModeSize || Load<uint32_t>(a[2]) != kModeSize)
+      return Error(kValue);
+    const auto color = Load<uint8_t>(a[2] + 6);
+    if (color == 12) return Error(kUnsupported);  // BT.2020 PQ / HDR not implemented
+    return color == 0xff ? 0 : Error(kValue);
   });
 
-  // sceVideoOutGetFlipStatus(handle, status*)
-  reg("SbU3dwp80lQ", [](const uint64_t* a, unsigned) -> uint64_t {
-    uint64_t status = a[1];
-    if (!status) return Err(ERR_INVALID_ADDRESS);
-    std::lock_guard<std::mutex> lk(g_vo_mu);
-    Port* port = GetPort(static_cast<int32_t>(a[0]));
-    if (!port) return Err(ERR_INVALID_HANDLE);
-    FillFlipStatus(reinterpret_cast<uint8_t*>(status), *port);
-    return ORBIS_OK;
+  auto gnm = [&](const char* nid, const char* name, HleFn fn) {
+    wire.Register(nid, "libSceGnmDriver", name, std::move(fn));
+    ++n;
+  };
+  auto submit = [state](bool workload, bool flip) -> HleFn {
+    return [state, workload, flip](const uint64_t* a, unsigned argc) -> uint64_t {
+      const unsigned base = workload ? 1 : 0;
+      if (!a || argc < base + (flip ? 9u : 5u)) return Error(kBadSubmit);
+      const uint32_t count = a[base];
+      const auto* args = a + base;
+      if (!count || count > kMaxBatch || !args[1] || !args[2] || (bool(args[3]) != bool(args[4])))
+        return Error(kBadSubmit);
+      std::lock_guard lock(state->mutex);
+      if (flip && state->CheckFlip(args[5], args[6])) return Error(kFlipRequestFailed);
+      if (!state->backend) return Error(kSubmitFailed);
+      std::array<DivaxCommandPair, kMaxBatch> commands{};
+      for (uint32_t i = 0; i < count; ++i) {
+        const auto draw = Load<uint64_t>(args[1] + i * sizeof(uint64_t));
+        const auto draw_bytes = Load<uint32_t>(args[2] + i * sizeof(uint32_t));
+        const auto ccb_bytes = args[4] ? Load<uint32_t>(args[4] + i * sizeof(uint32_t)) : 0;
+        const auto ccb = ccb_bytes ? Load<uint64_t>(args[3] + i * sizeof(uint64_t)) : 0;
+        if (!draw || !draw_bytes || (draw & 3) || (draw_bytes & 3) || draw_bytes > kMaxCommandBytes ||
+            (ccb_bytes && (!ccb || (ccb & 3) || (ccb_bytes & 3) || ccb_bytes > kMaxCommandBytes)))
+          return Error(kBadSubmit);
+        commands[i] = {draw, ccb, draw_bytes / 4, ccb_bytes / 4};
+      }
+      const auto work = workload ? std::optional<uint32_t>(a[0]) : std::nullopt;
+      if (!state->backend->Submit({commands.data(), count}, work)) return Error(kSubmitFailed);
+      if (flip) state->Flip(args[6], args[7], std::bit_cast<int64_t>(args[8]));
+      return 0;
+    };
+  };
+  gnm("zwY0YV91TTI", "sceGnmSubmitCommandBuffers", submit(false, false));
+  gnm("jRcI8VcgTz4", "sceGnmSubmitCommandBuffersForWorkload", submit(true, false));
+  gnm("xbxNatawohc", "sceGnmSubmitAndFlipCommandBuffers", submit(false, true));
+  gnm("Ga6r7H6Y0RI", "sceGnmSubmitAndFlipCommandBuffersForWorkload", submit(true, true));
+  gnm("b08AgtPlHPg", "sceGnmAreSubmitsAllowed", [state](const uint64_t*, unsigned) -> uint64_t {
+    return state->backend != nullptr;
   });
-
-  // sceVideoOutGetResolutionStatus(handle, status*)
-  reg("6kPnj51T62Y", [](const uint64_t* a, unsigned) -> uint64_t {
-    uint64_t status = a[1];
-    if (!status) return Err(ERR_INVALID_ADDRESS);
-    std::lock_guard<std::mutex> lk(g_vo_mu);
-    Port* port = GetPort(static_cast<int32_t>(a[0]));
-    if (!port || !port->is_open) return Err(ERR_INVALID_HANDLE);
-    FillResolutionStatus(reinterpret_cast<uint8_t*>(status));
-    return ORBIS_OK;
+  gnm("yvZ73uQUqrk", "sceGnmSubmitDone", [state](const uint64_t*, unsigned) -> uint64_t {
+    std::lock_guard lock(state->mutex);
+    if (!state->backend) return Error(kSubmitFailed);
+    state->backend->SubmitDone();
+    return 0;
   });
-
-  // sceVideoOutAddVblankEvent(eq, handle, udata)
-  reg("Xru92wHJRmg", [](const uint64_t* a, unsigned) -> uint64_t {
-    int32_t equeue = static_cast<int32_t>(a[0]);
-    int32_t handle = static_cast<int32_t>(a[1]);
-    if (equeue == 0) return Err(ERR_INVALID_EQUEUE);
-    std::lock_guard<std::mutex> lk(g_vo_mu);
-    Port* port = GetPort(handle);
-    if (!port) return Err(ERR_INVALID_HANDLE);
-    return ORBIS_OK;  // 无 equeue 实体，记录型成功
-  });
-
-  // sceVideoOutDeleteVblankEvent(eq, handle)
-  reg("oNOQn3knW6s", [](const uint64_t* a, unsigned) -> uint64_t {
-    int32_t equeue = static_cast<int32_t>(a[0]);
-    int32_t handle = static_cast<int32_t>(a[1]);
-    if (equeue == 0) return Err(ERR_INVALID_EQUEUE);
-    std::lock_guard<std::mutex> lk(g_vo_mu);
-    if (!GetPort(handle)) return Err(ERR_INVALID_HANDLE);
-    return ORBIS_OK;
-  });
-
-  // sceVideoOutColorSettingsSetGamma(settings*, gamma)
-  reg("DYhhWbJSeRg", [](const uint64_t* a, unsigned) -> uint64_t {
-    uint64_t settings = a[0];
-    if (!settings) return Err(ERR_INVALID_ADDRESS);
-    float gamma = 0.0f;
-    std::memcpy(&gamma, &a[1], sizeof(float));  // gamma 以 fp 位模式放在整数参
-    if (gamma < 0.1f || gamma > 2.0f) return Err(ERR_INVALID_VALUE);
-    *reinterpret_cast<float*>(settings) = gamma;
-    return ORBIS_OK;
-  });
-
-  // sceVideoOutAdjustColor(handle, settings*)
-  reg("pv9CI5VC+R0", [](const uint64_t* a, unsigned) -> uint64_t {
-    int32_t handle = static_cast<int32_t>(a[0]);
-    uint64_t settings = a[1];
-    if (!settings) return Err(ERR_INVALID_ADDRESS);
-    std::lock_guard<std::mutex> lk(g_vo_mu);
-    if (!GetPort(handle)) return Err(ERR_INVALID_HANDLE);
-    return ORBIS_OK;
-  });
-
-  // sceVideoOutModeSetAny_(mode*, size) — memset 0xFF，mode->size = size
-  reg("pjkDsgxli6c", [](const uint64_t* a, unsigned) -> uint64_t {
-    uint64_t mode = a[0];
-    uint32_t size = static_cast<uint32_t>(a[1]);
-    if (!mode) return ORBIS_OK;
-    std::memset(reinterpret_cast<void*>(mode), 0xFF, size);
-    *reinterpret_cast<uint32_t*>(mode) = size;
-    return ORBIS_OK;
-  });
-
-  // sceVideoOutConfigureOutputMode_(handle, reserved, mode*, options, size_mode, size_options)
-  reg("N1bEoJ4SRw4", [](const uint64_t* a, unsigned) -> uint64_t {
-    int32_t handle = static_cast<int32_t>(a[0]);
-    uint32_t reserved = static_cast<uint32_t>(a[1]);
-    uint64_t mode = a[2];
-    if (reserved != 0 || !mode) return Err(ERR_INVALID_VALUE);
-    std::lock_guard<std::mutex> lk(g_vo_mu);
-    if (!GetPort(handle)) return Err(ERR_INVALID_HANDLE);
-    return ORBIS_OK;  // 接受 Any/Bt2020PQ，本机不区分 HDR
-  });
-
   return n;
 }
 
-// ════════════════════════ libSceSystemService ═══════════════════════════════
 size_t RegisterSystemServiceDivaxHle(HleWire& wire) {
   size_t n = 0;
-  auto reg = [&](const char* nid, HleFn fn) {
-    wire.Register(nid, "libSceSystemService", nid, std::move(fn));
+  auto reg = [&](const char* nid, const char* name, HleFn fn) {
+    wire.Register(nid, "libSceSystemService", name, std::move(fn));
     ++n;
   };
-
-  // sceSystemServiceHideSplashScreen() -> OK
-  reg("Vo5V8KAwCmk", [](const uint64_t*, unsigned) -> uint64_t { return ORBIS_OK; });
-
-  // sceSystemServiceGetDisplaySafeAreaInfo(info*) -> ratio=1.0
-  reg("1n37q1Bvc5Y", [](const uint64_t* a, unsigned) -> uint64_t {
-    uint64_t out = a[0];
-    if (!out) return Err(ERR_SS_PARAMETER);
-    uint8_t* d = reinterpret_cast<uint8_t*>(out);
-    std::memset(d, 0, 132);
-    *reinterpret_cast<float*>(d) = 1.0f;
-    return ORBIS_OK;
+  reg("Vo5V8KAwCmk", "sceSystemServiceHideSplashScreen", [](const uint64_t*, unsigned) { return 0; });
+  reg("1n37q1Bvc5Y", "sceSystemServiceGetDisplaySafeAreaInfo", [](const uint64_t* a, unsigned) -> uint64_t {
+    if (!a[0]) return Error(kSystemParam);
+    Store(a[0], 1.0f);
+    return 0;
   });
-
-  // sceSystemServiceGetStatus(status*)
-  reg("rPo6tV8D9bM", [](const uint64_t* a, unsigned) -> uint64_t {
-    uint64_t out = a[0];
-    if (!out) return Err(ERR_SS_PARAMETER);
-    uint8_t* d = reinterpret_cast<uint8_t*>(out);
-    std::memset(d, 0, 16);
-    {
-      std::lock_guard<std::mutex> lk(g_ss_mu);
-      *reinterpret_cast<int32_t*>(d + 0) = static_cast<int32_t>(g_ss_events.size());
-    }
-    d[6] = 1;  // is_cpu_mode7_cpu_normal = true
-    return ORBIS_OK;
+  reg("rPo6tV8D9bM", "sceSystemServiceGetStatus", [](const uint64_t* a, unsigned) -> uint64_t {
+    if (!a[0]) return Error(kSystemParam);
+    std::lock_guard lock(system_mutex);
+    Store(a[0], int32_t(system_events.size()));
+    Store(a[0] + 4, std::array<uint8_t, 5>{0, 0, 1, 0, 0});
+    return 0;
   });
-
-  // sceSystemServiceReceiveEvent(event*) -> FIFO，无事件 NO_EVENT
-  reg("656LMQSrg6U", [](const uint64_t* a, unsigned) -> uint64_t {
-    uint64_t out = a[0];
-    if (!out) return Err(ERR_SS_PARAMETER);
-    std::lock_guard<std::mutex> lk(g_ss_mu);
-    if (g_ss_events.empty()) return Err(ERR_SS_NO_EVENT);
-    SsEvent e = std::move(g_ss_events.front());
-    g_ss_events.pop_front();
-    uint8_t* d = reinterpret_cast<uint8_t*>(out);
-    *reinterpret_cast<int32_t*>(d) = e.event_type;
-    if (!e.param.empty()) {
-      std::memcpy(d + 4, e.param.data(), e.param.size());
-    }
-    return ORBIS_OK;
+  reg("656LMQSrg6U", "sceSystemServiceReceiveEvent", [](const uint64_t* a, unsigned) -> uint64_t {
+    if (!a[0]) return Error(kSystemParam);
+    std::lock_guard lock(system_mutex);
+    if (system_events.empty()) return Error(kNoEvent);
+    Store(a[0], system_events.front());
+    system_events.pop_front();
+    return 0;
   });
-
   return n;
 }
 
 void DivaxPushSystemServiceEvent(int32_t event_type, const void* param, uint32_t param_size) {
-  SsEvent e;
-  e.event_type = event_type;
-  if (param && param_size) {
-    e.param.resize(param_size);
-    std::memcpy(e.param.data(), param, param_size);
-  }
-  std::lock_guard<std::mutex> lk(g_ss_mu);
-  g_ss_events.push_back(std::move(e));
-}
-
-uint64_t DivaxVideoFlipCount() {
-  if (g_backend) return 0;
-  return g_null_backend.flips();
-}
-
-uint64_t DivaxVideoCmdBufCount() {
-  if (g_backend) return 0;
-  return g_null_backend.cmdbufs();
+  GuestSystemEvent event{event_type};
+  if (param && param_size) std::memcpy(event.payload.data(), param, std::min<size_t>(param_size, event.payload.size()));
+  std::lock_guard lock(system_mutex);
+  if (system_events.size() == 256) system_events.pop_front();
+  system_events.push_back(event);
 }
 
 }  // namespace divaft

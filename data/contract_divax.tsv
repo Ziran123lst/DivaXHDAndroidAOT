@@ -385,7 +385,7 @@ bwFjS+bX9mA	libSceUserService	sceUserServiceTerminate	hle
 yH17Q6NWtVg	libSceUserService	sceUserServiceGetEvent	shadps4
 Xru92wHJRmg	libSceVideoOut	sceVideoOutAddVblankEvent	shadps4
 pv9CI5VC+R0	libSceVideoOut	sceVideoOutAdjustColor	hle
-uquVH4-Du78	libSceVideoOut		unknown
+uquVH4-Du78	libSceVideoOut	sceVideoOutClose	shadps4
 DYhhWbJSeRg	libSceVideoOut	sceVideoOutColorSettingsSetGamma	hle
 N1bEoJ4SRw4	libSceVideoOut	sceVideoOutConfigureOutputMode_	shadps4
 oNOQn3knW6s	libSceVideoOut	sceVideoOutDeleteVblankEvent	shadps4

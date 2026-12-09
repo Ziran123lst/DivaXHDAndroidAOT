@@ -3954,6 +3954,7 @@ uoFvgzwawAY	sceNpTusGetDataAVUserAsync	src/core/libraries/np/np_tus/np_tus.cpp
 uoUpLGNkygk	sceCommonDialogInitialize	src/core/libraries/system/commondialog.cpp
 uodLYyUip20	internal_fclose	src/core/libraries/libc_internal/libc_internal_io.cpp
 uq2Y5BFz0PE	sceFiberGetInfo	src/core/libraries/fiber/fiber.cpp
+uquVH4-Du78	sceVideoOutClose	src/core/libraries/videoout/video_out.cpp
 uqcPJLWL08M	sceNpPollAsync	src/core/libraries/np/np_manager.cpp
 ur5SShyG0dk	sceNpWordFilterPollAsync	src/core/libraries/np/np_utility/np_utility.cpp
 urWaUWkEGZg	sceNetCtlUnregisterCallbackForLibIpcInt	src/core/libraries/network/netctl.cpp

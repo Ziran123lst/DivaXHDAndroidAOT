@@ -16,7 +16,7 @@ size_t RegisterAllDivaxHle(HleWire& wire, DivaxPadSource pad_source,
        + RegisterSysmoduleDivaxHle(wire)
        + RegisterPadDivaxHle(wire, pad_source)
        + RegisterUserServiceDivaxHle(wire)
-       + RegisterVideoOutDivaxHle(wire, backend)
+       + RegisterGraphicsDivaxHle(wire, backend)
        + RegisterSystemServiceDivaxHle(wire);
 }
 

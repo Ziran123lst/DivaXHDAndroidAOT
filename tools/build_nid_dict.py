@@ -13,7 +13,7 @@ shadPS4 用 `lib.Export<&sceXxx>("NID字符串")` 注册每个 HLE 函数。
 import os, re, sys
 
 EXPORT_RE = re.compile(
-    r'Export<\s*&\s*([A-Za-z_][A-Za-z0-9_:]*)\s*>\s*\(\s*"([A-Za-z0-9+/]{11})"\s*\)'
+    r'Export<\s*&\s*([A-Za-z_][A-Za-z0-9_:]*)\s*>\s*\(\s*"([A-Za-z0-9+/-]{11})"\s*\)'
 )
 
 

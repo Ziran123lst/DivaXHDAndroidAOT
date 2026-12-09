@@ -3,16 +3,13 @@
 参照 [`Ziran123lst/divaft-aot`](https://github.com/Ziran123lst/divaft-aot)
 （DIVA/FTDX CUSA08053 → Android/ARM64 原生 AOT 移植）建立的移植骨架。
 
-**当前状态：P0–P3 完成，P4 已产出 62 个可编译 HLE 函数。** 已用 AOT 静态重编译产出 DIVA X 的
-**ARM64 native code**（`libbbaot.so`，29.3 MB，27,639 函数，零 lift 失败）。
-从 shadPS4 提取 4,303 条 NID 字典，646 个导入的**函数名覆盖率 87.3%**，
-生成可对接 `HleWire::LoadContract` 的 `data/contract_divax.tsv`。
+**当前状态：P0–P3 完成，P4 本机可注册 69 个 HLE 绑定。** DIVA X 的 AOT 已产出 ARM64 共享库
+`libbbaot.so`（29.3 MB，27,639 函数，零 lift 失败），不随本仓库分发。646 个导入中已识别 565 个名称，
+可通过 `HleWire::LoadContract` 加载 `data/contract_divax.tsv`。
 
-**HLE 模块累计 62 个函数**（`port/runtime/`）：posix 23 + rtc 7 + sysmodule 3 + pad 6 + userservice 4
-+ videoout 15 + systemservice 4，五个测试套件全过、零警告，附统一入口 `hle_divax_all.cpp`。
-这是真正的代码产物，不只是分析文档。
-Pad/UserService 让游戏接收玩家输入与用户事件；VideoOut/SystemService 打通**显示输出与系统事件**关键路径，
-并通过可注入的 `DivaxVideoBackend` 对接真实渲染后端。
+图形 HLE 注册了 16 个 VideoOut 与 6 个 GnmDriver 入口。测试后端验证了显示缓冲生命周期、DCB/CCB
+描述符转发，以及提交被接受后才翻页。**还未接入真实 GPU 后端，也未验证 APK 出画面。**
+本机验证：`make -C port/runtime test`（需同级 `divaft-aot` 参考工程）。
 
 两个关键修正：
 1. PS4 NID 全局稳定（359 个同名函数中 349 个 NID 相同），10 个例外是参考工程自造。
@@ -39,7 +36,7 @@ divax-port/
 │   ├── analyze_pkg.py             PS4 PKG 结构/元数据/加密状态分析（已验证）
 │   ├── farc_list.py               SEGA FARC 容器解析（已验证：99% 覆盖）★
 │   ├── ps4_elf_imports.py         PS4 ELF/SELF 导入 NID + 库名还原（已验证：646 条/45 库）★
-│   ├── build_nid_dict.py         从 shadPS4 源码提取 NID→函数名字典（4303 条）★
+│   ├── build_nid_dict.py         从 shadPS4 源码提取 NID→函数名字典（4304 条）★
 │   ├── gen_hle_manifest.py       生成 HLE 实现清单
 │   ├── gen_divax_contract.py     生成对接 HleWire 的 DIVA X 契约 ★
 │   ├── scan_eboot_imports.py      早期的通用 ELF 符号扫描器（已被上面取代）
@@ -48,9 +45,9 @@ divax-port/
 │   └── fetch-deps.sh              拉取 bb-recomp / 运行时引擎 / shadPS4 / FEX
 └── data/
     ├── ref_contract_CUSA08053.tsv  参考工程 643 条 HLE 契约（复用基线）
-    ├── nid_dict_shadps4.tsv        shadPS4 4303 条 NID→函数名（社区字典）
+    ├── nid_dict_shadps4.tsv        shadPS4 4304 条 NID→函数名（社区字典）
     └── contract_divax.tsv          DIVA X 646 条契约，可对接 HleWire ★
-└── port/runtime/                   ★ 可编译 HLE 模块（累计 62 函数）
+└── port/runtime/                   ★ 可编译 HLE 模块（累计 69 个绑定）
     ├── include/divaft/
     │   ├── hle_posix_divax.h
     │   ├── hle_rtc_sysmodule_divax.h
@@ -60,9 +57,9 @@ divax-port/
     ├── hle_posix_divax.cpp         23 个 posix 函数
     ├── hle_rtc_sysmodule_divax.cpp 7 rtc + 3 sysmodule
     ├── hle_pad_userservice_divax.cpp 6 pad + 4 userservice
-    ├── hle_videoout_system_divax.cpp 15 videoout + 4 systemservice
+    ├── hle_videoout_system_divax.cpp 16 videoout + 6 gnmdriver + 4 systemservice
     ├── hle_divax_all.cpp           统一注册入口
-    ├── test_hle_*.cpp              5 个测试套件（141 项断言）
+    ├── test_hle_*.cpp              5 个测试套件（179 项断言）
     └── Makefile                    make test 本机验证
 ```
 
@@ -118,8 +115,7 @@ Turnip Vulkan → Adreno
 2. **PKG 是未加密 FPKG**，已用 ShadPs4Plus-PkgExtractor 完整解包（本体 8.4 GB / 10,133 文件）——
    早期「正文加密无法提取」的判断是错的，早已推翻。
 3. **着色器容器是 farc 不是 sbo**，且规模 23,384 个（参考工程只有 262 个）。
-4. **PS4 NID 不可由函数名推导**：对参考工程 643 条契约实测，`sha1(name)` 各种变体命中率 **0/643**。
-   NID 是索尼构建时分配的随机值，必须依赖字典 —— 因此从 shadPS4 提取了 4,303 条字典。
+4. **直接用 `sha1(name)` 无法匹配本项目契约**；实际导入解析使用项目所附的名称字典。
 5. **符号库名藏在动态标签里**：格式 `<NID>#<lib_key>#<mod_key>`，需 `encode_id()` 还原，
    修复前 287 个 NID 误判为「未知库」，修复后降到 0。
 

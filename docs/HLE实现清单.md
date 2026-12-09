@@ -1,28 +1,28 @@
 # DIVA X HLE 实现清单
 
-导入总数 **646** ｜ 来源合并覆盖率 **87.3%** ｜ 已写 HLE **62 个函数**
+导入总数 **646** ｜ 已识别名称 **565（87.5%）** ｜ 已注册 HLE **69 项**
 
-## ✅ 已实现并本机验证的 HLE（62 个，`make test` 全过）
+## 已注册并完成本机测试的 HLE（69 项，含有限语义的绑定）
 
 | 模块 | 函数数 | NID 来源 | 语义参考 | 测试 |
 |---|---:|---|---|---:|
 | `hle_posix_divax.cpp` | 23 | DIVA X 真 NID | shadPS4 kernel/threads | 18 项 |
 | `hle_rtc_sysmodule_divax.cpp` | 10 | DIVA X 真 NID | shadPS4 rtc/sysmodule | 20 项 |
 | `hle_pad_userservice_divax.cpp` | 10 | DIVA X 真 NID | shadPS4 pad/userservice | 41 项 |
-| `hle_videoout_system_divax.cpp` | 19 | DIVA X 真 NID | shadPS4 videoout/systemservice | 52 项 |
+| `hle_videoout_system_divax.cpp` | 26 | DIVA X 真 NID | shadPS4 videoout/gnmdriver/systemservice | 89 项 |
 
 - libScePad 6 个（`scePadInit/Open/Read/ReadState/GetControllerInformation/SetVibration`）、
   libSceUserService 4 个（`sceUserServiceInitialize/Terminate/GetInitialUser/GetEvent`）—— 玩家输入/用户事件。
-- libSceVideoOut 15 个（`sceVideoOutOpen/SetBufferAttribute/RegisterBuffers/SubmitFlip/GetFlipStatus/
-  GetResolutionStatus/...`）、libSceSystemService 4 个 —— **显示输出与系统事件关键路径**，
-  通过 `DivaxVideoBackend` 可注入真实渲染后端。
-下面「按库统计」里这几库仍标「参考工程/shadPS4 N 个」表示契约来源分类，**实际代码已由上述模块实现**。
+- libSceVideoOut 16 个、libSceSystemService 4 个、libSceGnmDriver 6 个；后者仅覆盖基础提交，未实现 PM4 翻译。
+- `AddVblankEvent` 和 `DeleteVblankEvent` 已绑定，但需要内核事件队列适配；当前明确返回未接入错误。
+
+下面按**名称来源**统计，不代表已实现或可直接复用。
 
 | 来源 | 数量 | 说明 |
 |---|---:|---|
 | 参考工程契约记录 | 359 | ⚠️ 其中仅 123 个真有 reg() 实现，其余只是 NID→名字记录 |
-| shadPS4 有函数名 | 205 | 仅知函数名，需新写 HLE（或用 shadPS4 实现移植） |
-| 未知 | 82 | 需查更多 NID 字典或逆向 |
+| shadPS4 有函数名 | 206 | 仅统计名称来源，部分已有本机绑定 |
+| 未知 | 81 | 需查更多 NID 字典或逆向 |
 
 > **重要：bundled PRX 可覆盖大批「未知」NID。** 游戏自带 `sce_module/libc.prx`（903–973 KB）
 > 和 `libSceFios2.prx`（428–433 KB），均为可加载 SELF。参考工程对 libc/Fios2 采用的正是
@@ -41,7 +41,7 @@
 | libScePosix | 26 | 3 | 20 | 3 |
 | libSceNpTus | 23 | 0 | 22 | 1 |
 | libSceHmd | 21 | 0 | 16 | 5 |
-| libSceVideoOut | 16 | 7 | 8 | 1 |
+| libSceVideoOut | 16 | 7 | 9 | 0 |
 | libSceAudio3d | 13 | 0 | 12 | 1 |
 | libSceNpManager | 13 | 5 | 5 | 3 |
 | libSceVrTracker | 12 | 0 | 12 | 0 |
@@ -80,9 +80,9 @@
 | libSceSsl | 2 | 0 | 1 | 1 |
 | libSceCommonDialog | 1 | 1 | 0 | 0 |
 
-## 待实现函数（shadPS4 已知函数名，参考工程无）
+## shadPS4 识别的导入（名称来源清单）
 
-这些函数 shadPS4 已有名字与语义，优先移植其实现。
+本节按来源列出，包括上面已经绑定的条目，不作为待办表。
 
 ### libSceNpTus (22)
 - `sceNpTusAbortRequest` — NID `2eq1bMwgZYo`
@@ -236,7 +236,8 @@
 - `sceCameraStart` — NID `9EpRYMy7rHU`
 - `sceCameraStop` — NID `2G2C0nmd++M`
 
-### libSceVideoOut (8)
+### libSceVideoOut (9)
+- `sceVideoOutClose` — NID `uquVH4-Du78`
 - `sceVideoOutAddVblankEvent` — NID `Xru92wHJRmg`
 - `sceVideoOutConfigureOutputMode_` — NID `N1bEoJ4SRw4`
 - `sceVideoOutDeleteVblankEvent` — NID `oNOQn3knW6s`
@@ -473,6 +474,3 @@
 
 ### libSceSsl (1)
 - `0K1yQ6Lv-Yc`
-
-### libSceVideoOut (1)
-- `uquVH4-Du78`
