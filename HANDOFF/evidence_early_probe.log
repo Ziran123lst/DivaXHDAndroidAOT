@@ -1,0 +1,215 @@
+Breakpoint 1 at 0x416b47: file src/runtime_events.c, line 55.
+warning: Error disabling address space randomization: Operation not permitted
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+warning: could not find '.gnu_debugaltlink' file for /lib/x86_64-linux-gnu/libgobject-2.0.so.0
+warning: could not find '.gnu_debugaltlink' file for /lib/x86_64-linux-gnu/libglib-2.0.so.0
+warning: could not find '.gnu_debugaltlink' file for /lib/x86_64-linux-gnu/libzvbi.so.0
+warning: could not find '.gnu_debugaltlink' file for /lib/x86_64-linux-gnu/libtheoraenc.so.1
+warning: could not find '.gnu_debugaltlink' file for /lib/x86_64-linux-gnu/libtheoradec.so.1
+warning: could not find '.gnu_debugaltlink' file for /lib/x86_64-linux-gnu/libvpl.so.2
+warning: could not find '.gnu_debugaltlink' file for /lib/x86_64-linux-gnu/libvdpau.so.1
+warning: could not find '.gnu_debugaltlink' file for /lib/x86_64-linux-gnu/libcjson.so.1
+warning: could not find '.gnu_debugaltlink' file for /lib/x86_64-linux-gnu/libgdk_pixbuf-2.0.so.0
+warning: could not find '.gnu_debugaltlink' file for /lib/x86_64-linux-gnu/libgio-2.0.so.0
+warning: could not find '.gnu_debugaltlink' file for /lib/x86_64-linux-gnu/libbrotlidec.so.1
+warning: could not find '.gnu_debugaltlink' file for /lib/x86_64-linux-gnu/libgmodule-2.0.so.0
+warning: could not find '.gnu_debugaltlink' file for /lib/x86_64-linux-gnu/libbrotlicommon.so.1
+[New Thread 0x7f409003c6c0 (LWP 74926)]
+Game profile: DIVA X HD (CUSA02908)
+[New Thread 0x7f408f83b6c0 (LWP 74927)]
+warning: could not find '.gnu_debugaltlink' file for /lib/x86_64-linux-gnu/libcap.so.2
+[Detaching after fork from child process 74928]
+Display 1: screen 1920x1080 (primary) <- the game's (BB_DISPLAY)
+warning: could not find '.gnu_debugaltlink' file for /lib/x86_64-linux-gnu/libvulkan_lvp.so
+warning: could not find '.gnu_debugaltlink' file for /lib/x86_64-linux-gnu/libtinfo.so.6
+[New Thread 0x7f40855326c0 (LWP 74939)]
+Vulkan: system loader libvulkan.so.1
+warning: could not find '.gnu_debugaltlink' file for /lib/x86_64-linux-gnu/libVkLayer_MESA_device_select.so
+GPU: llvmpipe (LLVM 20.1.2, 256 bits), 126277 MiB VRAM; llvmpipe 25.2.8 (Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)), Vulkan 1.4.318
+GPU sparse features: sparseBinding=1 sparseResidencyBuffer=1
+GPU subgroup sizes 8..8, required-size stages 0x30
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_buffer_marker unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_shader_explicit_vertex_parameter unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_KHR_fragment_shader_barycentric unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_shader_image_load_store_lod unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_gcn_shader unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_shader_trinary_minmax unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_NV_framebuffer_mixed_samples unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_mixed_attachment_samples unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_EXT_image_view_min_lod unavailable.
+[New Thread 0x7f4084d176c0 (LWP 74940)]
+[New Thread 0x7f40845166c0 (LWP 74941)]
+[New Thread 0x7f4083d156c0 (LWP 74942)]
+[New Thread 0x7f40835146c0 (LWP 74943)]
+[New Thread 0x7f4082d136c0 (LWP 74944)]
+[New Thread 0x7f40825126c0 (LWP 74945)]
+[New Thread 0x7f4081d116c0 (LWP 74946)]
+[New Thread 0x7f40815106c0 (LWP 74947)]
+[New Thread 0x7f4080d0f6c0 (LWP 74948)]
+[New Thread 0x7f408050e6c0 (LWP 74949)]
+[New Thread 0x7f407fd0d6c0 (LWP 74950)]
+[New Thread 0x7f407f50c6c0 (LWP 74951)]
+[New Thread 0x7f407ed0b6c0 (LWP 74952)]
+[New Thread 0x7f407e50a6c0 (LWP 74953)]
+[New Thread 0x7f407dd096c0 (LWP 74954)]
+[New Thread 0x7f407d5086c0 (LWP 74955)]
+[New Thread 0x7f407cd076c0 (LWP 74956)]
+[New Thread 0x7f407c5066c0 (LWP 74957)]
+[New Thread 0x7f407bd056c0 (LWP 74958)]
+[New Thread 0x7f407b5046c0 (LWP 74959)]
+[New Thread 0x7f407ad036c0 (LWP 74960)]
+[New Thread 0x7f407a5026c0 (LWP 74961)]
+[New Thread 0x7f4079d016c0 (LWP 74962)]
+[New Thread 0x7f40795006c0 (LWP 74963)]
+[New Thread 0x7f4078cff6c0 (LWP 74964)]
+[New Thread 0x7f40784fe6c0 (LWP 74965)]
+[New Thread 0x7f4077cfd6c0 (LWP 74966)]
+[New Thread 0x7f40774fc6c0 (LWP 74967)]
+[New Thread 0x7f4076cfb6c0 (LWP 74968)]
+[New Thread 0x7f40764fa6c0 (LWP 74969)]
+[New Thread 0x7f4075cf96c0 (LWP 74970)]
+[New Thread 0x7f40754f86c0 (LWP 74971)]
+[New Thread 0x7f4074cf76c0 (LWP 74972)]
+[New Thread 0x7f40744f66c0 (LWP 74973)]
+[New Thread 0x7f4073cf56c0 (LWP 74974)]
+[New Thread 0x7f40734f46c0 (LWP 74975)]
+[New Thread 0x7f4072cf36c0 (LWP 74976)]
+[New Thread 0x7f40724f26c0 (LWP 74977)]
+[New Thread 0x7f4071cf16c0 (LWP 74978)]
+[New Thread 0x7f40714f06c0 (LWP 74979)]
+[New Thread 0x7f4070cef6c0 (LWP 74980)]
+[New Thread 0x7f40704ee6c0 (LWP 74981)]
+[New Thread 0x7f406fced6c0 (LWP 74982)]
+[New Thread 0x7f406f4ec6c0 (LWP 74983)]
+[New Thread 0x7f406eceb6c0 (LWP 74984)]
+[New Thread 0x7f406e4ea6c0 (LWP 74985)]
+[New Thread 0x7f406dce96c0 (LWP 74986)]
+[New Thread 0x7f406d4e86c0 (LWP 74987)]
+[New Thread 0x7f406cce76c0 (LWP 74988)]
+[New Thread 0x7f406c4e66c0 (LWP 74989)]
+[New Thread 0x7f406bce56c0 (LWP 74990)]
+[New Thread 0x7f406b4e46c0 (LWP 74991)]
+[New Thread 0x7f406ace36c0 (LWP 74992)]
+[New Thread 0x7f406a4e26c0 (LWP 74993)]
+[New Thread 0x7f4069ce16c0 (LWP 74994)]
+[New Thread 0x7f40694e06c0 (LWP 74995)]
+[New Thread 0x7f4068cdf6c0 (LWP 74996)]
+[New Thread 0x7f40684de6c0 (LWP 74997)]
+[New Thread 0x7f4067cdd6c0 (LWP 74998)]
+[New Thread 0x7f40674dc6c0 (LWP 74999)]
+[New Thread 0x7f4066cdb6c0 (LWP 75000)]
+[New Thread 0x7f40664da6c0 (LWP 75001)]
+[New Thread 0x7f4065cd96c0 (LWP 75002)]
+[New Thread 0x7f40654d86c0 (LWP 75003)]
+[New Thread 0x7f4064cd76c0 (LWP 75004)]
+[New Thread 0x7f40643956c0 (LWP 75005)]
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=1, number_format=9 is not fully supported (vk_format=R8Srgb, missing features={ SampledImage | ColorAttachment | TransferSrc | TransferDst })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=3, number_format=9 is not fully supported (vk_format=R8G8Srgb, missing features={ SampledImage | ColorAttachment | TransferSrc | TransferDst })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=9, number_format=1 is not fully supported (vk_format=A2B10G10R10SnormPack32, missing features={ StorageImage | StorageReadWithoutFormat | StorageWriteWithoutFormat })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=9, number_format=5 is not fully supported (vk_format=A2B10G10R10SintPack32, missing features={ SampledImage | StorageImage | VertexBuffer | ColorAttachment | TransferSrc | TransferDst | StorageReadWithoutFormat | StorageWriteWithoutFormat })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=16, number_format=0 is not fully supported (vk_format=R5G6B5UnormPack16, missing features={ StorageImage | StorageReadWithoutFormat | StorageWriteWithoutFormat })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=17, number_format=0 is not fully supported (vk_format=A1R5G5B5UnormPack16, missing features={ StorageImage | StorageReadWithoutFormat | StorageWriteWithoutFormat })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=18, number_format=0 is not fully supported (vk_format=R5G5B5A1UnormPack16, missing features={ StorageImage | StorageReadWithoutFormat | StorageWriteWithoutFormat })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=19, number_format=0 is not fully supported (vk_format=B4G4R4A4UnormPack16, missing features={ StorageImage | StorageReadWithoutFormat | StorageWriteWithoutFormat })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:972 CollectImageFormatInfo: Depth format z_format=1, stencil_format=1 is not fully supported (vk_format=D16UnormS8Uint, missing features={ DepthStencilAttachment })
+GPU breadcrumbs: VK_AMD_buffer_marker unavailable, GPU hangs will not be located (BB_BREADCRUMBS=1: with timestamp queries)
+[New Thread 0x7f4063b946c0 (LWP 75006)]
+[New Thread 0x7f40633936c0 (LWP 75007)]
+[New Thread 0x7f4062b926c0 (LWP 75008)]
+GPU: 3 Vulkan recording threads, segments of 64 KiB
+GPU: submissions go out from the recording threads (BB_ASYNC_SUBMIT)
+[New Thread 0x7f40623916c0 (LWP 75009)]
+[New Thread 0x7f4061b906c0 (LWP 75010)]
+[New Thread 0x7f406138f6c0 (LWP 75011)]
+[New Thread 0x7f405ebea6c0 (LWP 75012)]
+[New Thread 0x7f405e3e96c0 (LWP 75013)]
+Write faults: range announce before HLE writes on (BB_FAULT_PREPARE=0 off), draw pipe drain only when queued draws may read the page (BB_FAULT_DRAIN=always), region locks spin then sleep (BB_FAULT_SPINLOCK=1 spin)
+GPU limits: sparseAddressSpaceSize=2147483648 maxStorageBufferRange=134217728 maxMemoryAllocationCount=4294967295 maxMemoryAllocationSize=2147483648 maxBufferSize=4294967295
+GPU heap 0: 126277 MiB flags=0x1
+Sparse arena probe 8192 MiB: ErrorOutOfDeviceMemory
+Sparse arena probe 4096 MiB: ErrorOutOfDeviceMemory
+Sparse arena probe 2048 MiB: Success
+Sparse arena probe 1024 MiB: Success
+Sparse arena probe 512 MiB: Success
+Sparse arena probe 256 MiB: Success
+Sparse arena probe 128 MiB: Success
+Sparse arenas: page 1024 MiB, largest buffer accepted 2048 MiB
+Shader float mode: fast (BB_FAST_MATH=0 to use strict NoContraction/Inf-NaN preserve)
+Pipeline cache: storage opened at /root/.local/share/shadPS4/cache/CUSA02908
+[New Thread 0x7f40150196c0 (LWP 75014)]
+Pipeline cache: loaded 0.0 KiB driver cache; WarmUp preloaded 0 graphics + 0 compute pipelines in 0 ms
+[New Thread 0x7f40148186c0 (LWP 75015)]
+[New Thread 0x7f40140176c0 (LWP 75016)]
+[New Thread 0x7f40138166c0 (LWP 75017)]
+[New Thread 0x7f40130156c0 (LWP 75018)]
+[New Thread 0x7f40128146c0 (LWP 75019)]
+[New Thread 0x7f40120136c0 (LWP 75020)]
+[New Thread 0x7f40118126c0 (LWP 75021)]
+[New Thread 0x7f40110116c0 (LWP 75022)]
+[New Thread 0x7f40108106c0 (LWP 75023)]
+GPU: draw preparation workers: 8 (+1 scanner, 32 hardware threads)
+Object motion: on (4194304 vertices per frame)
+Upscaler: FSR 3.1 available (on) on scene color before compute shader 000000009a9cf8a9
+Vulkan memory: 1 heaps, 1 types (llvmpipe (LLVM 20.1.2, 256 bits), not integrated)
+Vulkan memory type  0: { DeviceLocal | HostVisible | HostCoherent | HostCached }    heap 0 (126277 MiB, { DeviceLocal })
+[New Thread 0x7f400180e6c0 (LWP 75024)]
+Overlay: menu ready (Insert or L3+R3)
+[New Thread 0x7f40010006c0 (LWP 75025)]
+[New Thread 0x7f40007ff6c0 (LWP 75026)]
+GPU: window and Vulkan presenter ready; SDK 0x03508031, 327 HLE symbols
+VideoOut: vblank 240 Hz, frame limit 0 FPS
+[New Thread 0x7f3ffeffe6c0 (LWP 75027)]
+[New Thread 0x7f3ffe7fd6c0 (LWP 75028)]
+[New Thread 0x7f3ffdffc6c0 (LWP 75029)]
+[New Thread 0x7f3ffd7fb6c0 (LWP 75030)]
+Mapped 12682608 bytes, 9 segments; applied 44662 relocations
+Starting linked module 0 at image offset 0x9a0000; native bindings=212
+Runtime: application heap API registered
+Runtime: direct allocation offset=0x0, size=471859200 bytes, type=0
+Runtime: mapped direct memory 0x1000000000, size=471859200, prot=0x3
+Module 0 initializer returned 0
+Starting linked module 1 at image offset 0xa90000; native bindings=212
+Module 1 initializer returned 0
+Entering original x86-64 code at guest offset 0x5463c0
+Runtime: _init_env returned (verified libc implementation: RET)
+Runtime: system module 0x83 loaded (host implementation)
+Runtime: system module 0x8f loaded (host implementation)
+Runtime: system module 0x95 loaded (host implementation)
+Runtime: system module 0x9c loaded (host implementation)
+Runtime: system module 0xd3 loaded (host implementation)
+Runtime: system module 0x85 loaded (host implementation)
+Runtime: system module 0x81 loaded (host implementation)
+Runtime: system module 0xa0 loaded (host implementation)
+Runtime: system module 0x9d loaded (host implementation)
+Runtime: system module 0x2c loaded (host implementation)
+Runtime: system module 0x96 loaded (host implementation)
+Runtime: system module 0xad loaded (host implementation)
+Runtime: AppContent host provider loaded; references=1
+Runtime: system module 0xcf loaded (host implementation)
+Runtime: system module 0xa6 loaded (host implementation)
+Runtime: system module 0x8b loaded (host implementation)
+Runtime: system module 0x8d loaded (host implementation)
+Runtime: system module 0x8a loaded (host implementation)
+Runtime: system module 0x8c loaded (host implementation)
+Runtime: system module 0xa4 loaded (host implementation)
+Runtime: system module 0xd4 loaded (host implementation)
+Runtime: system module 0xed loaded (host implementation)
+Runtime: system module 0xeb loaded (host implementation)
+Runtime: system module 0xd5 loaded (host implementation)
+Runtime: system module 0xd6 loaded (host implementation)
+Runtime: system module 0xc7 loaded (host implementation)
+Runtime: system module 0xe4 loaded (host implementation)
+Runtime: UserService initialized (user 1 logged in)
+Runtime: AppContent initialized; offline base-game profile, no mounted add-ons
+Runtime: direct allocation offset=0x1c200000, size=1423982592 bytes, type=0
+Runtime: mapped direct memory 0x101c200000, size=1423982592, prot=0x3
+
+Thread 1 "bb-probe" hit Breakpoint 1, ev_create_event_flag (name=<optimized out>, attr=<optimized out>, init_bits=34, opt=<optimized out>) at src/runtime_events.c:55
+55	    FlagNode *n = (FlagNode *)calloc(1, sizeof(*n));
+=== at ev_create_event_flag (early) ===
+  table_ptr  @0x80098ca58 = 0x101c181f50
+  field78+00 @0x101b73b6e0 = (nil)
+  field78+18 @0x101b73b6f8 = (nil)
+  field78+30 @0x101b73b710 = (nil)
+  field78+40 @0x101b73b720 = (nil)

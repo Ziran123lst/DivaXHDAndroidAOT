@@ -33,13 +33,25 @@
 这一步没执行/被跳过，然后修复它，让引擎推进过首帧渲染。重点怀疑某个 HLE 函数返回值被 stub 吞掉
 （返回 0）导致分配分支被跳过。
 
+【★ 本轮已定位到构造链（先读 FINDINGS.md，能省你大量时间）】
+- 构造 field78 的 guest 函数 = 0x5ce380（文件 0x5d2380），是个 0x2510 字节大对象的构造函数；
+  它在 +0x10 用 `vmovups %xmm1(0),0x10(%rbx)` 有意把 +0x18 清零（构造初始值）。
+- 构造调用链：0x9ac948 ← 0x9aec2d ← 0x9ac8f6 ← 0x5c1b5f ← 0x5ccb08 ← 0x5805a0
+  ← 0x59a3c8 ← 0x765ef ← 0x525d1d ← 0x4420eb ← 0x5463ff(主线程 entry)。
+- "Default" 由 libc memcpy(guest 0x9d2675) 写 +0x30；主题色 0xff0000 写 +0x40。
+- 构造后紧接调用 0x5d1cb0（文件同）——最可疑的 setter：重点反汇编它，看它是否该填 +0x18，
+  是否因某 HLE 返回 0 而跳过。对象分配仅 0x2510 < fault 需要的 0xe566，故 +0x18 应指向另一个独立大对象。
+- 从 ev_create_event_flag 到 fault，对 +0x18 的 watch 记录为 0 次写入（始终为 0）。
+- 证据日志：evidence_*.log（5 份）。
+
 【必读文件（按顺序）】
 1. HANDOFF/README.md（本文件，含提示词）
-2. HANDOFF/PROBLEM.md（问题完整描述 + 已确认/已排除的事实）
-3. HANDOFF/REPRODUCE.md（构建 + 复现命令，逐字可用）
-4. HANDOFF/KEY_FILES.md（关键代码位置索引）
-5. docs/XHD_CUSA02908_PORT_REPORT.md §4（指令级根因全文）
-6. HANDOFF/fault_repro.log（干净的真实 fault 日志证据）
+2. HANDOFF/FINDINGS.md（★ 本轮构造链定位成果，含精确反汇编与下一步）
+3. HANDOFF/PROBLEM.md（问题完整描述 + 已确认/已排除的事实）
+4. HANDOFF/REPRODUCE.md（构建 + 复现命令，逐字可用）
+5. HANDOFF/KEY_FILES.md（关键代码位置索引）
+6. docs/XHD_CUSA02908_PORT_REPORT.md §4（指令级根因全文）
+7. HANDOFF/fault_repro.log（干净的真实 fault 日志证据）
 
 【约束】
 - 不要修改 FT 参考工程仓库（DivaFTAndroidAOT），只在 XHD 仓库工作。
@@ -56,10 +68,12 @@
 
 | 文件 | 用途 |
 |---|---|
+| `FINDINGS.md` | ★ 本轮构造链定位成果：field78 构造函数/调用链/+0x18 清零/下一步 |
 | `PROBLEM.md` | 问题精确描述：现场、根因、已确认事实、已排除假设、下一步方向 |
 | `REPRODUCE.md` | 环境依赖、构建命令、CPU-only/GPU 复现命令（逐字可用） |
 | `KEY_FILES.md` | 关键源码/头文件位置索引（引擎、HLE、诊断、game profile） |
 | `fault_repro.log` | 真实 GPU 模式 fault 的完整日志（含 GPR/调用链/XHDCHAIN 证据） |
+| `evidence_*.log` | 5 份 gdb 实测日志（构造链/构造函数反汇编/+0x18 写入记录/早期探针） |
 | `gdb_watch.cmd` | gdb 硬件观察点脚本（证明字段从未被写） |
 | `gdb_patch.cmd` | gdb 补丁实验脚本（替换 rdi 验证 fault 性质） |
 

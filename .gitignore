@@ -56,8 +56,8 @@ compile_commands.json
 *.log
 *.bak
 *.swp
-# HANDOFF 的 fault 复现日志是交接证据，需入库
-!HANDOFF/fault_repro.log
+# HANDOFF 的 gdb 实测日志是交接证据，需入库
+!HANDOFF/*.log
 
 # vcpkg
 vcpkg_installed/
