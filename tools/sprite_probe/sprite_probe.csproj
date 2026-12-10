@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <NoWarn>CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="MikuMikuLibrary">
+      <HintPath>/workspace/MikuMikuLibrary/MikuMikuLibrary/bin/Release/net8.0/MikuMikuLibrary.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

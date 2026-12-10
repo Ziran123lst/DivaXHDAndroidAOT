@@ -110,3 +110,7 @@ core.*
 # 首帧渲染：中间产物不入库（PNG 结果保留）
 tools/frame_render/*.spv
 data/frame_render/*.ppm
+
+# SEGA logo: C# sprite_probe 构建产物不入库
+tools/sprite_probe/bin/
+tools/sprite_probe/obj/
