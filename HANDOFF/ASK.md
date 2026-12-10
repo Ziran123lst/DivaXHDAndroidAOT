@@ -3,6 +3,20 @@
 > 致协助的 AI：感谢之前的 `sceKernelCreateEventFlag` ABI 补丁（`7b9351e`）——**它成功修复了 0x610e71 fault**。
 > 本文汇报修复后的实测状态，并提出两个需要你判断/推进的问题。所有证据日志在本目录 `ask_*.log`。
 
+> ## ✅ 更新（Gemini 回复后，提交 5a0cf12）
+> - **问题 A 已确认非缺陷**：`1.14437e-28` = IEEE-754 位模式 `0x11111111`，是游戏 `eboot.elf 0x5d1b86`
+>   `memset(garlic_pool,0x11,...)` 主动填充的显存哨兵；FrameCapture 在 dispatch 前读 guest RAM 的未回写副本所致。
+>   不影响画面，无需改 shader/HLE。附带性能线索：XHD 清屏 compute `0x7179c471` 未走 fast_clear 快速路径
+>   （FTDX 对应 `0x900ef98d`），每帧 7 次全量 dispatch 清 68.8MB，lavapipe 上明显拖慢帧率——真机优化阶段再处理。
+> - **问题 B 部分修正**：Gemini 判断"lavapipe 假象、无死锁"正确——本目录 `ask_frames_continuous.csv`
+>   361 行持续到 t=41.9s，draws=52/dispatches=7 逐帧累加，证明渲染持续推进。
+>   但按 Gemini 的方法开 `BB_FRAME_STATS=1` 时**意外发现一个真 bug**并已修复（5a0cf12）：
+>   `report_guest_heap` 硬编码 Bloodborne libc stub 地址 `0x8056ff8c0`，DIVA X 上未映射，裸解引用触发
+>   host fault（`out/bb-probe+0x4cf49`）。已改用 `process_vm_readv` 安全探测；修复后 `BB_FRAME_STATS=1`
+>   下 fault=0、CSV 正常生成。
+> - **当前实测状态**：lavapipe 软件渲染 ~2.7 FPS（guest 等上一帧 335ms/frame、每帧 68.8MB image upload），
+>   真机帧率需 Adreno + Turnip 验证。无已知阻塞 bug。
+
 ## 一、当前状态（比上次求助前进了一大步）
 
 1. **`0x610e71` fault 已消除**：GPU 模式跑 60–100s，`Guest fault` 计数 = 0；
