@@ -104,3 +104,7 @@ build/
 # 崩溃 core dump
 core
 core.*
+
+# 首帧渲染：中间产物不入库（PNG 结果保留）
+tools/frame_render/*.spv
+data/frame_render/*.ppm
