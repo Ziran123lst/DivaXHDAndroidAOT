@@ -1,0 +1,1064 @@
+Game profile: DIVA X HD (CUSA02908)
+Display 1: screen 1920x1080 (primary) <- the game's (BB_DISPLAY)
+Vulkan: system loader libvulkan.so.1
+GPU: llvmpipe (LLVM 20.1.2, 256 bits), 126277 MiB VRAM; llvmpipe 25.2.8 (Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)), Vulkan 1.4.318
+GPU sparse features: sparseBinding=1 sparseResidencyBuffer=1
+GPU subgroup sizes 8..8, required-size stages 0x30
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_buffer_marker unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_shader_explicit_vertex_parameter unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_KHR_fragment_shader_barycentric unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_shader_image_load_store_lod unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_gcn_shader unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_shader_trinary_minmax unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_NV_framebuffer_mixed_samples unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_mixed_attachment_samples unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_EXT_image_view_min_lod unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=1, number_format=9 is not fully supported (vk_format=R8Srgb, missing features={ SampledImage | ColorAttachment | TransferSrc | TransferDst })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=3, number_format=9 is not fully supported (vk_format=R8G8Srgb, missing features={ SampledImage | ColorAttachment | TransferSrc | TransferDst })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=9, number_format=1 is not fully supported (vk_format=A2B10G10R10SnormPack32, missing features={ StorageImage | StorageReadWithoutFormat | StorageWriteWithoutFormat })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=9, number_format=5 is not fully supported (vk_format=A2B10G10R10SintPack32, missing features={ SampledImage | StorageImage | VertexBuffer | ColorAttachment | TransferSrc | TransferDst | StorageReadWithoutFormat | StorageWriteWithoutFormat })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=16, number_format=0 is not fully supported (vk_format=R5G6B5UnormPack16, missing features={ StorageImage | StorageReadWithoutFormat | StorageWriteWithoutFormat })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=17, number_format=0 is not fully supported (vk_format=A1R5G5B5UnormPack16, missing features={ StorageImage | StorageReadWithoutFormat | StorageWriteWithoutFormat })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=18, number_format=0 is not fully supported (vk_format=R5G5B5A1UnormPack16, missing features={ StorageImage | StorageReadWithoutFormat | StorageWriteWithoutFormat })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=19, number_format=0 is not fully supported (vk_format=B4G4R4A4UnormPack16, missing features={ StorageImage | StorageReadWithoutFormat | StorageWriteWithoutFormat })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:972 CollectImageFormatInfo: Depth format z_format=1, stencil_format=1 is not fully supported (vk_format=D16UnormS8Uint, missing features={ DepthStencilAttachment })
+GPU breadcrumbs: VK_AMD_buffer_marker unavailable, GPU hangs will not be located (BB_BREADCRUMBS=1: with timestamp queries)
+GPU: 3 Vulkan recording threads, segments of 64 KiB
+GPU: submissions go out from the recording threads (BB_ASYNC_SUBMIT)
+Write faults: range announce before HLE writes on (BB_FAULT_PREPARE=0 off), draw pipe drain only when queued draws may read the page (BB_FAULT_DRAIN=always), region locks spin then sleep (BB_FAULT_SPINLOCK=1 spin)
+GPU limits: sparseAddressSpaceSize=2147483648 maxStorageBufferRange=134217728 maxMemoryAllocationCount=4294967295 maxMemoryAllocationSize=2147483648 maxBufferSize=4294967295
+GPU heap 0: 126277 MiB flags=0x1
+Sparse arena probe 8192 MiB: ErrorOutOfDeviceMemory
+Sparse arena probe 4096 MiB: ErrorOutOfDeviceMemory
+Sparse arena probe 2048 MiB: Success
+Sparse arena probe 1024 MiB: Success
+Sparse arena probe 512 MiB: Success
+Sparse arena probe 256 MiB: Success
+Sparse arena probe 128 MiB: Success
+Sparse arenas: page 1024 MiB, largest buffer accepted 2048 MiB
+Shader float mode: fast (BB_FAST_MATH=0 to use strict NoContraction/Inf-NaN preserve)
+Pipeline cache: storage opened at /root/.local/share/shadPS4/cache/CUSA02908
+Pipeline cache: loaded 0.0 KiB driver cache; WarmUp preloaded 17 graphics + 1 compute pipelines in 25 ms
+GPU: draw preparation workers: 8 (+1 scanner, 32 hardware threads)
+Object motion: on (4194304 vertices per frame)
+Upscaler: FSR 3.1 available (on) on scene color before compute shader 000000009a9cf8a9
+Vulkan memory: 1 heaps, 1 types (llvmpipe (LLVM 20.1.2, 256 bits), not integrated)
+Vulkan memory type  0: { DeviceLocal | HostVisible | HostCoherent | HostCached }    heap 0 (126277 MiB, { DeviceLocal })
+Overlay: menu ready (Insert or L3+R3)
+GPU: window and Vulkan presenter ready; SDK 0x03508031, 327 HLE symbols
+VideoOut: vblank 240 Hz, frame limit 60 FPS (DIVA smooth 60)
+Mapped 12682608 bytes, 9 segments; applied 44662 relocations
+Starting linked module 0 at image offset 0x9a0000; native bindings=212
+Runtime: application heap API registered
+Runtime: direct allocation offset=0x0, size=471859200 bytes, type=0
+Runtime: mapped direct memory 0x1000000000, size=471859200, prot=0x3
+Module 0 initializer returned 0
+Starting linked module 1 at image offset 0xa90000; native bindings=212
+Module 1 initializer returned 0
+Entering original x86-64 code at guest offset 0x5463c0
+Runtime: _init_env returned (verified libc implementation: RET)
+Runtime: system module 0x83 loaded (host implementation)
+Runtime: system module 0x8f loaded (host implementation)
+Runtime: system module 0x95 loaded (host implementation)
+Runtime: system module 0x9c loaded (host implementation)
+Runtime: system module 0xd3 loaded (host implementation)
+Runtime: system module 0x85 loaded (host implementation)
+Runtime: system module 0x81 loaded (host implementation)
+Runtime: system module 0xa0 loaded (host implementation)
+Runtime: system module 0x9d loaded (host implementation)
+Runtime: system module 0x2c loaded (host implementation)
+Runtime: system module 0x96 loaded (host implementation)
+Runtime: system module 0xad loaded (host implementation)
+Runtime: AppContent host provider loaded; references=1
+Runtime: system module 0xcf loaded (host implementation)
+Runtime: system module 0xa6 loaded (host implementation)
+Runtime: system module 0x8b loaded (host implementation)
+Runtime: system module 0x8d loaded (host implementation)
+Runtime: system module 0x8a loaded (host implementation)
+Runtime: system module 0x8c loaded (host implementation)
+Runtime: system module 0xa4 loaded (host implementation)
+Runtime: system module 0xd4 loaded (host implementation)
+Runtime: system module 0xed loaded (host implementation)
+Runtime: system module 0xeb loaded (host implementation)
+Runtime: system module 0xd5 loaded (host implementation)
+Runtime: system module 0xd6 loaded (host implementation)
+Runtime: system module 0xc7 loaded (host implementation)
+Runtime: system module 0xe4 loaded (host implementation)
+Runtime: UserService initialized (user 1 logged in)
+Runtime: AppContent initialized; offline base-game profile, no mounted add-ons
+Runtime: direct allocation offset=0x1c200000, size=1423982592 bytes, type=0
+Runtime: mapped direct memory 0x101c200000, size=1423982592, prot=0x3
+Runtime: guest thread 'posix' created (stack=65536, prio=700)
+Runtime: direct allocation offset=0x71200000, size=587202560 bytes, type=0
+Runtime: mapped direct memory 0x1071200000, size=587202560, prot=0x33
+Runtime: direct allocation offset=0x94200000, size=2877292544 bytes, type=3
+Runtime: mapped direct memory 0x1094200000, size=2877292544, prot=0x33
+Shared System size    : 0x0023000000
+Shared System CPU Addr: 0x1071200000
+Shared Video size     : 0x00AB800000
+Shared Video CPU Addr : 0x1094200000
+Texture quality: full (auto; BB_TEXTURE_QUALITY=full|half|quarter|auto)
+Display Size : 1920 x 1080
+Runtime: semaphore id=1, attr=1, initial=1, max=1
+Runtime: guest thread 'KF:DeviceSubmit' created (stack=1048576, prio=700)
+Runtime: semaphore id=2, attr=1, initial=0, max=6
+Runtime: guest thread 'RenderPass CenterChar' created (stack=65536, prio=710)
+Runtime: guest thread 'RenderPass Shadow' created (stack=65536, prio=710)
+Runtime: guest thread 'RenderPass LeftEye' created (stack=65536, prio=710)
+Runtime: guest thread 'RenderPass RightEye' created (stack=65536, prio=710)
+Runtime: guest thread 'RenderPass LeftNearEye' created (stack=65536, prio=710)
+Runtime: guest thread 'RenderPass RightNearEye' created (stack=65536, prio=710)
+Runtime: semaphore id=3, attr=1, initial=0, max=64
+Runtime: semaphore id=4, attr=1, initial=0, max=64
+Runtime: guest thread 'RenderJobThread' created (stack=65536, prio=711)
+Runtime: guest thread 'RenderJobThread' created (stack=65536, prio=711)
+Runtime: guest thread 'RenderJobThread' created (stack=65536, prio=711)
+Runtime: guest thread 'RenderJobThread' created (stack=65536, prio=711)
+Runtime: guest thread 'RenderJobThread' created (stack=65536, prio=711)
+Runtime: guest thread 'RenderJobThread' created (stack=65536, prio=711)
+Runtime: guest thread 'RenderJobThread' created (stack=65536, prio=711)
+Runtime: semaphore id=5, attr=2, initial=0, max=64
+Runtime: semaphore id=6, attr=2, initial=0, max=64
+Runtime: guest thread 'diva_task_disp' created (stack=262144, prio=710)
+Runtime: guest thread 'diva_task_disp' created (stack=262144, prio=710)
+Runtime: guest thread 'diva_task_disp' created (stack=262144, prio=710)
+Runtime: guest thread 'diva_task_disp' created (stack=262144, prio=710)
+Runtime: guest thread 'diva_task_disp' created (stack=262144, prio=710)
+Runtime: guest thread 'diva_task_disp' created (stack=262144, prio=710)
+Runtime: guest thread 'diva_task_disp' created (stack=262144, prio=710)
+STUB import: j1ITE-EoJmE#R#S (name not resolved; see analysis.json import_name_hints) arg0=0x6135c0
+Runtime: pad opened for user 1 (SDL gamepad or keyboard)
+STUB import: HzC60MfjJxU#R#S (sceMoveOpen) arg0=0x1
+STUB import: ttU+JOhShl4#R#S (sceMoveReadStateLatest) arg0=0x0
+Runtime: no mount for guest path /dev/urandom
+Runtime: no mount for guest path /dev/urandom
+Runtime: no mount for guest path /dev/urandom
+FIOS2: built with SDK version 0x03508031
+Runtime: guest thread 'SceFiosCallback' created (stack=65536, prio=260)
+Runtime: guest thread 'SceFiosIO' created (stack=81920, prio=260)
+Runtime: system module 0xd7 loaded (host implementation)
+Runtime: guest thread 'SceFiosIO /' created (stack=81920, prio=260)
+Runtime: guest thread 'SceFiosZlib0' created (stack=65536, prio=700)
+Runtime: guest thread 'SceFiosZlib1' created (stack=65536, prio=700)
+Runtime: guest thread 'diva_file' created (stack=65536, prio=755)
+Runtime: PlayGo initialized; 82 chunks, all installed locally
+Runtime: guest thread 'diva_cn_gen' created (stack=65536, prio=750)
+Runtime: guest thread 'diva_batch' created (stack=65536, prio=730)
+Runtime: guest thread 'posix' created (stack=65536, prio=700)
+Runtime: guest thread 'posix' created (stack=65536, prio=700)
+Runtime: guest thread 'posix' created (stack=65536, prio=700)
+Runtime: guest thread 'posix' created (stack=65536, prio=700)
+Runtime: guest thread 'PvOsageManager' created (stack=65536, prio=731)
+Runtime: guest thread 'PvOsageManager' created (stack=65536, prio=731)
+Runtime: guest thread 'PvOsageManager' created (stack=65536, prio=731)
+Runtime: guest thread 'PvOsageManager' created (stack=65536, prio=731)
+Runtime: semaphore id=7, attr=1, initial=0, max=1
+Runtime: semaphore id=8, attr=1, initial=0, max=1
+Runtime: semaphore id=9, attr=1, initial=0, max=64
+Runtime: semaphore id=10, attr=1, initial=0, max=64
+Runtime: guest thread 'ObjectCullingThread' created (stack=65536, prio=711)
+Runtime: guest thread 'ObjectCullingThread' created (stack=65536, prio=711)
+Runtime: guest thread 'ObjectCullingThread' created (stack=65536, prio=711)
+Runtime: guest thread 'ObjectCullingThread' created (stack=65536, prio=711)
+Runtime: guest thread 'ObjectCullingThread' created (stack=65536, prio=711)
+Runtime: guest thread 'ObjectCullingThread' created (stack=65536, prio=711)
+Runtime: guest thread 'ObjectCullingThreadManager' created (stack=65536, prio=710)
+Runtime: system module 0xb loaded (host implementation)
+STUB import: mPYgU4oYpuY#F#G (sceNgs2SystemCreateWithAllocator) arg0=0x801723b40
+Runtime: system module 0xa7 loaded (host implementation)
+STUB import: UmCvjSmuZIw#M#N (sceAudio3dInitialize) arg0=0x0
+STUB import: XeDDK0xJWQA#M#N (sceAudio3dPortOpen) arg0=0xff
+STUB import: ucEsi62soTo#M#N (sceAudio3dAudioOutOpen) arg0=0xffffffff
+STUB import: U546k6orxQo#F#G (sceNgs2RackCreateWithAllocator) arg0=0x0
+Ngs2: VoiceControl ERR #1 -> 0x804a0300 (paramId=0x30000000 size=16)
+Ngs2: VoiceControl ERR #2 -> 0x804a0300 (paramId=0x30000005 size=16)
+Ngs2: VoiceControl ERR #3 -> 0x804a0300 (paramId=0x6 size=12)
+Ngs2: VoiceControl ERR #4 -> 0x804a0300 (paramId=0x30000000 size=16)
+Ngs2: VoiceControl ERR #5 -> 0x804a0300 (paramId=0x30000005 size=16)
+Ngs2: VoiceControl ERR #6 -> 0x804a0300 (paramId=0x6 size=12)
+Runtime: guest thread 'posix' created (stack=65536, prio=257)
+STUB import: 9tEwE0GV0qo#M#N (sceAudio3dBedWrite) arg0=0xffffffff
+STUB import: 7NYEzJ9SJbM#M#N (sceAudio3dAudioOutOutput) arg0=0x0
+STUB import: lw0qrdSjZt8#M#N (sceAudio3dPortAdvance) arg0=0xffffffff
+STUB import: VEVhZ9qd4ZY#M#N (sceAudio3dPortPush) arg0=0xffffffff
+Runtime: guest thread 'diva_frame_worker' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_frame_worker' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_frame_worker' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_frame_worker' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_frame_worker' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_frame_worker' created (stack=65536, prio=710)
+Runtime: AppContent parameter 1 = 3
+Runtime: AppContent parameter 1 = 3
+STUB import: BDDZwF5kuTc#o#p (sceUsbStorageInit) arg0=0x0
+STUB import: G7KlmIYFIZc#a#b (sceScreenShotSetParam) arg0=0x801723c00
+STUB import: tIYf0W5VTi8#a#b (sceScreenShotDisable) arg0=0x801723960
+STUB import: 73WQ4Jj0nJI#a#b (sceScreenShotSetOverlayImageWithOrigin) arg0=0x10216fffd0
+STUB import: 2xxUtuC-RzE#a#b (sceScreenShotEnable) arg0=0x801723960
+Runtime: sceSaveData TRACE Initialize                   -> 0x00000000
+STUB import: vFkdkzJgSpw#o#p (sceUsbStorageRegisterCallback) arg0=0x1
+Runtime: semaphore id=11, attr=1, initial=0, max=5
+Runtime: guest thread 'PrepareShadowThread' created (stack=65536, prio=710)
+Runtime: guest thread 'PrepareShadowThread' created (stack=65536, prio=710)
+Runtime: guest thread 'PrepareShadowThread' created (stack=65536, prio=710)
+Runtime: guest thread 'PrepareShadowThread' created (stack=65536, prio=710)
+Runtime: guest thread 'PrepareShadowThread' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_1st_pkgr' created (stack=65536, prio=720)
+Runtime: guest thread 'USB UpdateUsbListThread' created (stack=65536, prio=751)
+STUB import: mryrNITeYvI#o#p (sceUsbStorageGetDeviceList) arg0=0x802cdef90
+STUB import: fJgP+wqifno#libSceDiscMap (name not resolved; see analysis.json import_name_hints) arg0=0x101f203538
+Runtime: guest thread 'trophy_register_context' created (stack=65536, prio=731)
+STUB import: GNcF4oidY0Y#j#k (sceNpTrophyDestroyHandle) arg0=0x2
+Runtime: guest thread 'diva_glt_update01' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_glt_update02' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_glt_update03' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_glt_update04' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_glt_update05' created (stack=65536, prio=710)
+STUB import: Nn7zKwnA5q0#N#O (scePlayGoGetToDoList) arg0=0x1
+STUB import: LHuSmO3SLd8#j#k (sceNpTrophyGetTrophyUnlockState) arg0=0x1
+Runtime: AppContent add-ons reported installed (The Old Hunters, /workspace/xhd-run/user/addcont): 1
+Runtime: AppContent add-ons reported installed (The Old Hunters, /workspace/xhd-run/user/addcont): 1
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 104.5 ms frame; GPU thread on CPU 0.4 ms; 0 images registered, 8.4 MB image uploads, 0.0 MB buffer uploads
+       0 draws, 0 dispatches, 2 submissions; GPU thread user 0.4 ms, kernel 0.0 ms, 0 preempted, 6 waits
+       ms in: resident 0.0, protect 0.1, image create 0.0, image refresh 0.1, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 0 (process 13206), protection faults 0; protect calls 1 (2040 pages), of which write-revoking 1 (2040 pages)
+Runtime: guest thread 'diva_1st_path' created (stack=65536, prio=720)
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 187.9 ms frame; GPU thread on CPU 0.2 ms; 0 images registered, 8.4 MB image uploads, 0.0 MB buffer uploads
+       0 draws, 0 dispatches, 2 submissions; GPU thread user 0.2 ms, kernel 0.0 ms, 0 preempted, 6 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 0 (process 17356), protection faults 0; protect calls 1 (2040 pages), of which write-revoking 1 (2040 pages)
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 100.3 ms frame; GPU thread on CPU 0.4 ms; 0 images registered, 0.0 MB image uploads, 0.0 MB buffer uploads
+       0 draws, 0 dispatches, 2 submissions; GPU thread user 0.4 ms, kernel 0.0 ms, 0 preempted, 3 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 0 (process 13704), protection faults 0; protect calls 0 (0 pages), of which write-revoking 0 (0 pages)
+Runtime: guest thread 'diva_1st_txt' created (stack=65536, prio=720)
+Runtime: guest thread 'diva_1st_prm' created (stack=65536, prio=720)
+Runtime: guest thread 'diva_1st_rob' created (stack=65536, prio=720)
+Runtime: guest thread 'diva_1st_rights' created (stack=65536, prio=720)
+Runtime: guest thread 'diva_1st_shd' created (stack=65536, prio=720)
+Frame stats: 3.5 FPS, worst frame 4325.2 ms (vblank 240 Hz); 0 shader/pipeline compiles, 0.0 ms; 0 recorder syncs; 0 write faults/s, 0 hot pages (0.0 MiB; +0/-0 windows, 0 refused), 1 protect calls/s (1 revoking), 14 hot epochs/s; GPU thread 0.00 us/draw, 0 draws/frame, idle 116.6%; blocked: recorder 0.0%, host copies 16.2% (0/frame, 1/frame not needed), copy threads 0.0%, GPU ticks 0.2%; reduced-size draws 0/frame of 0 in the scene
+Render scale: upscaler=fsr3 preset=0 scene=1920x1080 output=1920x1080 (if upscaler=none or scene=1920x1080, FPS is limited by full-res render)
+Stall diagnostics: 3 of 11 slow frames sampled (>40 ms)
+Memory: VRAM 0 MiB, GTT 0 MiB, RSS 4953 MiB; Vulkan memory 1031 MiB allocated (VMA blocks 1031 MiB, 1024 MiB of them used); Vulkan images 23 MiB; cached images 23 MiB in 3; guest blocks in VRAM 0 MiB allocated, 0 MiB of it unused (0 MiB moved back idle, 0 MiB unmapped, 0 MiB freed; 0 chunks, 0 emptied, blocks kept: 0 GPU-written, 0 not direct memory); texture collector: usage 24990 MiB, starts at 58530 MiB, 0 images freed, 0 GPU-written kept
+Vulkan buffers: 824 MiB: BDA Page Table Buffer 512 MiB (1), unnamed Stream 128 MiB (1), unnamed HostUncached 128 MiB (8), bbport constant ring 32 MiB (1), unnamed DeviceLocal 24 MiB (2)
+Guest event waits per frame: KF:VBlankCounter EQ 2.1 waits 2.91 ms 1.7 events
+Gnm: 1.1 sceGnmSubmitDone/frame, 0.0 sceGnmAreSubmitsAllowed/frame, 0.0 refused/frame; guest waited for the previous frame 0.9x 91.10 ms/frame; 0.0 compute queue submissions/frame
+EOP fences: 114 decoded, 114 labels written, 0 pending; 0.0 labels/frame written by the GPU
+Guest sleeps per frame: 160.5, 922.64 ms
+Recording: 1.9 submissions/frame, 1.00 command buffers each
+Frame pacing: median 91.81 ms, stddev 953.65 ms, p99 4325.21 ms, 2 frames over 1.5x median
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 78.7 ms frame; GPU thread on CPU 0.6 ms; 0 images registered, 0.0 MB image uploads, 0.0 MB buffer uploads
+       0 draws, 0 dispatches, 2 submissions; GPU thread user 0.6 ms, kernel 0.1 ms, 1 preempted, 3 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 0 (process 927), protection faults 0; protect calls 0 (0 pages), of which write-revoking 0 (0 pages)
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 92.6 ms frame; GPU thread on CPU 0.5 ms; 0 images registered, 0.0 MB image uploads, 0.0 MB buffer uploads
+       0 draws, 0 dispatches, 2 submissions; GPU thread user 0.0 ms, kernel 0.5 ms, 0 preempted, 3 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 0 (process 334), protection faults 0; protect calls 0 (0 pages), of which write-revoking 0 (0 pages)
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 95.1 ms frame; GPU thread on CPU 0.5 ms; 0 images registered, 0.0 MB image uploads, 0.0 MB buffer uploads
+       0 draws, 0 dispatches, 2 submissions; GPU thread user 0.1 ms, kernel 0.4 ms, 0 preempted, 3 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 0 (process 293), protection faults 0; protect calls 0 (0 pages), of which write-revoking 0 (0 pages)
+STUB import: hyVLT2VlOYk#F#G (sceNgs2ParseWaveformData) arg0=0x10566f3b00
+Frame stats: 19.7 FPS, worst frame 95.5 ms (vblank 240 Hz); 0 shader/pipeline compiles, 0.0 ms; 0 recorder syncs; 0 write faults/s, 0 hot pages (0.0 MiB; +0/-0 windows, 0 refused), 0 protect calls/s (0 revoking), 79 hot epochs/s; GPU thread 0.00 us/draw, 0 draws/frame, idle 3.5%; blocked: recorder 0.0%, host copies 81.7% (0/frame, 1/frame not needed), copy threads 0.0%, GPU ticks 9.8%; reduced-size draws 0/frame of 0 in the scene
+Render scale: upscaler=fsr3 preset=0 scene=1920x1080 output=1920x1080 (if upscaler=none or scene=1920x1080, FPS is limited by full-res render)
+Stall diagnostics: 3 of 51 slow frames sampled (>40 ms)
+Memory: VRAM 0 MiB, GTT 0 MiB, RSS 5025 MiB; Vulkan memory 1031 MiB allocated (VMA blocks 1031 MiB, 1024 MiB of them used); Vulkan images 23 MiB; cached images 23 MiB in 3; guest blocks in VRAM 0 MiB allocated, 0 MiB of it unused (0 MiB moved back idle, 0 MiB unmapped, 0 MiB freed; 0 chunks, 0 emptied, blocks kept: 0 GPU-written, 0 not direct memory); texture collector: usage 24960 MiB, starts at 58530 MiB, 0 images freed, 0 GPU-written kept
+Vulkan buffers: 824 MiB: BDA Page Table Buffer 512 MiB (1), unnamed Stream 128 MiB (1), unnamed HostUncached 128 MiB (8), bbport constant ring 32 MiB (1), unnamed DeviceLocal 24 MiB (2)
+Guest event waits per frame: KF:VBlankCounter EQ 2.0 waits 18.42 ms 1.7 events
+Gnm: 1.0 sceGnmSubmitDone/frame, 0.0 sceGnmAreSubmitsAllowed/frame, 0.0 refused/frame; guest waited for the previous frame 1.0x 46.65 ms/frame; 0.0 compute queue submissions/frame
+EOP fences: 714 decoded, 714 labels written, 0 pending; 0.0 labels/frame written by the GPU
+Guest sleeps per frame: 13.0, 151.20 ms
+Recording: 1.9 submissions/frame, 1.00 command buffers each
+Frame pacing: median 88.25 ms, stddev 42.37 ms, p99 95.46 ms, 0 frames over 1.5x median
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 92.0 ms frame; GPU thread on CPU 0.6 ms; 0 images registered, 0.0 MB image uploads, 0.0 MB buffer uploads
+       0 draws, 0 dispatches, 2 submissions; GPU thread user 0.3 ms, kernel 0.2 ms, 0 preempted, 6 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 0 (process 66), protection faults 0; protect calls 0 (0 pages), of which write-revoking 0 (0 pages)
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 91.4 ms frame; GPU thread on CPU 0.4 ms; 0 images registered, 0.0 MB image uploads, 0.0 MB buffer uploads
+       0 draws, 0 dispatches, 2 submissions; GPU thread user 0.0 ms, kernel 0.4 ms, 0 preempted, 6 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 0 (process 45), protection faults 0; protect calls 0 (0 pages), of which write-revoking 0 (0 pages)
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 92.4 ms frame; GPU thread on CPU 0.4 ms; 0 images registered, 0.0 MB image uploads, 0.0 MB buffer uploads
+       0 draws, 0 dispatches, 2 submissions; GPU thread user 0.3 ms, kernel 0.0 ms, 0 preempted, 5 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 0 (process 80), protection faults 0; protect calls 0 (0 pages), of which write-revoking 0 (0 pages)
+Frame stats: 19.8 FPS, worst frame 97.4 ms (vblank 240 Hz); 0 shader/pipeline compiles, 0.0 ms; 0 recorder syncs; 0 write faults/s, 0 hot pages (0.0 MiB; +0/-0 windows, 0 refused), 0 protect calls/s (0 revoking), 79 hot epochs/s; GPU thread 0.00 us/draw, 0 draws/frame, idle 0.3%; blocked: recorder 0.0%, host copies 79.6% (0/frame, 1/frame not needed), copy threads 0.0%, GPU ticks 15.3%; reduced-size draws 0/frame of 0 in the scene
+Render scale: upscaler=fsr3 preset=0 scene=1920x1080 output=1920x1080 (if upscaler=none or scene=1920x1080, FPS is limited by full-res render)
+Stall diagnostics: 3 of 50 slow frames sampled (>40 ms)
+Memory: VRAM 0 MiB, GTT 0 MiB, RSS 5053 MiB; Vulkan memory 1031 MiB allocated (VMA blocks 1031 MiB, 1024 MiB of them used); Vulkan images 23 MiB; cached images 23 MiB in 3; guest blocks in VRAM 0 MiB allocated, 0 MiB of it unused (0 MiB moved back idle, 0 MiB unmapped, 0 MiB freed; 0 chunks, 0 emptied, blocks kept: 0 GPU-written, 0 not direct memory); texture collector: usage 24991 MiB, starts at 58530 MiB, 0 images freed, 0 GPU-written kept
+Vulkan buffers: 824 MiB: BDA Page Table Buffer 512 MiB (1), unnamed Stream 128 MiB (1), unnamed HostUncached 128 MiB (8), bbport constant ring 32 MiB (1), unnamed DeviceLocal 24 MiB (2)
+Guest event waits per frame: KF:VBlankCounter EQ 2.0 waits 16.69 ms 1.7 events
+Gnm: 1.0 sceGnmSubmitDone/frame, 0.0 sceGnmAreSubmitsAllowed/frame, 0.0 refused/frame; guest waited for the previous frame 1.0x 46.52 ms/frame; 0.0 compute queue submissions/frame
+EOP fences: 1308 decoded, 1308 labels written, 0 pending; 0.0 labels/frame written by the GPU
+Guest sleeps per frame: 15.1, 151.50 ms
+Recording: 1.9 submissions/frame, 1.00 command buffers each
+Frame pacing: median 88.81 ms, stddev 42.24 ms, p99 97.42 ms, 0 frames over 1.5x median
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 89.4 ms frame; GPU thread on CPU 0.4 ms; 0 images registered, 0.0 MB image uploads, 0.0 MB buffer uploads
+       0 draws, 0 dispatches, 2 submissions; GPU thread user 0.2 ms, kernel 0.1 ms, 0 preempted, 6 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 0 (process 23), protection faults 0; protect calls 0 (0 pages), of which write-revoking 0 (0 pages)
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 92.2 ms frame; GPU thread on CPU 0.4 ms; 0 images registered, 0.0 MB image uploads, 0.0 MB buffer uploads
+       0 draws, 0 dispatches, 2 submissions; GPU thread user 0.4 ms, kernel 0.0 ms, 0 preempted, 4 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 0 (process 515), protection faults 0; protect calls 0 (0 pages), of which write-revoking 0 (0 pages)
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 92.3 ms frame; GPU thread on CPU 0.5 ms; 0 images registered, 0.0 MB image uploads, 0.0 MB buffer uploads
+       0 draws, 0 dispatches, 2 submissions; GPU thread user 0.2 ms, kernel 0.2 ms, 0 preempted, 8 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 0 (process 489), protection faults 0; protect calls 0 (0 pages), of which write-revoking 0 (0 pages)
+Runtime: SystemService: splash screen hidden
+GPU: buffer copies inside render passes are hoisted in front of the pass when they cannot conflict (BB_HOIST_COPIES=0: off)
+GPU [Render.Vulkan] <Warning> vk_runtime.cpp:60 SanitizeCopyLayers: Coercing copy source layers 1 and destination layers 2 to minimum.
+GPU [Render.Vulkan] <Warning> vk_runtime.cpp:60 SanitizeCopyLayers: Coercing copy source layers 2 and destination layers 3 to minimum.
+GPU [Render.Vulkan] <Warning> vk_runtime.cpp:60 SanitizeCopyLayers: Coercing copy source layers 3 and destination layers 4 to minimum.
+Sampler: game uses min filter 1, mip filter 1, anisotropy 1x
+Output resolution: 1920x1080 (live)
+Frame stats: 14.3 FPS, worst frame 1819.0 ms (vblank 240 Hz); 0 shader/pipeline compiles, 0.0 ms; 0 recorder syncs; 0 write faults/s, 0 hot pages (0.0 MiB; +0/-0 windows, 0 refused), 9 protect calls/s (9 revoking), 66 hot epochs/s; GPU thread 1171.23 us/draw, 0 draws/frame, idle 0.2%; blocked: recorder 0.0%, host copies 54.4% (0/frame, 1/frame not needed), copy threads 0.2%, GPU ticks 33.3%; reduced-size draws 0/frame of 0 in the scene
+Render scale: upscaler=fsr3 preset=0 scene=1920x1080 output=1920x1080 (if upscaler=none or scene=1920x1080, FPS is limited by full-res render)
+Stall diagnostics: 3 of 45 slow frames sampled (>40 ms)
+Memory: VRAM 0 MiB, GTT 0 MiB, RSS 5481 MiB; Vulkan memory 1631 MiB allocated (VMA blocks 1373 MiB, 1310 MiB of them used); Vulkan images 198 MiB; cached images 164 MiB in 24; guest blocks in VRAM 257 MiB allocated, 88 MiB of it unused (0 MiB moved back idle, 0 MiB unmapped, 0 MiB freed; 3 chunks, 0 emptied, blocks kept: 0 GPU-written, 0 not direct memory); texture collector: usage 25015 MiB, starts at 58530 MiB, 0 images freed, 0 GPU-written kept
+Vulkan buffers: 936 MiB: BDA Page Table Buffer 512 MiB (1), unnamed HostUncached 144 MiB (9), unnamed Stream 128 MiB (1), StagingBufferPool:Dedicated 80 MiB (1), unnamed DeviceLocal 40 MiB (3), bbport constant ring 32 MiB (1)
+Guest event waits per frame: KF:VBlankCounter EQ 2.0 waits 19.01 ms 1.6 events
+Gnm: 1.0 sceGnmSubmitDone/frame, 0.0 sceGnmAreSubmitsAllowed/frame, 0.0 refused/frame; guest waited for the previous frame 1.0x 45.92 ms/frame; 0.0 compute queue submissions/frame
+EOP fences: 1955 decoded, 1955 labels written, 0 pending; 0.0 labels/frame written by the GPU
+Guest sleeps per frame: 21.4, 209.51 ms
+Recording: 2.0 submissions/frame, 1.00 command buffers each
+Frame pacing: median 82.43 ms, stddev 191.00 ms, p99 1819.04 ms, 1 frames over 1.5x median
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 86.4 ms frame; GPU thread on CPU 1.6 ms; 1 images registered, 68.8 MB image uploads, 0.0 MB buffer uploads
+       26 draws, 7 dispatches, 57 submissions; GPU thread user 1.6 ms, kernel 0.0 ms, 0 preempted, 159 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 5 (process 497), protection faults 0; protect calls 0 (0 pages), of which write-revoking 0 (0 pages)
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 301.8 ms frame; GPU thread on CPU 1.3 ms; 2 images registered, 69.1 MB image uploads, 0.0 MB buffer uploads
+       51 draws, 7 dispatches, 57 submissions; GPU thread user 1.3 ms, kernel 0.0 ms, 0 preempted, 41 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 7 (process 337), protection faults 0; protect calls 2 (74 pages), of which write-revoking 2 (74 pages)
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 398.4 ms frame; GPU thread on CPU 1.4 ms; 1 images registered, 68.8 MB image uploads, 0.0 MB buffer uploads
+       52 draws, 7 dispatches, 57 submissions; GPU thread user 1.5 ms, kernel 0.0 ms, 0 preempted, 124 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 1.5, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 6 (process 638), protection faults 0; protect calls 1 (1 pages), of which write-revoking 1 (1 pages)
+Copy hoisting (5 s): 6 copies hoisted, 3 windows spliced of 274 opened; not hoisted: 0 dst read by pass, 0 src written by pass, 2 window closed, 0 not deferred, 0 too many ranges
+Copy hoisting windows closed: 274 normally (pass end, submission, cut, wait), 0 by the idle valve (held signals), 0 by the time cap
+Frame stats: 2.8 FPS, worst frame 402.4 ms (vblank 240 Hz); 0 shader/pipeline compiles, 0.0 ms; 0 recorder syncs; 0 write faults/s, 0 hot pages (0.0 MiB; +0/-0 windows, 0 refused), 1 protect calls/s (1 revoking), 164 hot epochs/s; GPU thread 28.88 us/draw, 49 draws/frame, idle 0.1%; blocked: recorder 0.0%, host copies 79.7% (0/frame, 1/frame not needed), copy threads 0.0%, GPU ticks 7.4%; reduced-size draws 0/frame of 0 in the scene
+Render scale: upscaler=fsr3 preset=0 scene=1920x1080 output=1920x1080 (if upscaler=none or scene=1920x1080, FPS is limited by full-res render)
+Stall diagnostics: 3 of 15 slow frames sampled (>40 ms)
+Memory: VRAM 0 MiB, GTT 0 MiB, RSS 5487 MiB; Vulkan memory 1631 MiB allocated (VMA blocks 1373 MiB, 1311 MiB of them used); Vulkan images 198 MiB; cached images 164 MiB in 28; guest blocks in VRAM 257 MiB allocated, 88 MiB of it unused (0 MiB moved back idle, 0 MiB unmapped, 0 MiB freed; 3 chunks, 0 emptied, blocks kept: 0 GPU-written, 0 not direct memory); texture collector: usage 25593 MiB, starts at 58530 MiB, 0 images freed, 0 GPU-written kept
+Vulkan buffers: 936 MiB: BDA Page Table Buffer 512 MiB (1), unnamed HostUncached 144 MiB (9), unnamed Stream 128 MiB (1), StagingBufferPool:Dedicated 80 MiB (1), unnamed DeviceLocal 40 MiB (3), bbport constant ring 32 MiB (1)
+Guest event waits per frame: KF:VBlankCounter EQ 2.0 waits 3.04 ms 1.9 events
+Gnm: 1.0 sceGnmSubmitDone/frame, 0.0 sceGnmAreSubmitsAllowed/frame, 0.0 refused/frame; guest waited for the previous frame 1.1x 440.47 ms/frame; 0.0 compute queue submissions/frame
+EOP fences: 3730 decoded, 3730 labels written, 0 pending; 0.0 labels/frame written by the GPU
+Guest sleeps per frame: 89.9, 1078.34 ms
+Recording: 2.0 submissions/frame, 1.00 command buffers each
+Frame pacing: median 397.71 ms, stddev 81.67 ms, p99 402.41 ms, 0 frames over 1.5x median
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 402.2 ms frame; GPU thread on CPU 1.6 ms; 0 images registered, 68.8 MB image uploads, 0.0 MB buffer uploads
+       52 draws, 7 dispatches, 57 submissions; GPU thread user 1.3 ms, kernel 0.0 ms, 0 preempted, 89 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 7 (process 214), protection faults 0; protect calls 0 (0 pages), of which write-revoking 0 (0 pages)
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 394.7 ms frame; GPU thread on CPU 1.5 ms; 0 images registered, 68.8 MB image uploads, 0.0 MB buffer uploads
+       52 draws, 7 dispatches, 57 submissions; GPU thread user 0.7 ms, kernel 0.5 ms, 0 preempted, 69 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 6 (process 204), protection faults 0; protect calls 0 (0 pages), of which write-revoking 0 (0 pages)
+Texture helper: 0 binds in parallel, 0 partly, 1024 serial; per fork 0 cycles helper task, 0 cycles GPU thread wait
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 398.2 ms frame; GPU thread on CPU 1.1 ms; 0 images registered, 68.8 MB image uploads, 0.0 MB buffer uploads
+       52 draws, 7 dispatches, 57 submissions; GPU thread user 0.2 ms, kernel 1.1 ms, 0 preempted, 94 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 7 (process 205), protection faults 0; protect calls 0 (0 pages), of which write-revoking 0 (0 pages)
+Copy hoisting (5 s): 0 copies hoisted, 0 windows spliced of 371 opened; not hoisted: 0 dst read by pass, 0 src written by pass, 0 window closed, 0 not deferred, 0 too many ranges
+Copy hoisting windows closed: 371 normally (pass end, submission, cut, wait), 0 by the idle valve (held signals), 0 by the time cap
+Frame stats: 2.6 FPS, worst frame 402.2 ms (vblank 240 Hz); 0 shader/pipeline compiles, 0.0 ms; 0 recorder syncs; 0 write faults/s, 0 hot pages (0.0 MiB; +0/-0 windows, 0 refused), 0 protect calls/s (0 revoking), 153 hot epochs/s; GPU thread 26.56 us/draw, 51 draws/frame, idle 0.1%; blocked: recorder 0.0%, host copies 88.5% (0/frame, 1/frame not needed), copy threads 0.0%, GPU ticks 0.0%; reduced-size draws 0/frame of 0 in the scene
+Render scale: upscaler=fsr3 preset=0 scene=1920x1080 output=1920x1080 (if upscaler=none or scene=1920x1080, FPS is limited by full-res render)
+Stall diagnostics: 3 of 13 slow frames sampled (>40 ms)
+Memory: VRAM 0 MiB, GTT 0 MiB, RSS 5488 MiB; Vulkan memory 1631 MiB allocated (VMA blocks 1373 MiB, 1311 MiB of them used); Vulkan images 198 MiB; cached images 164 MiB in 28; guest blocks in VRAM 257 MiB allocated, 88 MiB of it unused (0 MiB moved back idle, 0 MiB unmapped, 0 MiB freed; 3 chunks, 0 emptied, blocks kept: 0 GPU-written, 0 not direct memory); texture collector: usage 25562 MiB, starts at 58530 MiB, 0 images freed, 0 GPU-written kept
+Vulkan buffers: 936 MiB: BDA Page Table Buffer 512 MiB (1), unnamed HostUncached 144 MiB (9), unnamed Stream 128 MiB (1), StagingBufferPool:Dedicated 80 MiB (1), unnamed DeviceLocal 40 MiB (3), bbport constant ring 32 MiB (1)
+Guest event waits per frame: KF:VBlankCounter EQ 2.0 waits 2.11 ms 2.0 events
+Gnm: 1.0 sceGnmSubmitDone/frame, 0.0 sceGnmAreSubmitsAllowed/frame, 0.0 refused/frame; guest waited for the previous frame 1.0x 334.16 ms/frame; 0.0 compute queue submissions/frame
+EOP fences: 5275 decoded, 5275 labels written, 0 pending; 0.0 labels/frame written by the GPU
+Guest sleeps per frame: 104.0, 1154.51 ms
+Recording: 2.1 submissions/frame, 1.00 command buffers each
+Frame pacing: median 398.04 ms, stddev 31.97 ms, p99 402.16 ms, 0 frames over 1.5x median
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 395.0 ms frame; GPU thread on CPU 1.3 ms; 0 images registered, 68.8 MB image uploads, 0.0 MB buffer uploads
+       52 draws, 7 dispatches, 57 submissions; GPU thread user 1.4 ms, kernel 0.1 ms, 0 preempted, 83 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 7 (process 205), protection faults 0; protect calls 0 (0 pages), of which write-revoking 0 (0 pages)
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 406.6 ms frame; GPU thread on CPU 1.7 ms; 0 images registered, 68.8 MB image uploads, 0.0 MB buffer uploads
+       48 draws, 7 dispatches, 57 submissions; GPU thread user 1.4 ms, kernel 0.4 ms, 0 preempted, 93 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 6 (process 460), protection faults 0; protect calls 0 (0 pages), of which write-revoking 0 (0 pages)
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 486.4 ms frame; GPU thread on CPU 1.3 ms; 0 images registered, 68.8 MB image uploads, 0.0 MB buffer uploads
+       48 draws, 7 dispatches, 57 submissions; GPU thread user 0.8 ms, kernel 0.5 ms, 0 preempted, 30 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 7 (process 315), protection faults 0; protect calls 0 (0 pages), of which write-revoking 0 (0 pages)
+Draw pipe: 853 draws/s pipelined, 63 drains/s that waited, stage A waited 268.1%, stage B busy 262.5%
+  drains by reason/s: WaitRegMem=31 (5.4%) submission end=10 (71.2%) rasterizer=22 (191.5%)
+  stage A waits over 0.5%: OnSubmit:2448 191.5% ProcessGraphics:2202 5.4% Process:291 71.2%
+Texture helper: 0 binds in parallel, 0 partly, 1024 serial; per fork 0 cycles helper task, 0 cycles GPU thread wait
+Copy hoisting (5 s): 0 copies hoisted, 0 windows spliced of 344 opened; not hoisted: 0 dst read by pass, 0 src written by pass, 0 window closed, 0 not deferred, 0 too many ranges
+Copy hoisting windows closed: 344 normally (pass end, submission, cut, wait), 0 by the idle valve (held signals), 0 by the time cap
+Draw preparation: 900 prepared pipelines used, 1148 not (not ready 0, unavailable 0, checksum 0, stale 0; 8 workers, 0 scanner rebases, 0 submissions with IB)
+Frame stats: 2.5 FPS, worst frame 486.4 ms (vblank 240 Hz); 0 shader/pipeline compiles, 0.0 ms; 0 recorder syncs; 0 write faults/s, 0 hot pages (0.0 MiB; +0/-0 windows, 0 refused), 0 protect calls/s (0 revoking), 151 hot epochs/s; GPU thread 28.05 us/draw, 50 draws/frame, idle 1.7%; blocked: recorder 0.0%, host copies 81.5% (0/frame, 1/frame not needed), copy threads 0.0%, GPU ticks 6.0%; reduced-size draws 0/frame of 0 in the scene
+Render scale: upscaler=fsr3 preset=0 scene=1920x1080 output=1920x1080 (if upscaler=none or scene=1920x1080, FPS is limited by full-res render)
+Stall diagnostics: 3 of 13 slow frames sampled (>40 ms)
+Memory: VRAM 0 MiB, GTT 0 MiB, RSS 5490 MiB; Vulkan memory 1631 MiB allocated (VMA blocks 1373 MiB, 1311 MiB of them used); Vulkan images 198 MiB; cached images 164 MiB in 28; guest blocks in VRAM 257 MiB allocated, 88 MiB of it unused (0 MiB moved back idle, 0 MiB unmapped, 0 MiB freed; 3 chunks, 0 emptied, blocks kept: 0 GPU-written, 0 not direct memory); texture collector: usage 25594 MiB, starts at 58530 MiB, 0 images freed, 0 GPU-written kept
+Vulkan buffers: 936 MiB: BDA Page Table Buffer 512 MiB (1), unnamed HostUncached 144 MiB (9), unnamed Stream 128 MiB (1), StagingBufferPool:Dedicated 80 MiB (1), unnamed DeviceLocal 40 MiB (3), bbport constant ring 32 MiB (1)
+Guest event waits per frame: KF:VBlankCounter EQ 2.0 waits 9.71 ms 2.0 events
+Gnm: 1.0 sceGnmSubmitDone/frame, 0.0 sceGnmAreSubmitsAllowed/frame, 0.0 refused/frame; guest waited for the previous frame 1.0x 349.26 ms/frame; 0.0 compute queue submissions/frame
+EOP fences: 6814 decoded, 6814 labels written, 0 pending; 0.0 labels/frame written by the GPU
+Guest sleeps per frame: 106.9, 1176.79 ms
+Recording: 1.9 submissions/frame, 1.00 command buffers each
+Frame pacing: median 399.56 ms, stddev 42.22 ms, p99 486.40 ms, 0 frames over 1.5x median
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 401.4 ms frame; GPU thread on CPU 1.3 ms; 0 images registered, 68.8 MB image uploads, 0.0 MB buffer uploads
+       51 draws, 7 dispatches, 57 submissions; GPU thread user 1.9 ms, kernel 0.0 ms, 0 preempted, 125 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 6 (process 93), protection faults 0; protect calls 0 (0 pages), of which write-revoking 0 (0 pages)
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 397.0 ms frame; GPU thread on CPU 1.3 ms; 0 images registered, 68.8 MB image uploads, 0.0 MB buffer uploads
+       52 draws, 7 dispatches, 57 submissions; GPU thread user 0.7 ms, kernel 0.0 ms, 0 preempted, 92 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 7 (process 67), protection faults 0; protect calls 0 (0 pages), of which write-revoking 0 (0 pages)
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 400.3 ms frame; GPU thread on CPU 1.2 ms; 0 images registered, 68.8 MB image uploads, 0.0 MB buffer uploads
+       51 draws, 7 dispatches, 57 submissions; GPU thread user 1.5 ms, kernel 0.0 ms, 0 preempted, 114 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 6 (process 68), protection faults 0; protect calls 0 (0 pages), of which write-revoking 0 (0 pages)
+Copy hoisting (5 s): 0 copies hoisted, 0 windows spliced of 347 opened; not hoisted: 0 dst read by pass, 0 src written by pass, 0 window closed, 0 not deferred, 0 too many ranges
+Copy hoisting windows closed: 347 normally (pass end, submission, cut, wait), 0 by the idle valve (held signals), 0 by the time cap
+Texture helper: 0 binds in parallel, 0 partly, 1024 serial; per fork 0 cycles helper task, 0 cycles GPU thread wait
+Frame stats: 2.5 FPS, worst frame 487.2 ms (vblank 240 Hz); 0 shader/pipeline compiles, 0.0 ms; 0 recorder syncs; 0 write faults/s, 0 hot pages (0.0 MiB; +0/-0 windows, 0 refused), 0 protect calls/s (0 revoking), 150 hot epochs/s; GPU thread 25.22 us/draw, 51 draws/frame, idle 0.1%; blocked: recorder 0.0%, host copies 89.2% (0/frame, 1/frame not needed), copy threads 0.0%, GPU ticks 0.0%; reduced-size draws 0/frame of 0 in the scene
+Render scale: upscaler=fsr3 preset=0 scene=1920x1080 output=1920x1080 (if upscaler=none or scene=1920x1080, FPS is limited by full-res render)
+Stall diagnostics: 3 of 13 slow frames sampled (>40 ms)
+Memory: VRAM 0 MiB, GTT 0 MiB, RSS 5490 MiB; Vulkan memory 1631 MiB allocated (VMA blocks 1373 MiB, 1311 MiB of them used); Vulkan images 198 MiB; cached images 164 MiB in 28; guest blocks in VRAM 257 MiB allocated, 88 MiB of it unused (0 MiB moved back idle, 0 MiB unmapped, 0 MiB freed; 3 chunks, 0 emptied, blocks kept: 0 GPU-written, 0 not direct memory); texture collector: usage 25644 MiB, starts at 58530 MiB, 0 images freed, 0 GPU-written kept
+Vulkan buffers: 936 MiB: BDA Page Table Buffer 512 MiB (1), unnamed HostUncached 144 MiB (9), unnamed Stream 128 MiB (1), StagingBufferPool:Dedicated 80 MiB (1), unnamed DeviceLocal 40 MiB (3), bbport constant ring 32 MiB (1)
+Guest event waits per frame: KF:VBlankCounter EQ 2.0 waits 8.34 ms 2.0 events
+Gnm: 1.0 sceGnmSubmitDone/frame, 0.0 sceGnmAreSubmitsAllowed/frame, 0.0 refused/frame; guest waited for the previous frame 1.0x 370.64 ms/frame; 0.0 compute queue submissions/frame
+EOP fences: 8359 decoded, 8359 labels written, 0 pending; 0.0 labels/frame written by the GPU
+Guest sleeps per frame: 107.3, 1176.97 ms
+Recording: 2.1 submissions/frame, 1.00 command buffers each
+Frame pacing: median 399.12 ms, stddev 41.75 ms, p99 487.21 ms, 0 frames over 1.5x median
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 390.0 ms frame; GPU thread on CPU 1.3 ms; 0 images registered, 68.8 MB image uploads, 0.0 MB buffer uploads
+       52 draws, 7 dispatches, 57 submissions; GPU thread user 0.9 ms, kernel 0.5 ms, 0 preempted, 118 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 7 (process 69), protection faults 0; protect calls 0 (0 pages), of which write-revoking 0 (0 pages)
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 397.1 ms frame; GPU thread on CPU 1.3 ms; 0 images registered, 68.8 MB image uploads, 0.0 MB buffer uploads
+       52 draws, 7 dispatches, 57 submissions; GPU thread user 1.3 ms, kernel 0.0 ms, 0 preempted, 35 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 6 (process 68), protection faults 0; protect calls 0 (0 pages), of which write-revoking 0 (0 pages)
+Draw pipe: 500 draws/s pipelined, 5 drains/s that waited, stage A waited 88.7%, stage B busy 89.0%
+  drains by reason/s: WaitRegMem=2 (0.1%) submission end=1 (21.0%) rasterizer=2 (67.7%)
+  stage A waits over 0.5%: Process:291 21.0% OnSubmit:2448 67.7%
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 309.1 ms frame; GPU thread on CPU 1.3 ms; 0 images registered, 68.8 MB image uploads, 0.0 MB buffer uploads
+       52 draws, 7 dispatches, 57 submissions; GPU thread user 0.7 ms, kernel 0.4 ms, 0 preempted, 107 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 7 (process 69), protection faults 0; protect calls 0 (0 pages), of which write-revoking 0 (0 pages)
+Draw preparation: 624 prepared pipelines used, 400 not (not ready 0, unavailable 0, checksum 0, stale 0; 8 workers, 0 scanner rebases, 0 submissions with IB)
+Copy hoisting (5 s): 0 copies hoisted, 0 windows spliced of 376 opened; not hoisted: 0 dst read by pass, 0 src written by pass, 0 window closed, 0 not deferred, 0 too many ranges
+Copy hoisting windows closed: 376 normally (pass end, submission, cut, wait), 0 by the idle valve (held signals), 0 by the time cap
+Frame stats: 2.7 FPS, worst frame 399.9 ms (vblank 240 Hz); 0 shader/pipeline compiles, 0.0 ms; 0 recorder syncs; 0 write faults/s, 0 hot pages (0.0 MiB; +0/-0 windows, 0 refused), 0 protect calls/s (0 revoking), 159 hot epochs/s; GPU thread 36.38 us/draw, 45 draws/frame, idle 0.1%; blocked: recorder 0.0%, host copies 86.2% (0/frame, 1/frame not needed), copy threads 0.0%, GPU ticks 5.7%; reduced-size draws 0/frame of 0 in the scene
+Render scale: upscaler=fsr3 preset=0 scene=1920x1080 output=1920x1080 (if upscaler=none or scene=1920x1080, FPS is limited by full-res render)
+Stall diagnostics: 3 of 14 slow frames sampled (>40 ms)
+Memory: VRAM 0 MiB, GTT 0 MiB, RSS 5491 MiB; Vulkan memory 1631 MiB allocated (VMA blocks 1373 MiB, 1311 MiB of them used); Vulkan images 198 MiB; cached images 164 MiB in 28; guest blocks in VRAM 257 MiB allocated, 88 MiB of it unused (0 MiB moved back idle, 0 MiB unmapped, 0 MiB freed; 3 chunks, 0 emptied, blocks kept: 0 GPU-written, 0 not direct memory); texture collector: usage 25607 MiB, starts at 58530 MiB, 0 images freed, 0 GPU-written kept
+Vulkan buffers: 936 MiB: BDA Page Table Buffer 512 MiB (1), unnamed HostUncached 144 MiB (9), unnamed Stream 128 MiB (1), StagingBufferPool:Dedicated 80 MiB (1), unnamed DeviceLocal 40 MiB (3), bbport constant ring 32 MiB (1)
+Guest event waits per frame: KF:VBlankCounter EQ 2.0 waits 8.99 ms 2.0 events
+Gnm: 1.0 sceGnmSubmitDone/frame, 0.0 sceGnmAreSubmitsAllowed/frame, 0.0 refused/frame; guest waited for the previous frame 1.0x 335.45 ms/frame; 0.0 compute queue submissions/frame
+EOP fences: 10021 decoded, 10021 labels written, 0 pending; 0.0 labels/frame written by the GPU
+Guest sleeps per frame: 84.0, 1087.21 ms
+Recording: 2.0 submissions/frame, 1.00 command buffers each
+Frame pacing: median 394.32 ms, stddev 38.32 ms, p99 399.94 ms, 0 frames over 1.5x median
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 395.2 ms frame; GPU thread on CPU 1.1 ms; 0 images registered, 68.8 MB image uploads, 0.0 MB buffer uploads
+       27 draws, 7 dispatches, 57 submissions; GPU thread user 0.0 ms, kernel 0.6 ms, 1 preempted, 14 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 6 (process 64), protection faults 0; protect calls 0 (0 pages), of which write-revoking 0 (0 pages)
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 392.2 ms frame; GPU thread on CPU 1.1 ms; 0 images registered, 68.8 MB image uploads, 0.0 MB buffer uploads
+       27 draws, 7 dispatches, 57 submissions; GPU thread user 0.7 ms, kernel 0.5 ms, 0 preempted, 81 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 5 (process 41), protection faults 0; protect calls 0 (0 pages), of which write-revoking 0 (0 pages)
+       fault handlers: 0 read faults 0.0 ms, write faults 0.0 ms
+Stall: 311.3 ms frame; GPU thread on CPU 1.1 ms; 0 images registered, 68.8 MB image uploads, 0.0 MB buffer uploads
+       28 draws, 7 dispatches, 57 submissions; GPU thread user 0.2 ms, kernel 1.0 ms, 0 preempted, 82 waits
+       ms in: resident 0.0, protect 0.0, image create 0.0, image refresh 0.0, staging 0.0, waiting for host copies 0.0
+       GPU thread page faults 6 (process 41), protection faults 0; protect calls 0 (0 pages), of which write-revoking 0 (0 pages)
+Draw pipe: 465 draws/s pipelined, 5 drains/s that waited, stage A waited 87.6%, stage B busy 87.8%
+  drains by reason/s: WaitRegMem=3 (1.3%) rasterizer=3 (86.2%)
+  stage A waits over 0.5%: ProcessGraphics:2202 1.3% OnSubmit:2448 86.2%
+Texture helper: 0 binds in parallel, 0 partly, 1024 serial; per fork 0 cycles helper task, 0 cycles GPU thread wait
+Copy hoisting (5 s): 0 copies hoisted, 0 windows spliced of 374 opened; not hoisted: 0 dst read by pass, 0 src written by pass, 0 window closed, 0 not deferred, 0 too many ranges
+Copy hoisting windows closed: 374 normally (pass end, submission, cut, wait), 0 by the idle valve (held signals), 0 by the time cap
+STOP: watchdog timeout; thread stacks:
+  tid=00000000000133c3 rdi=0000000801723a38
+  tid=00000000000133c3 rip=00007fe2fce5dd71 image-relative=00007fdafce5dd71 host-relative=00007fe2fca5dd71
+  tid=00000000000133c3 rip=00007fe2fce60c8e image-relative=00007fdafce60c8e host-relative=00007fe2fca60c8e
+  tid=00000000000133ca rdi=00007fe2fe54a050
+  tid=00000000000133ca rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=00000000000133ca rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=00000000000133ca rip=00007fe2fda7a9f5 image-relative=00007fdafda7a9f5 host-relative=00007fe2fd67a9f5
+  tid=00000000000133ca rip=00007fe2fda7f110 image-relative=00007fdafda7f110 host-relative=00007fe2fd67f110
+  tid=00000000000133ca rip=00007fe2fd0f3db4 image-relative=00007fdafd0f3db4 host-relative=00007fe2fccf3db4
+  tid=00000000000133ca rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=00000000000133d7 rdi=00000000093c18c0
+  tid=00000000000133d7 rip=00007fe2fceec28b image-relative=00007fdafceec28b host-relative=00007fe2fcaec28b
+  tid=00000000000133d7 rip=00007fe2fd933bf9 image-relative=00007fdafd933bf9 host-relative=00007fe2fd533bf9
+  tid=00000000000133d7 rip=00007fe2fd8ff601 image-relative=00007fdafd8ff601 host-relative=00007fe2fd4ff601
+  tid=00000000000133d7 rip=00007fe2fd7a2ca5 image-relative=00007fdafd7a2ca5 host-relative=00007fe2fd3a2ca5
+  tid=00000000000133d7 rip=00007fe2fd7b4548 image-relative=00007fdafd7b4548 host-relative=00007fe2fd3b4548
+  tid=00000000000133d7 rip=00007fe2fd0f3db4 image-relative=00007fdafd0f3db4 host-relative=00007fe2fccf3db4
+  tid=00000000000133d7 rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=00000000000133d8 rdi=000000000deeed50
+  tid=00000000000133d8 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=00000000000133d8 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=00000000000133d8 rip=00007fe2ed207bdd image-relative=00007fdaed207bdd host-relative=00007fe2ece07bdd
+  tid=00000000000133d8 rip=00007fe2ed41a07b image-relative=00007fdaed41a07b host-relative=00007fe2ed01a07b
+  tid=00000000000133d8 rip=00007fe2ed4152a8 image-relative=00007fdaed4152a8 host-relative=00007fe2ed0152a8
+  tid=00000000000133d8 rip=00007fe2ed174bd6 image-relative=00007fdaed174bd6 host-relative=00007fe2ecd74bd6
+  tid=00000000000133d8 rip=00007fe2ed17dcda image-relative=00007fdaed17dcda host-relative=00007fe2ecd7dcda
+  tid=00000000000133d8 rip=00007fe2ed18108a image-relative=00007fdaed18108a host-relative=00007fe2ecd8108a
+  tid=00000000000133d8 rip=00007fe2ed16dc4c image-relative=00007fdaed16dc4c host-relative=00007fe2ecd6dc4c
+  tid=00000000000133d8 rip=00007fe2ed10fda6 image-relative=00007fdaed10fda6 host-relative=00007fe2ecd0fda6
+  tid=00000000000133d8 rip=00007fe2ed11005e image-relative=00007fdaed11005e host-relative=00007fe2ecd1005e
+  tid=00000000000133d8 rip=00007fe2ed207b0c image-relative=00007fdaed207b0c host-relative=00007fe2ece07b0c
+  tid=00000000000133d8 rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=00000000000133cb rdi=0000000000000000
+  tid=00000000000133cb rip=00007fe2fceb1adf image-relative=00007fdafceb1adf host-relative=00007fe2fcab1adf
+  tid=00000000000133cb rip=00007fe2fcebea27 image-relative=00007fdafcebea27 host-relative=00007fe2fcabea27
+  tid=00000000000133cb rip=00007fe2fda7b3db image-relative=00007fdafda7b3db host-relative=00007fe2fd67b3db
+  tid=00000000000133cb rip=00007fe2fd0f3db4 image-relative=00007fdafd0f3db4 host-relative=00007fe2fccf3db4
+  tid=00000000000133cb rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=000000000001341b rdi=0000000006305b68
+  tid=000000000001341b rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=000000000001341b rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=000000000001341b rip=00007fe2fd95e6d8 image-relative=00007fdafd95e6d8 host-relative=00007fe2fd55e6d8
+  tid=000000000001341b rip=00007fe2fd971dcb image-relative=00007fdafd971dcb host-relative=00007fe2fd571dcb
+  tid=000000000001341b rip=00007fe2fd0f3db4 image-relative=00007fdafd0f3db4 host-relative=00007fe2fccf3db4
+  tid=000000000001341b rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=000000000001341c rdi=0000000006305d88
+  tid=000000000001341c rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=000000000001341c rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=000000000001341c rip=00007fe2fd95e6d8 image-relative=00007fdafd95e6d8 host-relative=00007fe2fd55e6d8
+  tid=000000000001341c rip=00007fe2fd971dcb image-relative=00007fdafd971dcb host-relative=00007fe2fd571dcb
+  tid=000000000001341c rip=00007fe2fd0f3db4 image-relative=00007fdafd0f3db4 host-relative=00007fe2fccf3db4
+  tid=000000000001341c rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=000000000001341a rdi=00000000063059ac
+  tid=000000000001341a rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=000000000001341a rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=000000000001341a rip=00007fe2fd95e6d8 image-relative=00007fdafd95e6d8 host-relative=00007fe2fd55e6d8
+  tid=000000000001341a rip=00007fe2fd971dcb image-relative=00007fdafd971dcb host-relative=00007fe2fd571dcb
+  tid=000000000001341a rip=00007fe2fd0f3db4 image-relative=00007fdafd0f3db4 host-relative=00007fe2fccf3db4
+  tid=000000000001341a rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=000000000001341d rdi=00000000062aa2f0
+  tid=000000000001341d rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=000000000001341d rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=000000000001341d rip=00007fe2fd95f6e9 image-relative=00007fdafd95f6e9 host-relative=00007fe2fd55f6e9
+  tid=000000000001341d rip=00007fe2fd971f98 image-relative=00007fdafd971f98 host-relative=00007fe2fd571f98
+  tid=000000000001341d rip=00007fe2fd0f3db4 image-relative=00007fdafd0f3db4 host-relative=00007fe2fccf3db4
+  tid=000000000001341d rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=000000000001341e rdi=00000000062badf0
+  tid=000000000001341e rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=000000000001341e rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=000000000001341e rip=00007fe2fd95f6e9 image-relative=00007fdafd95f6e9 host-relative=00007fe2fd55f6e9
+  tid=000000000001341e rip=00007fe2fd971f98 image-relative=00007fdafd971f98 host-relative=00007fe2fd571f98
+  tid=000000000001341e rip=00007fe2fd0f3db4 image-relative=00007fdafd0f3db4 host-relative=00007fe2fccf3db4
+  tid=000000000001341e rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=0000000000013420 rdi=0000000006314470
+  tid=0000000000013420 rip=00007fe2fce5dd71 image-relative=00007fdafce5dd71 host-relative=00007fe2fca5dd71
+  tid=0000000000013420 rip=00007fe2fce60c8e image-relative=00007fdafce60c8e host-relative=00007fe2fca60c8e
+  tid=0000000000013420 rip=00007fe2ed1ca52d image-relative=00007fdaed1ca52d host-relative=00007fe2ecdca52d
+  tid=0000000000013420 rip=00007fe2ed0f234a image-relative=00007fdaed0f234a host-relative=00007fe2eccf234a
+  tid=0000000000013420 rip=00007fe2ed207b0c image-relative=00007fdaed207b0c host-relative=00007fe2ece07b0c
+  tid=0000000000013420 rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=0000000000013421 rdi=0000000006314548
+  tid=0000000000013421 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013421 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013421 rip=00007fe2ed1ca55d image-relative=00007fdaed1ca55d host-relative=00007fe2ecdca55d
+  tid=0000000000013421 rip=00007fe2ed0f2d79 image-relative=00007fdaed0f2d79 host-relative=00007fe2eccf2d79
+  tid=0000000000013421 rip=00007fe2ed207b0c image-relative=00007fdaed207b0c host-relative=00007fe2ece07b0c
+  tid=0000000000013421 rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=000000000001341f rdi=00000000062cb870
+  tid=000000000001341f rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=000000000001341f rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=000000000001341f rip=00007fe2fd95f6e9 image-relative=00007fdafd95f6e9 host-relative=00007fe2fd55f6e9
+  tid=000000000001341f rip=00007fe2fd971f98 image-relative=00007fdafd971f98 host-relative=00007fe2fd571f98
+  tid=000000000001341f rip=00007fe2fd0f3db4 image-relative=00007fdafd0f3db4 host-relative=00007fe2fccf3db4
+  tid=000000000001341f rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=0000000000013422 rdi=00007fe2fe510328
+  tid=0000000000013422 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013422 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013422 rip=00007fe2fd82799a image-relative=00007fdafd82799a host-relative=00007fe2fd42799a
+  tid=0000000000013422 rip=00007fe2fd0f3db4 image-relative=00007fdafd0f3db4 host-relative=00007fe2fccf3db4
+  tid=0000000000013422 rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=0000000000013423 rdi=0000000008f6db78
+  tid=0000000000013423 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013423 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013423 rip=00007fe2fd87ad6b image-relative=00007fdafd87ad6b host-relative=00007fe2fd47ad6b
+  tid=0000000000013423 rip=00007fe2fd87cb80 image-relative=00007fdafd87cb80 host-relative=00007fe2fd47cb80
+  tid=0000000000013423 rip=00007fe2fd0f3db4 image-relative=00007fdafd0f3db4 host-relative=00007fe2fccf3db4
+  tid=0000000000013423 rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=0000000000013425 rdi=0000000008f6db78
+  tid=0000000000013425 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013425 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013425 rip=00007fe2fd87bb87 image-relative=00007fdafd87bb87 host-relative=00007fe2fd47bb87
+  tid=0000000000013425 rip=00007fe2fd87ca76 image-relative=00007fdafd87ca76 host-relative=00007fe2fd47ca76
+  tid=0000000000013425 rip=00007fe2fd0f3db4 image-relative=00007fdafd0f3db4 host-relative=00007fe2fccf3db4
+  tid=0000000000013425 rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=0000000000013426 rdi=0000000008f6db78
+  tid=0000000000013426 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013426 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013426 rip=00007fe2fd87bb87 image-relative=00007fdafd87bb87 host-relative=00007fe2fd47bb87
+  tid=0000000000013426 rip=00007fe2fd87ca76 image-relative=00007fdafd87ca76 host-relative=00007fe2fd47ca76
+  tid=0000000000013426 rip=00007fe2fd0f3db4 image-relative=00007fdafd0f3db4 host-relative=00007fe2fccf3db4
+  tid=0000000000013426 rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=0000000000013424 rdi=0000000008f6db78
+  tid=0000000000013424 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013424 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013424 rip=00007fe2fd87bb87 image-relative=00007fdafd87bb87 host-relative=00007fe2fd47bb87
+  tid=0000000000013424 rip=00007fe2fd87ca76 image-relative=00007fdafd87ca76 host-relative=00007fe2fd47ca76
+  tid=0000000000013424 rip=00007fe2fd0f3db4 image-relative=00007fdafd0f3db4 host-relative=00007fe2fccf3db4
+  tid=0000000000013424 rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=0000000000013427 rdi=0000000008f6db78
+  tid=0000000000013427 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013427 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013427 rip=00007fe2fd87bb87 image-relative=00007fdafd87bb87 host-relative=00007fe2fd47bb87
+  tid=0000000000013427 rip=00007fe2fd87ca76 image-relative=00007fdafd87ca76 host-relative=00007fe2fd47ca76
+  tid=0000000000013427 rip=00007fe2fd0f3db4 image-relative=00007fdafd0f3db4 host-relative=00007fe2fccf3db4
+  tid=0000000000013427 rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=0000000000013428 rdi=0000000008f6db78
+  tid=0000000000013428 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013428 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013428 rip=00007fe2fd87bb87 image-relative=00007fdafd87bb87 host-relative=00007fe2fd47bb87
+  tid=0000000000013428 rip=00007fe2fd87ca76 image-relative=00007fdafd87ca76 host-relative=00007fe2fd47ca76
+  tid=0000000000013428 rip=00007fe2fd0f3db4 image-relative=00007fdafd0f3db4 host-relative=00007fe2fccf3db4
+  tid=0000000000013428 rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=000000000001342a rdi=0000000008f6db78
+  tid=0000000000013429 rdi=0000000008f6db78
+  tid=000000000001342b rdi=0000000008f6db78
+  tid=000000000001342a rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013429 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=000000000001342b rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=000000000001342a rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013429 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=000000000001342a rip=00007fe2fd87bb87 image-relative=00007fdafd87bb87 host-relative=00007fe2fd47bb87
+  tid=0000000000013429 rip=00007fe2fd87bb87 image-relative=00007fdafd87bb87 host-relative=00007fe2fd47bb87
+  tid=000000000001342a rip=00007fe2fd87ca76 image-relative=00007fdafd87ca76 host-relative=00007fe2fd47ca76
+  tid=0000000000013429 rip=00007fe2fd87ca76 image-relative=00007fdafd87ca76 host-relative=00007fe2fd47ca76
+  tid=000000000001342b rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=000000000001342a rip=00007fe2fd0f3db4 image-relative=00007fdafd0f3db4 host-relative=00007fe2fccf3db4
+  tid=0000000000013429 rip=00007fe2fd0f3db4 image-relative=00007fdafd0f3db4 host-relative=00007fe2fccf3db4
+  tid=000000000001342b rip=00007fe2fd87bb87 image-relative=00007fdafd87bb87 host-relative=00007fe2fd47bb87
+  tid=000000000001342a rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=0000000000013429 rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=000000000001342b rip=00007fe2fd87ca76 image-relative=00007fdafd87ca76 host-relative=00007fe2fd47ca76
+  tid=000000000001342b rip=00007fe2fd0f3db4 image-relative=00007fdafd0f3db4 host-relative=00007fe2fccf3db4
+  tid=000000000001342b rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=000000000001342c rdi=00000000093c1900
+  tid=000000000001342c rip=00007fe2fceec28b image-relative=00007fdafceec28b host-relative=00007fe2fcaec28b
+  tid=000000000001342c rip=00007fe2fd936b5b image-relative=00007fdafd936b5b host-relative=00007fe2fd536b5b
+  tid=000000000001342c rip=00007fe2fd9368ed image-relative=00007fdafd9368ed host-relative=00007fe2fd5368ed
+  tid=000000000001342c rip=00007fe2fd0f3db4 image-relative=00007fdafd0f3db4 host-relative=00007fe2fccf3db4
+  tid=000000000001342c rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=000000000001342d rdi=000000000cf33ca0
+  tid=000000000001342d rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=000000000001342d rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=000000000001342d rip=00007fe2fdad9b72 image-relative=00007fdafdad9b72 host-relative=00007fe2fd6d9b72
+  tid=000000000001342d rip=00007fe2fdae1330 image-relative=00007fdafdae1330 host-relative=00007fe2fd6e1330
+  tid=000000000001342d rip=00007fe2fd0f3db4 image-relative=00007fdafd0f3db4 host-relative=00007fe2fccf3db4
+  tid=000000000001342d rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=0000000000013430 rdi=00007fe2fe54a19c
+  tid=0000000000013430 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013430 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013430 rip=00007fe2fda83860 image-relative=00007fdafda83860 host-relative=00007fe2fd683860
+  tid=0000000000013430 rip=00007fe2fd0f3db4 image-relative=00007fdafd0f3db4 host-relative=00007fe2fccf3db4
+  tid=0000000000013430 rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=000000000001342f rdi=00007fe2fe54a19c
+  tid=000000000001342e rdi=000000000cf33d74
+  tid=000000000001342f rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=000000000001342e rip=00007fe2fce5dd71 image-relative=00007fdafce5dd71 host-relative=00007fe2fca5dd71
+  tid=000000000001342f rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=000000000001342e rip=00007fe2fce61116 image-relative=00007fdafce61116 host-relative=00007fe2fca61116
+  tid=000000000001342f rip=00007fe2fda83860 image-relative=00007fdafda83860 host-relative=00007fe2fd683860
+  tid=000000000001342e rip=00007fe2fdae0dc4 image-relative=00007fdafdae0dc4 host-relative=00007fe2fd6e0dc4
+  tid=000000000001342f rip=00007fe2fd0f3db4 image-relative=00007fdafd0f3db4 host-relative=00007fe2fccf3db4
+  tid=000000000001342e rip=00007fe2fdae1440 image-relative=00007fdafdae1440 host-relative=00007fe2fd6e1440
+  tid=000000000001342f rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=000000000001342e rip=00007fe2fd0f3db4 image-relative=00007fdafd0f3db4 host-relative=00007fe2fccf3db4
+  tid=000000000001342e rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=0000000000013431 rdi=00007fe2fe54a19c
+  tid=0000000000013431 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013431 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013431 rip=00007fe2fda83860 image-relative=00007fdafda83860 host-relative=00007fe2fd683860
+  tid=0000000000013431 rip=00007fe2fd0f3db4 image-relative=00007fdafd0f3db4 host-relative=00007fe2fccf3db4
+  tid=0000000000013431 rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=0000000000013432 rdi=00007fe2fe54a19c
+  tid=0000000000013432 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013432 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013432 rip=00007fe2fda83860 image-relative=00007fdafda83860 host-relative=00007fe2fd683860
+  tid=0000000000013432 rip=00007fe2fd0f3db4 image-relative=00007fdafd0f3db4 host-relative=00007fe2fccf3db4
+  tid=0000000000013432 rip=00007fe2fce61aa4 image-relative=00007fdafce61aa4 host-relative=00007fe2fca61aa4
+  tid=0000000000013433 rdi=000000000cb80338
+  tid=0000000000013433 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013433 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013434 rdi=000000000cb80828
+  tid=0000000000013434 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013434 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013434 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000013434 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013435 rdi=000000000ce1d7e8
+  tid=0000000000013435 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013435 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013435 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000013435 rip=0000000800421284 image-relative=0000000000421284 host-relative=0000000800021284
+  tid=0000000000013435 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000013435 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013438 rdi=000000000c932b38
+  tid=0000000000013438 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013438 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013438 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000013438 rip=0000000800421284 image-relative=0000000000421284 host-relative=0000000800021284
+  tid=0000000000013438 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000013438 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013437 rdi=000000000c85987c
+  tid=0000000000013436 rdi=000000000d06c4bc
+  tid=0000000000013437 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013436 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013437 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013436 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013437 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000013436 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000013437 rip=00000008004215f6 image-relative=00000000004215f6 host-relative=00000008000215f6
+  tid=0000000000013436 rip=00000008004215f6 image-relative=00000000004215f6 host-relative=00000008000215f6
+  tid=0000000000013437 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000013436 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000013437 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013436 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013439 rdi=000000000c932b78
+  tid=0000000000013439 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013439 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013439 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000013439 rip=0000000800421284 image-relative=0000000000421284 host-relative=0000000800021284
+  tid=0000000000013439 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000013439 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=000000000001343a rdi=000000000c981cc8
+  tid=000000000001343a rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=000000000001343a rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=000000000001343a rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=000000000001343a rip=0000000800421284 image-relative=0000000000421284 host-relative=0000000800021284
+  tid=000000000001343a rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=000000000001343a rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=000000000001343b rdi=0000000000619758
+  tid=000000000001343c rdi=0000000000619758
+  tid=000000000001343b rip=0000000000453e40 image-relative=fffffff800453e40 host-relative=0000000000053e40
+  tid=000000000001343c rip=00007fe2fce5df70 image-relative=00007fdafce5df70 host-relative=00007fe2fca5df70
+  tid=000000000001343d rdi=0000000000619758
+  tid=000000000001343c rip=0000000000453e03 image-relative=fffffff800453e03 host-relative=0000000000053e03
+  tid=000000000001343d rip=00007fe2fce5df70 image-relative=00007fdafce5df70 host-relative=00007fe2fca5df70
+  tid=000000000001343c rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=000000000001343c rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=000000000001343d rip=0000000000453e03 image-relative=fffffff800453e03 host-relative=0000000000053e03
+  tid=000000000001343d rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=000000000001343d rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=000000000001343e rdi=0000000000619758
+  tid=000000000001343e rip=00007fe2fce5df70 image-relative=00007fdafce5df70 host-relative=00007fe2fca5df70
+  tid=000000000001343e rip=0000000000453e03 image-relative=fffffff800453e03 host-relative=0000000000053e03
+  tid=000000000001343e rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=000000000001343e rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=000000000001343f rdi=0000000000619758
+  tid=0000000000013440 rdi=0000000000619758
+  tid=000000000001343f rip=00007fe2fce5df70 image-relative=00007fdafce5df70 host-relative=00007fe2fca5df70
+  tid=0000000000013440 rip=00007fe2fce5df70 image-relative=00007fdafce5df70 host-relative=00007fe2fca5df70
+  tid=0000000000013440 rip=0000000000453e03 image-relative=fffffff800453e03 host-relative=0000000000053e03
+  tid=000000000001343f rip=0000000000453e03 image-relative=fffffff800453e03 host-relative=0000000000053e03
+  tid=0000000000013441 rdi=0000000000619758
+  tid=0000000000013440 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=000000000001343f rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000013441 rip=00007fe2fce5df70 image-relative=00007fdafce5df70 host-relative=00007fe2fca5df70
+  tid=0000000000013440 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=000000000001343f rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013441 rip=0000000000453e03 image-relative=fffffff800453e03 host-relative=0000000000053e03
+  tid=0000000000013441 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000013441 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013442 rdi=0000000801d9af28
+  tid=0000000000013442 rip=00007fe2fce5dd71 image-relative=00007fdafce5dd71 host-relative=00007fe2fca5dd71
+  tid=0000000000013442 rip=00007fe2fce60c8e image-relative=00007fdafce60c8e host-relative=00007fe2fca60c8e
+  tid=0000000000013443 rdi=0000000801e1ef28
+  tid=0000000000013443 rip=00007fe2fce5dd71 image-relative=00007fdafce5dd71 host-relative=00007fe2fca5dd71
+  tid=0000000000013443 rip=00007fe2fce60c8e image-relative=00007fdafce60c8e host-relative=00007fe2fca60c8e
+  tid=0000000000013444 rdi=0000000801ea2f28
+  tid=0000000000013444 rip=00007fe2fce5dd71 image-relative=00007fdafce5dd71 host-relative=00007fe2fca5dd71
+  tid=0000000000013444 rip=00007fe2fce60c8e image-relative=00007fdafce60c8e host-relative=00007fe2fca60c8e
+  tid=0000000000013445 rdi=0000000000619758
+  tid=0000000000013445 rip=00007fe2fce5df6e image-relative=00007fdafce5df6e host-relative=00007fe2fca5df6e
+  tid=0000000000013445 rip=00007fe2fce60b65 image-relative=00007fdafce60b65 host-relative=00007fe2fca60b65
+  tid=0000000000013446 rdi=0000000000619758
+  tid=0000000000013446 rip=00007fe2fce5df6e image-relative=00007fdafce5df6e host-relative=00007fe2fca5df6e
+  tid=0000000000013446 rip=00007fe2fce60b65 image-relative=00007fdafce60b65 host-relative=00007fe2fca60b65
+  tid=0000000000013447 rdi=000000080202ef28
+  tid=0000000000013447 rip=00007fe2fce5dd71 image-relative=00007fdafce5dd71 host-relative=00007fe2fca5dd71
+  tid=0000000000013447 rip=00007fe2fce60c8e image-relative=00007fdafce60c8e host-relative=00007fe2fca60c8e
+  tid=0000000000013448 rdi=00000008020b2f28
+  tid=0000000000013448 rip=00007fe2fce5dd71 image-relative=00007fdafce5dd71 host-relative=00007fe2fca5dd71
+  tid=0000000000013448 rip=00007fe2fce60c8e image-relative=00007fdafce60c8e host-relative=00007fe2fca60c8e
+  tid=0000000000013449 rdi=00000000063845dc
+  tid=0000000000013449 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013449 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013449 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000013449 rip=0000000800ac5da8 image-relative=0000000000ac5da8 host-relative=00000008006c5da8
+  tid=0000000000013449 rip=0000000800ac921d image-relative=0000000000ac921d host-relative=00000008006c921d
+  tid=0000000000013449 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=000000000001344a rdi=000000000ce2e76c
+  tid=000000000001344a rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=000000000001344a rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=000000000001344a rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=000000000001344a rip=0000000800ac5da8 image-relative=0000000000ac5da8 host-relative=00000008006c5da8
+  tid=000000000001344a rip=0000000800ac921d image-relative=0000000000ac921d host-relative=00000008006c921d
+  tid=000000000001344a rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=000000000001344b rdi=000000000d209a38
+  tid=000000000001344b rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=000000000001344b rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=000000000001344b rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=000000000001344b rip=0000000800ac5da8 image-relative=0000000000ac5da8 host-relative=00000008006c5da8
+  tid=000000000001344b rip=0000000800ac921d image-relative=0000000000ac921d host-relative=00000008006c921d
+  tid=000000000001344b rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=000000000001344c rdi=000000000cf1bcf8
+  tid=000000000001344c rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=000000000001344c rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=000000000001344c rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=000000000001344c rip=0000000800aa2f74 image-relative=0000000000aa2f74 host-relative=00000008006a2f74
+  tid=000000000001344c rip=0000000800ac921d image-relative=0000000000ac921d host-relative=00000008006c921d
+  tid=000000000001344c rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=000000000001344d rdi=000000000cfe96b8
+  tid=000000000001344d rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=000000000001344d rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=000000000001344d rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=000000000001344d rip=0000000800aa2f74 image-relative=0000000000aa2f74 host-relative=00000008006a2f74
+  tid=000000000001344d rip=0000000800ac921d image-relative=0000000000ac921d host-relative=00000008006c921d
+  tid=000000000001344d rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=000000000001344e rdi=0000000000000000
+  tid=000000000001344e rip=00007fe2fceb1adf image-relative=00007fdafceb1adf host-relative=00007fe2fcab1adf
+  tid=000000000001344e rip=00007fe2fcebea27 image-relative=00007fdafcebea27 host-relative=00007fe2fcabea27
+  tid=000000000001344e rip=000000000043deab image-relative=fffffff80043deab host-relative=000000000003deab
+  tid=000000000001344e rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=000000000001344e rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=000000000001344f rdi=0000000000000000
+  tid=000000000001344f rip=00007fe2fceb1adf image-relative=00007fdafceb1adf host-relative=00007fe2fcab1adf
+  tid=000000000001344f rip=00007fe2fcebea27 image-relative=00007fdafcebea27 host-relative=00007fe2fcabea27
+  tid=000000000001344f rip=000000000043deab image-relative=fffffff80043deab host-relative=000000000003deab
+  tid=000000000001344f rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=000000000001344f rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013450 rdi=0000000000000000
+  tid=0000000000013450 rip=00007fe2fceb1adf image-relative=00007fdafceb1adf host-relative=00007fe2fcab1adf
+  tid=0000000000013450 rip=00007fe2fcebea27 image-relative=00007fdafcebea27 host-relative=00007fe2fcabea27
+  tid=0000000000013450 rip=000000000043deab image-relative=fffffff80043deab host-relative=000000000003deab
+  tid=0000000000013450 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000013450 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013451 rdi=000000000cfb78a8
+  tid=0000000000013451 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013451 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013451 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000013451 rip=00000008004e66db image-relative=00000000004e66db host-relative=00000008000e66db
+  tid=0000000000013451 rip=000000080056f6b4 image-relative=000000000056f6b4 host-relative=000000080016f6b4
+  tid=0000000000013451 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013452 rdi=000000000caac0e8
+  tid=0000000000013452 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013452 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013452 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000013452 rip=00000008004e66db image-relative=00000000004e66db host-relative=00000008000e66db
+  tid=0000000000013452 rip=000000080056f6b4 image-relative=000000000056f6b4 host-relative=000000080016f6b4
+  tid=0000000000013452 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013453 rdi=000000000c985f78
+  tid=0000000000013453 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013453 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013453 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000013453 rip=00000008004e66db image-relative=00000000004e66db host-relative=00000008000e66db
+  tid=0000000000013453 rip=000000080056f6b4 image-relative=000000000056f6b4 host-relative=000000080016f6b4
+  tid=0000000000013453 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013454 rdi=000000000cd06808
+  tid=0000000000013454 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013454 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013454 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000013454 rip=00000008004e66db image-relative=00000000004e66db host-relative=00000008000e66db
+  tid=0000000000013454 rip=000000080056f6b4 image-relative=000000000056f6b4 host-relative=000000080016f6b4
+  tid=0000000000013454 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013455 rdi=000000000caad088
+  tid=0000000000013455 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013455 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013455 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000013455 rip=00000008004cbbae image-relative=00000000004cbbae host-relative=00000008000cbbae
+  tid=0000000000013455 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000013455 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013457 rdi=000000000cf17de8
+  tid=0000000000013457 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013457 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013457 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000013457 rip=00000008004cbbae image-relative=00000000004cbbae host-relative=00000008000cbbae
+  tid=0000000000013457 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000013457 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013456 rdi=000000000c92ec58
+  tid=0000000000013456 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013456 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013456 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000013456 rip=00000008004cbbae image-relative=00000000004cbbae host-relative=00000008000cbbae
+  tid=0000000000013456 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000013456 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013458 rdi=000000000ce478f8
+  tid=0000000000013458 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013458 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013458 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000013458 rip=00000008004cbbae image-relative=00000000004cbbae host-relative=00000008000cbbae
+  tid=0000000000013458 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000013458 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013459 rdi=0000000000619758
+  tid=0000000000013459 rip=00007fe2fce5df70 image-relative=00007fdafce5df70 host-relative=00007fe2fca5df70
+  tid=0000000000013459 rip=0000000000453e03 image-relative=fffffff800453e03 host-relative=0000000000053e03
+  tid=0000000000013459 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000013459 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=000000000001345a rdi=0000000000619758
+  tid=000000000001345a rip=00007fe2fce5df70 image-relative=00007fdafce5df70 host-relative=00007fe2fca5df70
+  tid=000000000001345a rip=0000000000453e03 image-relative=fffffff800453e03 host-relative=0000000000053e03
+  tid=000000000001345a rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=000000000001345b rdi=0000000000619758
+  tid=000000000001345a rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=000000000001345b rip=00007fe2fce5df70 image-relative=00007fdafce5df70 host-relative=00007fe2fca5df70
+  tid=000000000001345b rip=0000000000453e03 image-relative=fffffff800453e03 host-relative=0000000000053e03
+  tid=000000000001345b rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=000000000001345b rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=000000000001345c rdi=0000000000619758
+  tid=000000000001345c rip=00007fe2fce5dfd7 image-relative=00007fdafce5dfd7 host-relative=00007fe2fca5dfd7
+  tid=000000000001345f rdi=0000000000619758
+  tid=000000000001345d rdi=0000000000619758
+  tid=000000000001345e rdi=0000000000619758
+  tid=000000000001345f rip=00007fe2fce66ac4 image-relative=00007fdafce66ac4 host-relative=00007fe2fca66ac4
+  tid=000000000001345d rip=00007fe2fce5dfd7 image-relative=00007fdafce5dfd7 host-relative=00007fe2fca5dfd7
+  tid=000000000001345e rip=00007fe2fce5df70 image-relative=00007fdafce5df70 host-relative=00007fe2fca5df70
+  tid=000000000001345e rip=0000000000453e03 image-relative=fffffff800453e03 host-relative=0000000000053e03
+  tid=000000000001345e rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=000000000001345e rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013460 rdi=000000000046a152
+  tid=0000000000013460 rip=00007fe2fce0d809 image-relative=00007fdafce0d809 host-relative=00007fe2fca0d809
+  tid=0000000000013461 rdi=000000000d208d68
+  tid=0000000000013461 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013461 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013461 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000013461 rip=0000000800527527 image-relative=0000000000527527 host-relative=0000000800127527
+  tid=0000000000013461 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000013461 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013462 rdi=000000000c858468
+  tid=0000000000013464 rdi=000000000c9854d8
+  tid=0000000000013463 rdi=000000000cd03568
+  tid=0000000000013462 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013464 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013463 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013462 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013464 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013462 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000013463 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013464 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000013462 rip=0000000800527527 image-relative=0000000000527527 host-relative=0000000800127527
+  tid=0000000000013464 rip=0000000800527527 image-relative=0000000000527527 host-relative=0000000800127527
+  tid=0000000000013463 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000013462 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000013464 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000013463 rip=0000000800527527 image-relative=0000000000527527 host-relative=0000000800127527
+  tid=0000000000013462 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013464 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013463 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000013463 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013465 rdi=000000000ce31698
+  tid=0000000000013465 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013465 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013465 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000013465 rip=0000000800527527 image-relative=0000000000527527 host-relative=0000000800127527
+  tid=0000000000013465 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000013465 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013466 rdi=000000000cfe92b8
+  tid=0000000000013466 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013466 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013466 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000013466 rip=0000000800527527 image-relative=0000000000527527 host-relative=0000000800127527
+  tid=0000000000013466 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000013466 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013467 rdi=000000000ce31b0c
+  tid=0000000000013468 rdi=000000000c9468c8
+  tid=0000000000013469 rdi=000000000c993118
+  tid=0000000000013467 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013468 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013469 rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=0000000000013468 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013467 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013469 rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=0000000000013468 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000013467 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000013469 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000013468 rip=000000080041ef62 image-relative=000000000041ef62 host-relative=000000080001ef62
+  tid=0000000000013467 rip=000000080041efbd image-relative=000000000041efbd host-relative=000000080001efbd
+  tid=0000000000013469 rip=000000080041ef62 image-relative=000000000041ef62 host-relative=000000080001ef62
+  tid=0000000000013468 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000013467 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000013468 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013467 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013469 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000013469 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=000000000001346a rdi=000000000d251bb8
+  tid=000000000001346a rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=000000000001346a rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=000000000001346a rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=000000000001346a rip=000000080041ef62 image-relative=000000000041ef62 host-relative=000000080001ef62
+  tid=000000000001346a rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=000000000001346a rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=000000000001346b rdi=000000000ce46088
+  tid=000000000001346b rip=00007fe2fce5dd6f image-relative=00007fdafce5dd6f host-relative=00007fe2fca5dd6f
+  tid=000000000001346b rip=00007fe2fce607ed image-relative=00007fdafce607ed host-relative=00007fe2fca607ed
+  tid=000000000001346b rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=000000000001346b rip=000000080041ef62 image-relative=000000000041ef62 host-relative=000000080001ef62
+  tid=000000000001346b rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=000000000001346b rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=000000000001346f rdi=000000000c9361f0
+  tid=0000000000013470 rdi=000000000c936680
+  tid=0000000000013471 rdi=000000000cd744e0
+  tid=000000000001346f rip=00007fe2fce5df6e image-relative=00007fdafce5df6e host-relative=00007fe2fca5df6e
+  tid=0000000000013470 rip=00007fe2fce5df6e image-relative=00007fdafce5df6e host-relative=00007fe2fca5df6e
+  tid=0000000000013471 rip=00007fe2fce5df6e image-relative=00007fdafce5df6e host-relative=00007fe2fca5df6e
+  tid=000000000001346f rip=000000000044b2fb image-relative=fffffff80044b2fb host-relative=000000000004b2fb
+  tid=0000000000013470 rip=000000000044b2fb image-relative=fffffff80044b2fb host-relative=000000000004b2fb
+  tid=0000000000013471 rip=000000000044b2fb image-relative=fffffff80044b2fb host-relative=000000000004b2fb
+  tid=000000000001346f rip=00000008003bb121 image-relative=00000000003bb121 host-relative=00000007fffbb121
+  tid=0000000000013470 rip=00000008003bb121 image-relative=00000000003bb121 host-relative=00000007fffbb121
+  tid=0000000000013471 rip=00000008003bb121 image-relative=00000000003bb121 host-relative=00000007fffbb121
+  tid=000000000001346f rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000013470 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=000000000001346f rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013470 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013471 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000013471 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013472 rdi=000000000cfebad0
+  tid=0000000000013472 rip=00007fe2fce5df6e image-relative=00007fdafce5df6e host-relative=00007fe2fca5df6e
+  tid=0000000000013472 rip=000000000044b2fb image-relative=fffffff80044b2fb host-relative=000000000004b2fb
+  tid=0000000000013472 rip=00000008003bb121 image-relative=00000000003bb121 host-relative=00000007fffbb121
+  tid=0000000000013472 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000013472 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000013473 rdi=000000000cc79430
+  tid=0000000000013473 rip=00007fe2fce5df6e image-relative=00007fdafce5df6e host-relative=00007fe2fca5df6e
+  tid=0000000000013473 rip=000000000044b2fb image-relative=fffffff80044b2fb host-relative=000000000004b2fb
+  tid=0000000000013473 rip=00000008003bb121 image-relative=00000000003bb121 host-relative=00000007fffbb121
+  tid=0000000000013473 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000013473 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d

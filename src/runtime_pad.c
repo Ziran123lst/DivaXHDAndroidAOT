@@ -32,6 +32,7 @@
 #include <string.h>
 #include <pthread.h>
 #include <time.h>
+#include <sys/uio.h> /* process_vm_readv: safe probe of the guest heap stub */
 #ifndef BB_NO_SDL
 #include <SDL3/SDL.h>
 #endif
@@ -270,8 +271,15 @@ static void report_guest_heap(void) {
     const uint64_t now=now_us();
     if (!enabled || now-last<5000000) return;
     last=now;
-    const uint8_t *stub=(const uint8_t *)(0x800000000ull+0x56e0000+0x1f8c0);
-    if (stub[0]!=0xff || stub[1]!=0x25) return; /* another libc */
+    /* This stub offset is from Bloodborne's libc.prx. On another title (e.g. DIVA X HD)
+     * the address is unmapped: a bare dereference faults. Probe it safely; if it is not
+     * readable or does not carry the malloc_stats thunk, this diagnostic simply no-ops. */
+    const uintptr_t stub_addr=(uintptr_t)(0x800000000ull+0x56e0000+0x1f8c0);
+    uint8_t stub_bytes[2]={0,0};
+    struct iovec local={stub_bytes,sizeof(stub_bytes)}, remote={(void*)stub_addr,sizeof(stub_bytes)};
+    if (process_vm_readv(getpid(),&local,1,&remote,1,0)!=(ssize_t)sizeof(stub_bytes)) return;
+    if (stub_bytes[0]!=0xff || stub_bytes[1]!=0x25) return; /* another libc */
+    const uint8_t *stub=(const uint8_t *)stub_addr;
     static MallocManagedSize m; /* guest-visible: not on a host stack above 47-bit addresses */
     m=(MallocManagedSize){.size=sizeof(m),.version=1};
     const uint64_t argument=(uint64_t)(uintptr_t)&m;
