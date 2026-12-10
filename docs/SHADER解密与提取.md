@@ -134,3 +134,10 @@ python3 tools/shader_farc_extract.py <farc> \
 真正的 shader 工作量从"未知加密 + 去重 + 翻译（预估 3–8 周）"降级为
 "**已解密 → 已提取 → 已翻译 11,454/11,458 → 已校验 100%**"。
 剩余仅 4 个离线配置局限 shader + 真机图形管线渲染（需硬件 ICD）。
+
+## 7. 程序索引（后续）
+
+产物此前是无语义 hash 集合。`tools/shader_program_index.py` 已把 manifest 的名字
+（`family.variant.stage`）与 hash→GCN→SPIR-V 关联，生成 `data/shader/program_index.tsv`
+（23,383 条）与 `program_families.tsv`（58 族），支持按族/变体/阶段/hash 查询，并检出
+99 个跨 family 复用的 shader。详见 [`SHADER程序索引.md`](SHADER程序索引.md)。
