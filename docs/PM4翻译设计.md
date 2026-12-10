@@ -93,7 +93,7 @@ round-trip 验证逐字段一致。
 
 | 项 | 当前 | 真实接入需要 |
 |---|---|---|
-| `vkCmd*` 分派 | 结构化命令，不调用 API | 有 ICD 环境逐条转真实调用（参考 `vulkan_video_backend.cpp`） |
+| `vkCmd*` 分派 | **已本机闭环**：`vulkan_cmd_dispatch.cpp` 把 16 种结构化命令 1:1 转成真实 `vkCmd*`，lavapipe 录制+提交+数据回读全过（37 项断言），见 `tools/vulkan_verify/run_cmd_dispatch_test.sh` | 真机接 Adreno/Turnip ICD 与真实 pipeline/buffer 资源映射 |
 | 寄存器偏移 | 符号化默认表 | 按目标 GFX8/9 寄存器头填 `GfxRegisterMap` |
 | `IndirectBuffer` | 标为 `Unknown`，不展开 | 录制器递归读 guest 内存展开 IB 后再次调用 `Pm4ToGfxIr` |
 | `first_index` | 置 0 | 按 index buffer 基址与 index_type 换算偏移 |
@@ -110,3 +110,21 @@ round-trip 验证逐字段一致。
 - 集成：`DivaxPm4RecordingBackend` 真实 `Submit` → 解析 → 翻译 → 序列化 → 反序列化。
 
 默认构建 18 套测试全过；ASan+UBSan 18 套全过、无内存错误。
+
+### vkCmd* 真实分派验证（lavapipe，本机新增）
+
+`tools/vulkan_verify/vulkan_cmd_dispatch.cpp/.h` + `test_vulkan_cmd_dispatch.cpp`（37 项断言）：
+
+- 分派器把 `VulkanCommandBuffer` 的 16 种命令 1:1 转成真实 `vkCmd*`；符号句柄
+  （pipeline_key / buffer_address / event_address / query_slot）经 `VulkanDispatchResources`
+  映射到真实对象，资源缺失则记账跳过而非崩溃。
+- 测试建最小 compute + graphics pipeline、render pass / framebuffer、index / indirect /
+  copy buffer、event、timestamp query，录制到真实 `VkCommandBuffer` 并 `vkQueueSubmit` + `WaitIdle`。
+- 覆盖全部命令：BindPipeline(g/c)、BindIndexBuffer、SetViewport、SetScissor、PushConstants、
+  DrawIndexed、Draw、DrawIndexedIndirect、DrawIndirect、Dispatch、DispatchIndirect、
+  PipelineBarrier、WriteTimestamp×2、SetEvent、ResetEvent、CopyBuffer（共 18 条实际 `vkCmd*`）。
+- 数据回读验证 CopyBuffer 真搬数据；`vkGetQueryPoolResults` 验证 timestamp 已写。
+- 真实翻译链产物同样被分派：手工 PM4（drawIndex2 + dispatchDirect）→ `ParsePm4` →
+  `Pm4ToGfxIr` → `GfxIrToVulkan` → 分派器，断言 draw(60) / dispatch(8,4,2) 参数一致。
+- 一键复现：`bash tools/vulkan_verify/run_cmd_dispatch_test.sh`，输出 `CMD_DISPATCH_DONE`。
+- 测试用极小 SPIR-V 由 `tools/vulkan_verify/gen_minimal_spirv.py` 生成并入库内嵌，不依赖游戏 shader。
