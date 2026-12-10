@@ -1229,12 +1229,15 @@ void VideoOutDriver::SubmitFlipInternal(VideoOutPort* port, s32 index, s64 flip_
 }
 
 void VideoOutDriver::PresentThread(std::stop_token token) {
-    // bbport: for non-Bloodborne 60 FPS rhythm titles (Project DIVA FT), use a 240 Hz internal
+    // bbport: for 60 FPS rhythm titles (Project DIVA FT / X HD), use a 240 Hz internal
     // vblank tick with immediate flips and catch-up 60 FPS pacing by default (override with
     // BB_STRICT_VBLANK=1). This keeps menus/2D/songs locked at exact 60.0 FPS (1.0x speed)
     // while preventing a 17 ms 3D frame from falling off the 60 -> 30 Hz V-Sync cliff.
-    static const bool diva_smooth_60 = !Game::Active() &&
-                                       !EmulatorSettingsImpl::Flag("BB_STRICT_VBLANK", false);
+    // An unknown game (no profile) also gets this path; a known non-rhythm title (Bloodborne)
+    // does not. A rhythm profile (DIVA X HD) explicitly opts in via Profile::rhythm_60fps.
+    static const bool diva_smooth_60 =
+        (!Game::Active() || Game::Active()->rhythm_60fps) &&
+        !EmulatorSettingsImpl::Flag("BB_STRICT_VBLANK", false);
     const u32 vblank_hz = diva_smooth_60 ? std::max(EmulatorSettings.GetVblankFrequency(), 240u)
                                          : EmulatorSettings.GetVblankFrequency();
     const std::chrono::nanoseconds vblank_period(1000000000 / vblank_hz);

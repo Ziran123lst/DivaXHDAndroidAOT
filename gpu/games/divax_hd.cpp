@@ -17,6 +17,7 @@ extern const Profile DivaxHDProfile = {
     .install_hooks = nullptr,
     .dynamic_writers = {}, // no known per-frame writer ranges yet; generic paths cover this game
     .buffer_copy_shader = 0,
+    .rhythm_60fps = true, // DIVA X is a 60 FPS rhythm title: keep the smooth-60 present path
 };
 
 } // namespace Game

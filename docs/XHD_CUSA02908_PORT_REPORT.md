@@ -188,8 +188,33 @@ fault 前移，无法真正修复——必须找到负责分配填充该对象�
 
 ---
 
-## 5. 诚实边界
+## 5. 更新：0x610e71 fault 已修复（2026-12-10 晚）
 
-- 已验证：引擎原生编译、镜像加载、导入 100% 解析、GPU 初始化、进入游戏资源加载阶段（28 线程）。
-- 未达成：首帧渲染与持续画面（停在 `0x610e71` guest fault）；本机无真实 GPU，帧率无法验证。
+外部 AI 提供补丁（提交 `7b9351e`），**根因确认并修复**：`sceKernelCreateEventFlag` 的 PS4 ABI 实现错误——
+原实现把句柄当返回值（返回正数 id），正确 ABI 应把 64 位句柄写入 `*ef_out` 并返回 0。
+错误实现导致游戏侧 `obj->ef=0`，后台线程首次 `sceKernelSetEventFlag(0,1)` 返回 `E_ESRCH` 直接退出，
+永远走不到 `0x5c5c10→0x5cd080→0x5cd4b0` 去填充 `field78+0x18`（与 §4.5/§FINDINGS 定位的构造链吻合）。
+补丁同时修正 `sceKernelWaitEventFlag` 的 timeout 为 32 位 `SceKernelUseconds`，并让 CPU-only
+的 `sceVideoOutGetResolutionStatus` 兜底填 1920×1080@59.94Hz。
+
+**实测验收**：重编 `runtime_events.c` + 重链 `bb-probe` 后跑 GPU 模式：
+- `0x610e71` fault **0 次**（修复前稳定 1 次）；退出方式从 SIGSEGV(139) 变为 watchdog 超时(142)。
+- 游戏推进到 splash 隐藏之后，创建了完整渲染线程体系（RenderPass CenterChar/Shadow/LeftEye…、
+  RenderJobThread×7、ObjectCullingThread×6、diva_frame_worker×6）。
+- 一次运行中 GPU 提交推进到 **tick 559**（`submitted 559`，`GPU at 558`）——证明真实 draw 提交闭环已打通。
+
+**回归修复**：注册 DIVA X 为 active game profile（`divax_hd.cpp`）后，`diva_smooth_60 = !Game::Active()`
+变为 false，导致 frame limit 掉到 0 FPS（修复前应显示 `DIVA smooth 60`）。已给 `Profile` 增加
+`rhythm_60fps` 标志（DIVA X=true / Bloodborne 默认 false），`driver.cpp` 据此判断 smooth-60，
+恢复 `frame limit 60 FPS (DIVA smooth 60)`。
+
+**当前停点（新）**：渲染线程齐备、fault 消失，但本机多次运行大多停在 splash 隐藏后无持续 draw 提交
+（仅一次推进到 tick 559）。疑似时序/等待敏感问题；frame limit 已恢复 60。统一定位记录见 `HANDOFF/FINDINGS.md`。
+
+## 6. 诚实边界
+
+- 已验证：引擎原生编译、镜像加载、导入 100% 解析、GPU 初始化、进入资源加载与渲染线程创建、
+  `0x610e71` fault 已消除、一次运行 GPU 提交推进到 tick 559。
+- 未达成：**稳定的持续画面与帧率**（本机多次运行渲染推进不稳定，多为 watchdog 超时）；
+  lavapipe 软件渲染无法验证真实画质/帧率，需 Adreno + Turnip 真机确认。
 - 不谎报为「完全可玩」。

@@ -36,6 +36,9 @@ struct Profile {
     /// A compute shader (GCN program hash) that only copies buffers, into memory the translator
     /// reads on the CPU: its stores go through to the game's memory; 0 = none known.
     std::uint64_t buffer_copy_shader = 0;
+    /// 60 FPS rhythm title (e.g. Project DIVA): use the 240 Hz vblank + immediate-flip
+    /// "smooth 60" presentation path. Action titles such as Bloodborne leave this false.
+    bool rhythm_60fps = false;
 };
 
 /// Chooses the profile for the game by its TITLE_ID (bbgpu_init). BB_GAME_PROFILE=none runs the
