@@ -114,8 +114,16 @@ static int sleep_ns(uint64_t ns) {
     if (runtime_wait_profiling()) runtime_wait_note(3,(uint64_t)((b.tv_sec-a.tv_sec)*1000000000+(b.tv_nsec-a.tv_nsec)));
     return result;
 }
-static ABI int32_t kernel_usleep(uint32_t usec) { sleep_ns((uint64_t)usec*1000); return 0; }
-static ABI int32_t posix_usleep(uint32_t usec) { sleep_ns((uint64_t)usec*1000); return 0; }
+/* DIVA X passes a small negative delay as uint32 (e.g. 0xFFFFFDFC == -516 us) to
+ * its loader/worker threads; treating it as unsigned sleeps ~71 minutes and hangs
+ * those threads after the splash. Games use semaphores/event flags for long waits,
+ * so any usleep >= 1 s is a wrapped/short delay: yield once instead of suspending. */
+static void short_or_real_usleep(uint32_t usec) {
+    if (usec >= 1000000u) { sched_yield(); return; }
+    sleep_ns((uint64_t)usec*1000);
+}
+static ABI int32_t kernel_usleep(uint32_t usec) { short_or_real_usleep(usec); return 0; }
+static ABI int32_t posix_usleep(uint32_t usec) { short_or_real_usleep(usec); return 0; }
 static ABI uint32_t posix_sleep(uint32_t seconds) { sleep_ns((uint64_t)seconds*1000000000); return 0; }
 static ABI int32_t posix_nanosleep(const GuestTimespec *rq,GuestTimespec *rem) {
     if (!rq || rq->nsec<0 || rq->nsec>=1000000000 || rq->sec<0) return fail_posix(EINVAL);
