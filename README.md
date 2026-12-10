@@ -23,8 +23,9 @@
 | HLE 绑定 | 完成 | 640 绑定（606 契约 + 34 eboot gap），16 套测试 / 1035 断言全过 |
 | 导入名解析 | 完成 | 646 导入中识别 565 个名称；契约 `data/contract_divax.tsv` |
 | **GPU 首帧 fault** | **已修复** | `0x610e71` 根因 = `sceKernelCreateEventFlag` PS4 ABI 错误（句柄写 `*ef_out`）；补丁 `7b9351e`，实测 fault 0 次 |
+| **实时游戏画面** | **已证实** | 引擎真实渲染出 **SEGA "Presented by" logo** 与 **"NOW LOADING"** 画面（1920×1080 截图），见 [`data/live_render/`](data/live_render/) ★ |
 | **真实帧渲染闭环** | **已证实** | 帧捕获到完整真实帧：30 render pass / 27 draw、1920×1080、compute dispatch、深度缓冲；见 `HANDOFF/ask_capture_frame.txt` |
-| **持续渲染推进** | **已证实** | `BB_FRAME_STATS` 逐帧 CSV 361 行持续到 t=41.9s，draws/dispatches 逐帧累加；见 `HANDOFF/ask_frames_continuous.csv` |
+| **持续渲染推进** | **已证实** | `BB_FRAME_STATS` 逐帧 CSV 601 帧持续到 t=134s，draws/dispatches 逐帧累加；见 `data/live_render/frame_stats_601.csv` |
 | 真实首帧渲染（离线） | 完成 | 真实游戏 shader 在真实 Vulkan 上渲出首帧（`tools/frame_render/`） |
 | SEGA logo 开场画面 | 完成 | 真实游戏资源解出 logo 并由真实 shader 渲染 |
 | Gnm/PM4 发射闭环 | 完成 | draw 命令由 `sceGnm*` 真实写出，`Driver writes: 32 of last 58` 实测 |
@@ -101,6 +102,23 @@ env SDL_VIDEODRIVER=x11 out/bb-probe <boot-linked.bin> \
 python3 tools/analyze_pkg.py "CUSA02908-本体1.00中文.pkg"
 python3 tools/ps4_elf_imports.py eboot.bin --out imports.tsv
 ```
+
+---
+
+## 实时画面证据（可复现）
+
+`data/live_render/` 里的截图是引擎在固定 Xvfb display 上真实跑出来的游戏画面，非离线渲染：
+
+```bash
+Xvfb :77 -screen 0 1920x1080x24 &
+# 用 REPRODUCE/§4 的 GPU 命令，把 DISPLAY=:77 SDL_VIDEODRIVER=x11 传入，
+# 加 BB_FRAME_STATS=1 BB_FRAME_LOG=/tmp/frames.csv；软件渲染下约 90s 后出现 SEGA logo。
+DISPLAY=:77 import -window root /tmp/shot.png     # ImageMagick 抓屏
+```
+
+- `01_now_loading.png`：真实 "NOW LOADING" UI（青绿方块字）
+- `02_sega_logo_gray.png` / `03_sega_logo_white.png`：真实 "Presented by SEGA" 开场（灰→白淡入）
+- `frame_stats_601.csv`：601 帧逐帧数据，t=0→134s，draws/dispatches 逐帧累加，无死锁
 
 ---
 
