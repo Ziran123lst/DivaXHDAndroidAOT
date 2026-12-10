@@ -134,17 +134,57 @@ sceNpTrophy、sceUsbStorage 等），不阻塞当前停点。
 ### 4.4 本轮新增诊断能力（已编译进 out/bb-probe）
 
 - `src/probe.c` fault handler：打印 fault 时 16 个 guest GPR；遍历 rbp 链打印 guest 返回地址。
-- 复现命令见 §3.2；日志中 `GPR ...` 与 `frame[N] ...` 即本轮新增。
+- 追加 CUSA02908 专用诊断块：fault 时用 `process_vm_readv` 解析 `table[ctx].field78 → [+0x18]`
+  链并 dump 对象内存（经 GPR `r12`=&table、`r14`=TLS 索引，避免硬编码偏移误差）。
+- 复现命令见 §3.2；日志中 `GPR ...`、`frame[N] ...` 与 `XHDCHAIN ...` 即本轮新增。
+
+### 4.5 运行时确定性验证（gdb 硬件观察点 + 补丁实验）
+
+**① 故障对象的真实内容（fault 现场实测，非静态推断）**
+
+```
+XHDCHAIN tls_idx=0 r12=0x80098ca58 table=0x101c181f50 field78=0x101b73b6e0 [field78+0x18]=0
+  field78+0000 = 0x101bfc7990   (+0x08 = 0x101bfc7800)   (+0x10 = 0x101b70fc88)
+  field78+0x18 = 0              ← 唯一缺失项
+  field78+0x30 = 0x746c7561666544  ("Default", 内联短串)
+  field78+0x40 = 0xff0000       (RGB 主题色)
+```
+
+`field78` 本身是**有效对象**（前 3 字段为合法指针，内含 `"Default"` 主题名与 `0xff0000` 色值），
+**唯独 `+0x18` 为 0**。这否证了「整个渲染上下文未建立」的宽泛判断：缺的是一个具体子对象指针。
+
+**② 硬件观察点证明"从未写入"**
+
+在早期 HLE 入口 `ev_create_event_flag` 处（DMEM 已就绪）对 `field78+0x18` 下 gdb 硬件写观察点，
+一路运行到 fault：**观察点从未触发**。即该字段在整个 GPU 初始化→资源加载→splash 隐藏期间
+从未被写入，属于初始化路径缺失，而非竞态写坏或后续清零。
+
+**③ 补丁实验确认 fault 性质**
+
+gdb 停在 `0x610e71`，把 `rdi/rbx` 从裸 `0x2e8` 临时替换为合法 mmap 内存后继续：
+fault 从 `0x610e71` 前移到 **`0x6113d5`**（同一 fault 函数 `0x614e30` 内另一处访问）：
+
+```asm
+6153d5: test %rdx,0x3e0(%rcx,%rax,1)   ; rcx=-0x78(%rbp)=同一 rdi；imul $0x450
+614e71: movzbl 0xe566(%rdi),%ecx       ; 第一处：对象 +0xe566 位图
+```
+
+两处 fault 同一根因：`field78+0x18` 应提供一个约 **0xe566 字节（~58 KB）**、内含
+`0x450` 字节步长结构数组的 DIVA 内部对象（疑似每帧/每场景资源状态位图）。任意零内存只能让
+fault 前移，无法真正修复——必须找到负责分配填充该对象的 guest 初始化路径。
 
 ### 下一步（按优先级）
 
-1. **修 0x610e71 的上下文缺口**：在调用点 `0x4fcf10/0x4fcf1a` 处（`table[ctx].field78+0x18`）
-   下硬件观察点，确认是哪个 HLE 初始化函数应填充该指针而未填；参照 FT Guide §4.1 做运行时写跟踪。
-   已知相关全局：`0x8704a0`（断言/内存表，文件初值 0）、`0x990a58`（表指针，文件初值 `0x89c298`）。
+1. **定位 `field78+0x18` 的初始化责任方**：已知该字段从不被写。在对象 `field78` 首次出现时
+   对其 `+0x18` 下观察点（需早于 `ev_create_event_flag`），或静态分析 `0x4f8f26` 调用者
+   `0x4fceb0` 之前谁应填 `table[ctx].field78+0x18`。重点排查 GPU 路径上返回值被 stub 吞掉的
+   调用点（某 HLE 返回 0 导致分配分支被跳过）。相关全局：`0x8704a0`（断言/内存表，运行时填充）、
+   `table` 指针全局 `r12=&0x98ca58`（guest vaddr，文件偏移 `0x990a58`）。
 2. **补 CUSA02908 Game Profile**：`gpu/games/game_profile.cpp` 目前仅 BloodborneProfile；
-   补 X HD 的 serial 与动态写入范围，让渲染走专用路径而非 generic。
+   日志确认走 generic 路径（`Game profile: none for CUSA02908`）；补 serial 与动态写入范围。
 3. **真机验证**：本环境为 x86-64 + lavapipe 软件渲染，仅验证加载与逻辑闭环；
    图形正确性/帧率需在 Adreno + Turnip（`TU_DEBUG=sysmem`）真机验证。
+   `pdxhd-aot` 侧已用离线 frame_render harness 渲出真实首帧与 SEGA logo，可作为画面对照。
 
 ---
 
