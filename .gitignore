@@ -80,6 +80,8 @@ port/runtime/test_divax_guest_runtime
 !port/runtime/test_divax_guest_runtime.cpp
 port/runtime/test_divax_gfx_translate
 !port/runtime/test_divax_gfx_translate.cpp
+port/runtime/test_divax_end_to_end
+!port/runtime/test_divax_end_to_end.cpp
 
 # 项目构建文件需跟踪（覆盖上面的 Makefile 通用规则）
 !port/runtime/Makefile
