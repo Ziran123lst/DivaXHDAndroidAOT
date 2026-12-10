@@ -1,0 +1,59 @@
+family	slots	radix	theoretical	shipped	coverage	fp	vp	names	distinct_sha
+chara	2	2,4	8	5	0.6250	4	2	6	6
+chara_alpha_only	3	2,2,4	16	16	1.0000	4	16	20	12
+chara_depth	2	2,4	8	5	0.6250	4	2	6	4
+chara_depth_only	2	2,4	8	5	0.6250	4	2	6	4
+chara_shadow	4	2,4,2,3	48	24	0.5000	12	16	28	14
+chara_stencil	3	2,2,2	8	8	1.0000	1	8	9	7
+chara_toon	4	2,2,3,4	48	30	0.6250	24	12	36	24
+down_sample	1	3	3	3	1.0000	3	1	4	4
+down_sample_edge	0		1	1	1.0000	1	1	2	2
+downscale_buf_finalize	3	8,8,2	128	128	1.0000	128	8	136	102
+downscale_edge	1	2	2	2	1.0000	2	1	3	3
+downsized_buf_blend	0		1	1	1.0000	1	1	2	2
+edge	0		1	1	1.0000	1	1	2	2
+edge_fuzz	0		1	1	1.0000	1	1	2	2
+effect_particle	5	6,4,2,4,2	384	384	1.0000	384	48	432	148
+effect_particle_depth_only	2	6,4	24	24	1.0000	24	6	30	7
+filter	1	7	7	7	1.0000	7	7	14	10
+fixed_func	5	5,2,3,2,3	180	70	0.3889	60	15	75	42
+font	1	4	4	4	1.0000	4	4	8	8
+fuzz	1	2	2	2	1.0000	2	1	3	3
+fuzz_finalize	1	8	8	8	1.0000	8	8	16	16
+fxaa	1	2	2	2	1.0000	2	1	3	3
+gaussian_filter	5	8,3,3,4,4	1152	1152	1.0000	1152	1	1153	1012
+hmd_filter	0		1	1	1.0000	1	1	2	2
+obj_c	8	2,2,2,2,2,3,2,3	576	360	0.6250	144	288	432	224
+obj_fres_pbr	10	2,2,2,2,3,2,3,2,2,2	2304	684	0.2969	576	144	720	672
+obj_n	9	2,2,2,2,3,2,3,2,2	1152	396	0.3438	288	144	432	384
+obj_pbr	12	2,2,2,2,2,3,3,2,3,2,2,2	13824	4104	0.2969	3456	864	4320	3744
+obj_refr_pbr	9	2,2,2,2,3,2,3,2,2	1152	396	0.3438	288	144	432	384
+obj_toon_pbr	13	2,2,2,2,2,5,2,2,3,2,2,2,3	46080	11628	0.2523	11520	144	11664	1728
+pp_hdr_filter	0		1	1	1.0000	1	1	2	2
+pp_high_dof	1	2	2	2	1.0000	1	2	3	3
+pp_sun	0		1	1	1.0000	1	1	2	2
+pp_tech_demo_tone_map	7	2,3,4,2,2,3,2	576	576	1.0000	576	3	579	578
+pp_tone_map	9	2,3,4,2,2,3,2,2,2	2304	2304	1.0000	2304	6	2310	2116
+rain_particle	0		1	1	1.0000	1	1	2	2
+reflection_filter	0		1	1	1.0000	1	1	2	2
+reflection_fuzz	3	8,3,4	96	96	1.0000	96	1	97	58
+shadow_board	2	2,2	4	4	1.0000	4	4	8	7
+shadow_edge_fuzz	3	8,3,4	96	96	1.0000	96	1	97	59
+shadow_edge_stencil	0		1	1	1.0000	1	1	2	2
+simple	2	2,2	4	4	1.0000	1	4	5	2
+simple_query	5	2,2,4,3,2	96	42	0.4375	24	24	48	20
+sky	3	2,2,2	8	5	0.6250	2	4	6	5
+snow_particle	0		1	1	1.0000	1	1	2	2
+sprite	4	5,4,2,2	80	80	1.0000	80	5	85	43
+ssao	0		1	1	1.0000	1	1	2	2
+stage_alpha_only	3	2,2,4	16	16	1.0000	4	16	20	12
+stage_blinn	3	2,2,4	16	7	0.4375	4	4	8	8
+stage_depth	3	2,2,4	16	7	0.4375	4	4	8	6
+stage_depth_only	3	2,2,4	16	16	1.0000	4	16	20	9
+stage_shadow	4	2,2,4,3	48	24	0.5000	12	16	28	14
+stage_stencil	3	2,2,2	8	8	1.0000	1	8	9	7
+stage_toon	4	2,2,2,4	32	14	0.4375	8	8	16	16
+temporal_blend	1	8	8	8	1.0000	8	8	16	9
+tonemap_luminance	0		1	1	1.0000	1	1	2	2
+tonemap_luminance_downsample	1	3	3	3	1.0000	3	1	4	4
+tonemap_only	0		1	1	1.0000	1	1	2	2
