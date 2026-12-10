@@ -92,3 +92,15 @@ __pycache__/
 
 # shader 解密产物（可复现，工具重新生成；manifest 保留）
 data/shader/unique_shdr/
+
+# shader 大产物（可复现，工具重新生成；manifest 保留）
+data/shader/gcn/
+data/shader/spv/
+
+# shadPS4 第三方源码 + 子模块（可重新拉取）+ 本地构建目录
+third_party/
+build/
+
+# 崩溃 core dump
+core
+core.*

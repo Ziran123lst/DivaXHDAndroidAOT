@@ -97,7 +97,7 @@ round-trip 验证逐字段一致。
 | 寄存器偏移 | 符号化默认表 | 按目标 GFX8/9 寄存器头填 `GfxRegisterMap` |
 | `IndirectBuffer` | 标为 `Unknown`，不展开 | 录制器递归读 guest 内存展开 IB 后再次调用 `Pm4ToGfxIr` |
 | `first_index` | 置 0 | 按 index buffer 基址与 index_type 换算偏移 |
-| shader SPIR-V | 不涉及 | 解密提取已实现（`tools/shader_farc_extract.py`，23,383→11,458 唯一明文 Shdr）；剩余 GCN→SPIR-V 需 shadPS4 工具链 |
+| shader SPIR-V | 不涉及 | 全链已本机跑通：23,383→11,458 唯一 Shdr → 11,454 SPIR-V（99.97%），100% spirv-val/Vulkan 通过 |
 
 ## 验证
 

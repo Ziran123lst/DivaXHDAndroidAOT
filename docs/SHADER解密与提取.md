@@ -1,8 +1,8 @@
-# DIVA X shader_ps4.farc 解密与提取
+# DIVA X shader_ps4.farc 解密与 GCN→SPIR-V 全链
 
-> 2026-12-10。本文记录 `shader_ps4.farc` 加密格式的破解过程与实证结果。
-> 结论：**23,383 个 shader 已 100% 解密还原为明文 `Shdr` 容器**（GCN 指令），
-> 去重后 11,458 个唯一 shader，可直接对接 shadPS4 的 GCN→SPIR-V 翻译器。
+> 2026-12-10。本文记录 `shader_ps4.farc` 加密格式的破解，以及本机把全链跑到 SPIR-V 的实证。
+> 结论：**23,383 个 shader 100% 解密 → 11,458 唯一 → 11,454 翻译成 SPIR-V（99.97%）**，
+> 产物 100% 通过 spirv-val、100% 被 lavapipe Vulkan 驱动接受。这是完整闭环，不是"留给工具链环境"。
 
 ---
 
@@ -86,28 +86,51 @@ python3 tools/shader_farc_extract.py <farc> \
 
 依赖：`pycryptodome`（`AES`）+ Python 标准库 `zlib`。
 
-## 5. 与 GCN→SPIR-V 翻译器的对接
+## 5. GCN→SPIR-V 全链（本机已跑通）
 
-参考工程 `sbo_translate_test.cpp` 的输入是**纯 GCN 指令流**（`*.gcn.bin`），由 shadPS4 的
-`shader_recompiler` 翻译成 SPIR-V。本工具产出的明文 `Shdr` 与 FTDX 的 `Shdr` 同格式（version 0x20007），
-因此对接路径清晰：
+**加密障碍清除后，本机已把整条链跑到 SPIR-V 校验通过 + Vulkan 驱动接受**，不再是"留给工具链环境"。
 
-1. **提取 GCN 代码段**：按 `Shdr` 头部的 text_size/offset 字段切出指令区，生成 `*.gcn.bin`。
-2. **批量翻译**：用 `sbo_translate_test` 的处理逻辑（VS fetch shader 合成、FS 插值离线配置、
-   fp16 压缩导出自适应、子进程隔离）逐 shader 翻译。
-3. **真机替换 RuntimeInfo**：插值/导出格式/fetch 布局离线为近似值，真机由 PM4/SPI 寄存器填充。
+| 步骤 | 工具 | 结果 |
+|---|---|---|
+| ① farc 解密 | `tools/shader_farc_extract.py` | 23,383 → 11,458 唯一明文 Shdr |
+| ② Shdr→裸 GCN | `tools/shader_gcn_extract.py` | 11,458 → 11,458 GCN bin（849 VS + 10,609 FS） |
+| ③ 编译翻译器 | `shader_build/CMakeLists.txt`（host x86_64, Clang 18） | shadPS4 `shader_recompiler` 独立构建成功 |
+| ④ GCN→SPIR-V | `build/shader/sbo_translate_test` | **11,454/11,458 成功（99.97%）**，4 个离线配置局限 |
+| ⑤ SPIR-V 合法性 | `tools/validate_spirv.sh`（spirv-val） | **11,454/11,454 全部合法（100%）** |
+| ⑥ Vulkan 消费 | `tools/vulkan_verify/test_shader_module.cpp`（lavapipe） | **11,454/11,454 VkShaderModule 创建成功（100%）** |
 
-**本机边界**：本机无完整 shadPS4 `shader_recompiler` 源码树（`/workspace/shadps4` 仅 HLE 层）、
-无 NDK、无 spirv-val/glslang，无法在本机完成 GCN→SPIR-V 的实际翻译与校验。
-但**加密障碍已完全清除**，解密产物可直接交给有工具链的环境（参考工程 CI 已有
-`shader-recompiler.yml` 流程）批量转换。
+**GCN 提取算法**（与参考工程 `sbo_extract.py::ps4_code` 一致，DIVA X 200 抽样 100% 命中）：
+- `code = Shdr + u32(shdr+24) + 16`，首指令是 prologue `0xBEEB03FF`
+- 终点 = 首个覆盖最大分支目标的 `S_ENDPGM`（0xBF810000）
+- stage = `u32(shdr+8) & 0xFF`（1=vertex, 2=fragment）
+
+**翻译器构建要点**（本机新增 `shader_build/`）：
+- 完整 shadPS4 源码 + externals 子模块（sirit/zydis/spdlog/fmt 等）拉到 `third_party/shadps4`
+- 用 Clang 18（GCC 13 不支持 C++23 deducing-this）+ `libstdc++-14-dev`
+- 原版 `flatten_extended_userdata_pass.cpp` 用 xbyak JIT + 缺页信号读 guest SRT，独立构建无完整信号系统会段错误；
+  改用参考工程的可移植**解释执行版** `flatten_userdata_arm64.cpp`
+- 修复新版 shadPS4 API 差异：`export_format` 从枚举改为 `u16:4` bitfield（`static_cast<u16>`）
+
+**4 个未翻译的 shader**（10cd96a6/14612c6d/56bf2720/abf5e3f1）：混用 compressed + uncompressed EXP。
+单一 `export_format` 无法两全——设 FP16 则 uncompressed 触发 `MaskFromExportFormat` UNREACHABLE，
+设 ABGR_32 则 compressed 触发 `NumberFormatCompressed` UNREACHABLE。这是**离线 RuntimeInfo 近似**的局限，
+真机 export 格式来自 PM4/SPI 寄存器，无此问题。
+
+**Vulkan 图形管线**：lavapipe 软件驱动对复杂游戏 shader 建图形管线会内部崩溃（已知兼容问题），
+故消费验证采用 `VkShaderModule` 创建（100% 成功）+ spirv-val（100% 合法）双重证明；
+真机图形管线渲染需 Adreno/Turnip 硬件 ICD。
+
+一键复现：`bash tools/shader_full_pipeline.sh`（含构建/翻译/校验/消费全链）。
+前置依赖见脚本头部注释。
 
 ## 6. 结论修正
 
 | 文档 | 旧表述 | 修正为 |
 |---|---|---|
 | `可行性评估.md` | "23,384 个 shader 去重" | 解密链已打通；23,383→11,458 唯一实测 |
-| `PM4翻译设计.md` | "重建 shader_ps4.farc（去重+GCN→SPIR-V）" | 解密提取已实现，剩余 GCN→SPIR-V 需工具链环境 |
-| `总体交付说明.md` | "shader SPIR-V 重建需 GPU 环境" | 前置的解密/提取已本机完成 |
+| `PM4翻译设计.md` | "重建 shader_ps4.farc（去重+GCN→SPIR-V）" | 解密+GCN→SPIR-V 全链本机跑通 |
+| `总体交付说明.md` | "shader SPIR-V 重建需 GPU 环境" | 解密/提取/翻译/校验全部本机完成 |
 
-真正的 shader 工作量从"未知加密 + 去重 + 翻译"降级为"**已解密 → 提取 GCN 段 → 批量翻译（需工具链）**"。
+真正的 shader 工作量从"未知加密 + 去重 + 翻译（预估 3–8 周）"降级为
+"**已解密 → 已提取 → 已翻译 11,454/11,458 → 已校验 100%**"。
+剩余仅 4 个离线配置局限 shader + 真机图形管线渲染（需硬件 ICD）。
