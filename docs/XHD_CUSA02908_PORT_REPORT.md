@@ -78,7 +78,10 @@ BB_GAME_DIR=/workspace/xhd-run BB_DMEM_MB=12000 TU_DEBUG=sysmem BB_VBLANK_HZ=240
 
 ---
 
-## 4. 当前精确停点（未解决）：0x610e71 指令级根因
+## 4. 历史停点（已修复）：0x610e71 指令级根因
+
+> 本节记录修复前的完整诊断过程，作技术档案保留。**该 fault 已于 2026-12-10 晚修复**（提交 `7b9351e`），
+> 修复结论与实测验收见下方 [§5](#5-更新0x610e71-fault-已修复2026-12-10-晚)。
 
 `Guest fault (signal 11) at guest offset 0x610e71, address 0xe84e`，**仅 GPU 模式触发，cpu-only 0 fault**（跑到 watchdog），稳定复现于 splash 隐藏后的首帧场景初始化。
 

@@ -13,7 +13,7 @@
 
 ---
 
-## 当前状态（2026-12-10）
+## 当前状态（2026-12-11）
 
 | 项 | 状态 | 证据 |
 |---|---|---|
@@ -22,15 +22,18 @@
 | AOT 镜像 | 完成 | `boot-linked.bin` 14.2 MB，9 段 / 44,662 重定位，image_hash 已校验 |
 | HLE 绑定 | 完成 | 640 绑定（606 契约 + 34 eboot gap），16 套测试 / 1035 断言全过 |
 | 导入名解析 | 完成 | 646 导入中识别 565 个名称；契约 `data/contract_divax.tsv` |
-| **真实首帧渲染** | 完成 | 真实游戏 shader 在真实 Vulkan 上渲出首帧（离线 frame_render harness） |
-| **SEGA logo 开场画面** | 完成 | 真实游戏资源解出 logo 并由真实 shader 渲染 |
-| **Gnm/PM4 发射闭环** | 完成 | draw 命令由 `sceGnm*` 真实写出，PM4 由驱动侧发射 |
-| **可运行验证引擎** | 完成 | `bb-probe` + `libbbgpu.so`：加载→导入→HLE→GPU 初始化→资源加载（28 线程）闭环 |
-| GPU 首帧 fault | **未解决** | 停在 `0x610e71`，根因已定位到 `table[ctx].field78+0x18` 从未初始化；见 [移植报告 §4](docs/XHD_CUSA02908_PORT_REPORT.md) |
+| **GPU 首帧 fault** | **已修复** | `0x610e71` 根因 = `sceKernelCreateEventFlag` PS4 ABI 错误（句柄写 `*ef_out`）；补丁 `7b9351e`，实测 fault 0 次 |
+| **真实帧渲染闭环** | **已证实** | 帧捕获到完整真实帧：30 render pass / 27 draw、1920×1080、compute dispatch、深度缓冲；见 `HANDOFF/ask_capture_frame.txt` |
+| **持续渲染推进** | **已证实** | `BB_FRAME_STATS` 逐帧 CSV 361 行持续到 t=41.9s，draws/dispatches 逐帧累加；见 `HANDOFF/ask_frames_continuous.csv` |
+| 真实首帧渲染（离线） | 完成 | 真实游戏 shader 在真实 Vulkan 上渲出首帧（`tools/frame_render/`） |
+| SEGA logo 开场画面 | 完成 | 真实游戏资源解出 logo 并由真实 shader 渲染 |
+| Gnm/PM4 发射闭环 | 完成 | draw 命令由 `sceGnm*` 真实写出，`Driver writes: 32 of last 58` 实测 |
+| 可运行验证引擎 | 完成 | `bb-probe` + `libbbgpu.so`：`CC=clang-18 CXX=clang++-18 BB_LTO=OFF bash build.sh` 可完整构建 |
 
-**诚实边界**：本机 x86-64 + lavapipe 软件 Vulkan，仅验证加载/导入/HLE/早期渲染初始化；
-首帧与 logo 由离线 harness 用真实 shader 渲出。**完整游戏持续画面尚未跑通**（停在 `0x610e71`），
-帧率与图形正确性需在 Adreno + Turnip 真机验证。不谎报为「完全可玩」。
+**诚实边界**：本机 x86-64 + lavapipe 软件 Vulkan 实测约 **2.7 FPS**（guest 等上一帧 335ms/frame、
+每帧 68.8 MB image upload），这是软件渲染性能，非真机表现。已确认渲染闭环和持续推进均无死锁、无已知阻塞 bug，
+但**画面正确性与帧率必须在 Adreno + Turnip 真机验证**。性能优化点（XHD 清屏 compute `0x7179c471`
+尚未走 fast_clear 快速路径）留待真机阶段。不谎报为「完全可玩」。
 
 ---
 
