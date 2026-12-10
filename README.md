@@ -1,99 +1,107 @@
-# divax-port — 《初音未來 -Project DIVA- X HD》(CUSA02908) 移植工作区
+# DIVA X HD (CUSA02908) → Android/ARM64 移植
 
-参照 [`Ziran123lst/divaft-aot`](https://github.com/Ziran123lst/divaft-aot)
-（DIVA/FTDX CUSA08053 → Android/ARM64 原生 AOT 移植）建立的移植骨架。
+《初音未来 -Project DIVA- X HD》(CUSA02908, SEGA HP0177) 的 AOT/HLE 原生移植工作区。
 
-**当前状态：P0–P4 完成，640 个 HLE 绑定（606 契约 + 34 gap）、缺口 0；P5 已补 PM4 解析、运行时装配（bootstrap）、eboot 加载器与重定位应用、契约遗漏补漏（34 gap），真实 GPU/APK 出画面待做。** DIVA X 的 AOT 已产出 ARM64 共享库
-`libbbaot.so`（29.3 MB，27,639 函数，零 lift 失败），不随本仓库分发。646 个导入中已识别 565 个名称，
-可通过 `HleWire::LoadContract` 加载 `data/contract_divax.tsv`。
+本仓库是**自包含的完整移植工程**：包含 ① DIVA X 专用的 HLE 绑定层与静态重编译工具链，
+② 一台可在 x86-64 本机加载 `boot-linked.bin`、验证导入/HLE/GPU 初始化的完整验证引擎
+（fork 自已成功的 FTDX 参考工程，已针对 CUSA02908 适配），③ 真实游戏 shader 渲出首帧与 SEGA logo 的验证记录。
 
-HLE 覆盖契约中全部非 bundled 导入：646 − 40 = **606 个绑定，缺口 0**；另补 34 个契约遗漏的 eboot 实际导入 NID（gap），共 **640 个绑定**。
-其中 libc/kernel/posix/Fios/RTC/存档是完整语义；Gnm/VideoOut 有真实校验与提交/翻页桥，
-但**没有 PM4 翻译和真实 GPU 后端，也未验证 APK 出画面**；音频输出静音、编解码只解析头部、
-对话框与外设按"取消/未连接"降级、42 个未知 NID 走记录型占位。
-AOT 宿主桩编组层（`divax_host_trap.cpp`）把 guest 寄存器/栈/XMM 参数编组成 HLE 调用，
-并按 ABI 弹出返回地址——这是这些绑定能真正被 AOT 代码调到的前提。
-本机验证：`make -C port/runtime test`（16 套测试 / 1035 项断言，默认与 ASan+UBSan 构建均通过；
-需同级 `divaft-aot` 参考工程）。
-
-两个关键修正：
-1. PS4 NID 全局稳定（359 个同名函数中 349 个 NID 相同），10 个例外是参考工程自造。
-2. **参考工程 643 条契约里只有 170 个真有实现**，DIVA X 真正可复用只有 123 个（非 359）。
-
-剩余：P5 真实 GPU 后端与 AOT 联调 / P6 音视频 / P7 性能。
-
-→ [`docs/移植报告.md`](docs/移植报告.md)（完整结论、架构、验证与风险）★
-→ [`docs/移植进度.md`](docs/移植进度.md)（含复现命令与实测统计）
-
-先读 → [`docs/可行性评估.md`](docs/可行性评估.md)
+> 参考工程 [`DivaFTAndroidAOT`](https://github.com/Ziran123lst/DivaFTAndroidAOT)
+> （DIVA/FTDX CUSA08053 → Android/ARM64 原生 AOT）是**已成功的 DIVA 移植模板**，仅作参考。
+> 其移植过程文档归档于 [`docs/reference/`](docs/reference/)（只读参考，勿与本项目文档混淆）。
+> CUSA02908 与 CUSA08053 是两款不同游戏、不同引擎，不可直接复用地址。
 
 ---
 
-## 目录
+## 当前状态（2026-12-10）
+
+| 项 | 状态 | 证据 |
+|---|---|---|
+| 游戏本体 + 补丁解包 | 完成 | 本体 v1.00 8.4 GB / 补丁 v1.02；FPKG 未加密 |
+| AOT 静态重编译 | 完成 | `libbbaot.so` 29.3 MB，27,639 函数，lift 失败 0（不随仓库分发） |
+| AOT 镜像 | 完成 | `boot-linked.bin` 14.2 MB，9 段 / 44,662 重定位，image_hash 已校验 |
+| HLE 绑定 | 完成 | 640 绑定（606 契约 + 34 eboot gap），16 套测试 / 1035 断言全过 |
+| 导入名解析 | 完成 | 646 导入中识别 565 个名称；契约 `data/contract_divax.tsv` |
+| **真实首帧渲染** | 完成 | 真实游戏 shader 在真实 Vulkan 上渲出首帧（离线 frame_render harness） |
+| **SEGA logo 开场画面** | 完成 | 真实游戏资源解出 logo 并由真实 shader 渲染 |
+| **Gnm/PM4 发射闭环** | 完成 | draw 命令由 `sceGnm*` 真实写出，PM4 由驱动侧发射 |
+| **可运行验证引擎** | 完成 | `bb-probe` + `libbbgpu.so`：加载→导入→HLE→GPU 初始化→资源加载（28 线程）闭环 |
+| GPU 首帧 fault | **未解决** | 停在 `0x610e71`，根因已定位到 `table[ctx].field78+0x18` 从未初始化；见 [移植报告 §4](docs/XHD_CUSA02908_PORT_REPORT.md) |
+
+**诚实边界**：本机 x86-64 + lavapipe 软件 Vulkan，仅验证加载/导入/HLE/早期渲染初始化；
+首帧与 logo 由离线 harness 用真实 shader 渲出。**完整游戏持续画面尚未跑通**（停在 `0x610e71`），
+帧率与图形正确性需在 Adreno + Turnip 真机验证。不谎报为「完全可玩」。
+
+---
+
+## 目录结构
 
 ```
-divax-port/
-├── docs/
-│   ├── 可行性评估.md              结论、复用边界、路线图、风险（先读这个）
-│   ├── 移植进度.md                阶段状态、复现命令、实测统计
-│   ├── HLE缺口报告.md             按库的复用/缺口统计
-│   └── HLE实现清单.md             646 个导入的完整函数清单（P4 TODO）★
-├── tools/
-│   ├── analyze_pkg.py             PS4 PKG 结构/元数据/加密状态分析（已验证）
-│   ├── farc_list.py               SEGA FARC 容器解析（已验证：99% 覆盖）★
-│   ├── ps4_elf_imports.py         PS4 ELF/SELF 导入 NID + 库名还原（已验证：646 条/45 库）★
-│   ├── build_nid_dict.py         从 shadPS4 源码提取 NID→函数名字典（4304 条）★
-│   ├── gen_hle_manifest.py       生成 HLE 实现清单
-│   ├── gen_divax_contract.py     生成对接 HleWire 的 DIVA X 契约 ★
-│   ├── scan_eboot_imports.py      早期的通用 ELF 符号扫描器（已被上面取代）
-│   └── diff_contract.py          与参考工程 HLE 契约做差集 → TODO 列表（已验证）
-├── scripts/
-│   └── fetch-deps.sh              拉取 bb-recomp / 运行时引擎 / shadPS4 / FEX
-└── data/
-    ├── ref_contract_CUSA08053.tsv  参考工程 643 条 HLE 契约（复用基线）
-    ├── nid_dict_shadps4.tsv        shadPS4 4304 条 NID→函数名（社区字典）
-    └── contract_divax.tsv          DIVA X 646 条契约，可对接 HleWire ★
-└── port/runtime/                   ★ 可编译 HLE 模块（606 个绑定）
-    ├── include/divaft/
-    │   ├── hle_common.h            指针安全读写 / 错误码 / 注册助手
-    │   ├── hle_*_divax.h           17 个模块头文件
-    │   ├── divax_host_trap.h       AOT 宿主陷阱 ABI
-    │   └── divax_guest_call.h      guest 回调注入
-    ├── hle_posix_divax.cpp         23       hle_rtc_sysmodule_divax.cpp   10
-    ├── hle_pad_userservice_divax.cpp 10     hle_videoout_system_divax.cpp 26
-    ├── hle_fios_divax.cpp          22       hle_kernel_divax.cpp          49
-    ├── hle_libc_divax.cpp          112      hle_gnm_divax.cpp             100
-    ├── hle_storage_divax.cpp       42       hle_np_divax.cpp              50
-    ├── hle_audio_divax.cpp         26       hle_codec_divax.cpp           27
-    ├── hle_ui_divax.cpp            20       hle_vr_divax.cpp              47
-    ├── hle_unknown_divax.cpp       42       hle_stub.cpp                  记录型占位
-    ├── hle_eboot_gap_divax.cpp     34       契约遗漏的 eboot 导入（记录型）
-    ├── divax_host_trap.cpp         AOT 宿主桩编组（寄存器/栈/XMM → HLE）
-    ├── divax_guest_call.cpp        guest 回调桥
-    ├── hle_divax_all.cpp           统一注册入口
-    ├── divax_pm4.cpp / *_backend.h PM4 命令流解析 + 后端装饰器
-    ├── divax_loader.cpp/h              SELF/ELF 加载（导入/导出/重定位，实测真实 eboot）
-    ├── divax_bootstrap.cpp/h          运行时装配（契约→640 HLE→陷阱→PM4 后端）
-    ├── test_hle_*.cpp / test_divax_pm4.cpp / test_divax_bootstrap.cpp / test_divax_loader.cpp  16 套（1035 项断言）
-    └── Makefile                    make test 本机验证（含覆盖率闸门）
+DivaXHDAndroidAOT/
+├── port/runtime/          ★ DIVA X HLE 绑定层（640 绑定，可编译 + 测试）
+│   ├── hle_*_divax.cpp      17 个模块（libc/kernel/posix/Fios/RTC/存档完整语义，
+│   │                          Gnm/VideoOut 真实校验与提交桥，音视频/外设降级占位）
+│   ├── divax_host_trap.cpp  AOT 宿主桩编组（寄存器/栈/XMM → HLE 调用）
+│   ├── divax_loader.cpp     SELF/ELF 加载（导入/导出/重定位，实测真实 eboot）
+│   ├── divax_pm4.cpp        PM4 命令流解析 + 后端装饰器
+│   ├── divax_bootstrap.cpp  运行时装配（契约 → 640 HLE → 陷阱 → PM4 后端）
+│   ├── include/divaft/      对应头文件
+│   └── Makefile             make test 本机验证（含覆盖率闸门）
+├── src/                   ★ 验证引擎 C runtime（probe + runtime_* + ngs2）
+│   ├── import_names_cusa02908.inc   CUSA02908 NID→符号表（565 条）
+│   ├── runtime_events.c             DIVA X 事件标志 / NeoMode / VideoOut 兜底 HLE
+│   └── probe.c                      fault handler（GPR/调用链/field78 链诊断）
+├── gpu/                   ★ shadPS4 图形核心 + Vulkan 后端 + shim（1699 文件）
+│   ├── games/                       game profile（当前 generic 路径可用，XHD 专用 profile 待补）
+│   ├── shadps4/ / shim/ / layer/    图形核心与驱动
+│   └── third_party/                 fsr-vulkan / sirit / imgui(submodule) 等
+├── cpu/ launcher/ packaging/ tests/   宿主 CPU 库、启动器、打包、引擎测试
+├── tools/                 ★ 工具链（338 文件）
+│   ├── analyze_pkg.py / farc_list.py / ps4_elf_imports.py / build_nid_dict.py
+│   ├── gen_divax_contract.py / gen_hle_manifest.py / diff_contract.py
+│   ├── shader_* / model_material_extract.py / sega_logo_extract.py
+│   └── frame_render/            真实 shader 首帧 / PM4 / SEGA logo 渲染 harness
+├── shader_build/          shader 翻译与签名验证（CMake）
+├── scripts/               依赖拉取与脚本（fetch-deps / prepare / patches ...）
+├── data/                  契约/索引（contract_divax.tsv、NID 字典、shader 清单、渲染结果 PNG）
+├── docs/                  ★ 本项目文档（移植报告、进度、HLE 清单、首帧/SEGA logo 说明…）
+│   └── reference/            归档的 FT 参考工程文档（只读参考）
+├── build.sh / run.sh      引擎构建与试跑脚本
+├── shell.nix / .gitmodules / LICENSE
+└── README.md
 ```
+
+---
 
 ## 快速开始
 
 ```bash
-# 看清 PKG（已验证：能在加密零售包上跑出 TITLE / CONTENT_ID / PlayGo 分块）
+# 1) 构建可运行验证引擎（本机需 clang-18 + Vulkan headers + SDL3）
+CC=clang-18 CXX=clang++-18 BB_LTO=OFF bash build.sh
+
+# 2) HLE 单元测试（需同级 divaft-aot 参考工程；16 套 / 1035 断言）
+make -C port/runtime test
+
+# 3) CPU-only 导入/加载闭环验证
+BB_GAME_DIR=<解密游戏目录> SDL_VIDEODRIVER=dummy \
+  out/bb-probe <boot-linked.bin> --cpu-only \
+  --content-profile <content.bin> --app0 <game> --user <user> --timeout 45
+
+# 4) 完整 GPU 模式验证（Xvfb + lavapipe 软件渲染）
+BB_GAME_DIR=<解密游戏目录> BB_DMEM_MB=12000 TU_DEBUG=sysmem BB_VBLANK_HZ=240 \
+BB_IMPORT_STUBS=1 BB_NO_GPU_PATCH=1 VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
+xvfb-run -a --server-args="-screen 0 1920x1080x24" \
+env SDL_VIDEODRIVER=x11 out/bb-probe <boot-linked.bin> \
+  --content-profile <content.bin> --app0 <game> --user <user> --timeout 70
+
+# 看清 PKG / 分析导入
 python3 tools/analyze_pkg.py "CUSA02908-本体1.00中文.pkg"
-
-# 拉源码
-bash scripts/fetch-deps.sh ~/divax-work
-
-# 拿到解密 eboot 之后：
-python3 tools/scan_eboot_imports.py eboot.bin --dump-raw 32      # 先看符号格式
-python3 tools/scan_eboot_imports.py eboot.bin --out imports.tsv
-python3 tools/diff_contract.py imports.tsv data/ref_contract_CUSA08053.tsv --out 缺口报告.md
+python3 tools/ps4_elf_imports.py eboot.bin --out imports.tsv
 ```
 
-## 技术路线（与参考工程一致）
+---
+
+## 技术路线
 
 ```
 eboot.bin (x86-64)
@@ -101,41 +109,24 @@ eboot.bin (x86-64)
    ▼
 libbbaot.so + boot-linked.bin        ← 静态重编译，零运行时 JIT
    │
-运行时引擎（Bloodborne-Android）：HLE 系统库 + shadPS4 图形核心
+运行时引擎：HLE 系统库（port/runtime + src）+ shadPS4 图形核心（gpu）
    ▼
-Turnip Vulkan → Adreno
+Turnip Vulkan → Adreno（真机） / lavapipe（本机验证）
 ```
 
-## 已解包（2026-12-09）
+## 已验证的关键事实
 
-```
-/workspace/ext/base/CUSA02908/          本体 v1.00   10,133 文件 / 8.4 GB
-/workspace/ext/patch/CUSA02908-patch/   补丁 v1.02      185 文件 / 664 MB
-```
-
-| 内容 | 说明 |
-|---|---|
-| `eboot.bin` | 本体 8.6 MB / 补丁 10.2 MB，SELF（`4F153D1D`），内含 ELF64，无节表 |
-| `sce_module/` | `libc.prx` 973K · `libSceFios2.prx` 433K（可离线链接） |
-| `rom/data/` | 7.5 GB，7,399 个 `.farc` |
-| `rom/data/shader_ps4.farc` | 75 MB，**23,384** 个 shader（21,347 fp / 2,036 vp） |
-| `rom/movie/opening.avc` | 162 MB，走 `libSceVideodec2` |
-
-依赖库 **48 个**，与参考工程重叠 28 个，**20 个需新建 HLE 模块**（Videodec2、PSVR 全套、Move、Camera、PlayGo…）。
-
-## 已验证的事实
-
-1. **CUSA02908 = 《初音未來 -Project DIVA- X HD》**，SEGA（HP0177），2018 年数字版，
-   基础包要求系统 3.00，补丁要求 3.70。与参考工程的 CUSA08053（Future Tone DX）是两款不同游戏、不同引擎。
-2. **PKG 是未加密 FPKG**，已用 ShadPs4Plus-PkgExtractor 完整解包（本体 8.4 GB / 10,133 文件）——
-   早期「正文加密无法提取」的判断是错的，早已推翻。
-3. **着色器容器是 farc 不是 sbo**，且规模 23,384 个（参考工程只有 262 个）。
-4. **直接用 `sha1(name)` 无法匹配本项目契约**；实际导入解析使用项目所附的名称字典。
-5. **符号库名藏在动态标签里**：格式 `<NID>#<lib_key>#<mod_key>`，需 `encode_id()` 还原，
-   修复前 287 个 NID 误判为「未知库」，修复后降到 0。
+1. **CUSA02908 = 《初音未来 -Project DIVA- X HD》**，SEGA（HP0177），2018 数字版，系统 3.00/3.70。
+2. **PKG 是未加密 FPKG**，已用 ShadPs4Plus-PkgExtractor 完整解包（本体 8.4 GB / 10,133 文件）。
+3. **着色器容器是 farc 不是 sbo**，规模 23,384 个（参考工程仅 262）。
+4. **NID 全局稳定**：359 个同名函数中 349 个 NID 相同；参考工程 643 条契约仅 170 个真有实现，
+   DIVA X 真正可复用 123 个。
+5. **符号库名藏在动态标签**：格式 `<NID>#<lib_key>#<mod_key>`，需 `encode_id()` 还原。
+6. **首帧 fault 根因**:`0x610e71` 的 `table[ctx].field78+0x18` 从未被写入（gdb 硬件观察点证明），
+   属 GPU 首帧初始化路径缺口，非竞态、非 TLS 错误。详见 [移植报告 §4](docs/XHD_CUSA02908_PORT_REPORT.md)。
 
 ## 边界声明
 
 - 不含任何游戏文件、密钥或解密工具。移植需用户自备**已解密**的正版 dump。
-- 参考工程引擎为 GPL-2.0 / GPL-3.0，派生作品需遵循同等许可。
+- 引擎派生自 FTDX 参考工程（GPL-2.0 / GPL-3.0），衍生作品需遵循同等许可；见 [LICENSE](LICENSE)。
 - 游戏版权归 SEGA / Crypton Future Media 所有。

@@ -99,13 +99,15 @@ data/shader/unique_shdr/
 data/shader/gcn/
 data/shader/spv/
 
-# shadPS4 第三方源码 + 子模块（可重新拉取）+ 本地构建目录
-third_party/
+# 本地构建目录 + 顶层第三方大块（可重新拉取）
+# 注意：gpu/third_party/ 是验证引擎构建必需的源码，必须入库；只忽略顶层可重拉的大块。
+/third_party/shadps4/
 build/
+/out/
 
-# 崩溃 core dump
-core
-core.*
+# 崩溃 core dump（只匹配仓库根目录，避免误伤 gpu/bbnet20/bbsc/core/ 等源码目录）
+/core
+/core.*
 
 # 首帧渲染：中间产物不入库（PNG 结果保留）
 tools/frame_render/*.spv
