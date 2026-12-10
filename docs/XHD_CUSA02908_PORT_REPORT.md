@@ -78,19 +78,69 @@ BB_GAME_DIR=/workspace/xhd-run BB_DMEM_MB=12000 TU_DEBUG=sysmem BB_VBLANK_HZ=240
 
 ---
 
-## 4. 当前精确停点（未解决）
+## 4. 当前精确停点（未解决）：0x610e71 指令级根因
 
-`Guest fault (signal 11) at guest offset 0x610e71, address 0xe84e`（GPU 模式下稳定复现）。
-低地址 `0xe84e`（~59 KB）是典型 NULL+offset 解引用，与 FT Guide §4 记录的「渲染上下文未初始化」同类。
-位置在资源加载线程创建之后、首帧渲染之前。
+`Guest fault (signal 11) at guest offset 0x610e71, address 0xe84e`，**仅 GPU 模式触发，cpu-only 0 fault**（跑到 watchdog），稳定复现于 splash 隐藏后的首帧场景初始化。
+
+### 4.1 fault 指令与寄存器（GDB + 引擎内建 GPR dump 交叉验证）
+
+guest 基址 `0x800000000`（不是 `0x80000000`；`rip 0x800610e71 - base = 0x610e71`）。
+`eboot.elf` 为 FreeBSD OS-specific ELF（无 section header），虚拟地址 0 = 文件偏移 `0x4000`，
+故 guest `0x610e71` 对应文件偏移 `0x614e71`，用 `objdump -D -b binary -m i386:x86-64` 反汇编：
+
+```asm
+; fault 函数入口 guest 0x610e30（文件 0x614e30）
+614e30: push rbp ; mov rsp,rbp ; push r15/r14/r13/r12/rbx ; sub $0xd8,rsp
+614e71: movzbl 0xe566(%rdi),%ecx   ← FAULT：对对象 +0xe566 的 flag 字节读-或-写置位
+614e85: or  %edx,%ecx
+614e8c: mov  %cl,0xe566(%rdi)
+```
+
+fault 现场 GPR：`rax=0x14 rcx=0x2 rdx=0x4 rbx=0 rsi=0x2 rdi=0x2e8 r13=0 r14=<TCB+TLS偏移> r15=0x101ac78d60`。
+`rdi=0x2e8` 且 `0x2e8 + 0xe566 = 0xe84e`（= fault address），即**传入的对象指针是无效低地址 `0x2e8`**。
+
+### 4.2 guest 调用链（引擎 fault handler 遍历 rbp 链新增 dump）
+
+```
+0x610e71 (fault) ← 0x4f8f26 ← 0x78cff ← 0x525d1d ← 0x76d2d
+                ← 0x76b78 ← 0x525655 ← 0x44210e ← 0x5463ff (≈entry 0x5463c0，主线程初始化)
+```
+
+### 4.3 调用点与根因（确定性）
+
+直接调用者 `0x4f8f26`（文件 `0x4fcf21`）的完整序言（文件 `0x4fceb0`）：
+
+```asm
+4fcec1: mov 0x8704a0(%rip),%rax    ; 全局断言/内存表指针（文件初值 0，运行时填充）
+4fced2: mov $0x2e8,%ebx            ; rbx = 0x2e8  ← PS4 上嵌入结构的固定 offset 基址
+4fcee8: mov %fs:0(→gs:0),%rax      ; guest TCB（加载器已把 fs:[0] 重写为 gs:[0]，验证：镜像内 FS count=0 / GS count=853）
+4fcef1: add 0x870518(%rip),%rax    ; +TLS 偏移（文件初值 0x64dd19）→ r14 = 目标 TLS 变量地址
+4fcf00: mov (%r12),%rax            ; r12→全局 0x990a58（文件初值 0x89c298）
+4fcf09: movslq (%r14),%r13         ; r13 = TLS 索引 = 0（第 0 个 context）
+4fcf10: mov 0x78(%rax,%rcx),%rax   ; rax = table[ctx].field78
+4fcf1a: add 0x18(%rax),%rbx        ; rbx = 0x2e8 + [rax+0x18]  → 传入的 rdi
+4fcf21: call 0x610e30
+```
+
+**根因**：`add 0x18(%rax),%rbx` 加数为 0 —— `table[ctx=0].field78 → +0x18` 指向的场景/渲染上下文未建立，
+于是 `rbx` 停在裸 offset `0x2e8`，被当作对象指针传入，在 `+0xe566` 处 flag 置位时解引用失败。
+这是 GPU 渲染首帧路径的场景上下文初始化缺口，与 FT Guide §4「渲染上下文未初始化」同类。
+`Driver writes: 0 of the last 0` 证明 fault 发生在 GnmDriver 写任何命令缓冲之前，属于上下文建立早期。
+（sparse arena 8192/4096 MiB 探针失败但有 1024 MiB fallback，非致命。）
 
 剩余 24 个 `STUB import` 均为可选/呈现相关（sceScreenShot、sceAudio3d、sceNgs2ParseWaveformData、
 sceNpTrophy、sceUsbStorage 等），不阻塞当前停点。
 
+### 4.4 本轮新增诊断能力（已编译进 out/bb-probe）
+
+- `src/probe.c` fault handler：打印 fault 时 16 个 guest GPR；遍历 rbp 链打印 guest 返回地址。
+- 复现命令见 §3.2；日志中 `GPR ...` 与 `frame[N] ...` 即本轮新增。
+
 ### 下一步（按优先级）
 
-1. **定位 0x610e71 崩溃**：对 `eboot.bin` 该地址反汇编，追 `[reg+0xe84e]` 的指针来源；
-   参照 FT Guide §4.1 做运行时写跟踪，确认是哪个渲染/谱面上下文未初始化。
+1. **修 0x610e71 的上下文缺口**：在调用点 `0x4fcf10/0x4fcf1a` 处（`table[ctx].field78+0x18`）
+   下硬件观察点，确认是哪个 HLE 初始化函数应填充该指针而未填；参照 FT Guide §4.1 做运行时写跟踪。
+   已知相关全局：`0x8704a0`（断言/内存表，文件初值 0）、`0x990a58`（表指针，文件初值 `0x89c298`）。
 2. **补 CUSA02908 Game Profile**：`gpu/games/game_profile.cpp` 目前仅 BloodborneProfile；
    补 X HD 的 serial 与动态写入范围，让渲染走专用路径而非 generic。
 3. **真机验证**：本环境为 x86-64 + lavapipe 软件渲染，仅验证加载与逻辑闭环；
