@@ -48,10 +48,16 @@ static EventFlag *flag_by_id(int32_t id) {
     return NULL;
 }
 
-/* (name, attr, initBits, opt) -> positive handle */
-static ABI int32_t ev_create_event_flag(uint64_t name, uint64_t attr,
-                                        uint64_t init_bits, uint64_t opt) {
+/* PS4 Orbis ABI:
+ * int sceKernelCreateEventFlag(SceKernelEventFlag *ef, const char *pName,
+ *                              uint32_t attr, uint64_t initPattern,
+ *                              const SceKernelEventFlagOptParam *pOptParam);
+ * Writes the 64-bit handle to *ef_out and returns 0 on success. */
+static ABI int32_t ev_create_event_flag(uint64_t *ef_out, uint64_t name,
+                                        uint32_t attr, uint64_t init_bits,
+                                        uint64_t opt) {
     (void)name; (void)attr; (void)opt;
+    if (!ef_out) return E_EINVAL;
     FlagNode *n = (FlagNode *)calloc(1, sizeof(*n));
     if (!n) return ERR_BASE | 12; /* ENOMEM */
     pthread_mutex_init(&n->flag.mu, NULL);
@@ -62,7 +68,8 @@ static ABI int32_t ev_create_event_flag(uint64_t name, uint64_t attr,
     n->next = g_nodes;
     g_nodes = n;
     pthread_mutex_unlock(&g_lock);
-    return n->id;
+    *ef_out = (uint64_t)(uint32_t)n->id;
+    return E_OK;
 }
 
 /* (efId) -> error code */
@@ -108,13 +115,14 @@ static ABI int32_t ev_clear_event_flag(int32_t id, uint64_t bits) {
     return E_OK;
 }
 
-/* (efId, bits, waitMode, outBits*, timeout*) -> error code.
- * waitMode low nibble: 1=AND, 2=OR; 0x10=clear-all on match, 0x20=clear-pattern. */
-static ABI int32_t ev_wait_event_flag(int32_t id, uint64_t want, uint32_t mode,
-                                      uint64_t *out_bits, const int64_t *timeout_usec) {
+/* (ef, bits, waitMode, outBits*, timeout*) -> error code.
+ * waitMode low nibble: 1=AND, 2=OR; 0x10=clear-all on match, 0x20=clear-pattern.
+ * PS4 SceKernelUseconds is 32-bit unsigned (uint32_t). */
+static ABI int32_t ev_wait_event_flag(uint64_t ef, uint64_t want, uint32_t mode,
+                                      uint64_t *out_bits, uint32_t *timeout_usec) {
     EventFlag *f;
     pthread_mutex_lock(&g_lock);
-    f = flag_by_id(id);
+    f = flag_by_id((int32_t)ef);
     pthread_mutex_unlock(&g_lock);
     if (!f) return E_ESRCH;
     uint32_t wm = mode & 0xf;
@@ -131,23 +139,27 @@ static ABI int32_t ev_wait_event_flag(int32_t id, uint64_t want, uint32_t mode,
             pthread_cond_wait(&f->cv, &f->mu);
             continue;
         }
-        int64_t usec = *timeout_usec;
-        if (usec <= 0) { rc = E_ETIMEDOUT; break; } /* poll: no wait */
+        uint32_t usec = *timeout_usec;
+        if (usec == 0) { rc = E_ETIMEDOUT; break; } /* poll: no wait */
         struct timespec ts;
         clock_gettime(CLOCK_REALTIME, &ts);
-        ts.tv_sec += usec / 1000000;
-        ts.tv_nsec += (long)(usec % 1000000) * 1000;
+        ts.tv_sec += (time_t)(usec / 1000000U);
+        ts.tv_nsec += (long)(usec % 1000000U) * 1000L;
         if (ts.tv_nsec >= 1000000000L) { ts.tv_sec++; ts.tv_nsec -= 1000000000L; }
         if (pthread_cond_timedwait(&f->cv, &f->mu, &ts) == ETIMEDOUT) {
             uint64_t hit2 = f->bits & want;
-            if (!(is_or ? hit2 != 0 : hit2 == want)) { rc = E_ETIMEDOUT; break; }
+            if (!(is_or ? hit2 != 0 : hit2 == want)) {
+                *timeout_usec = 0;
+                rc = E_ETIMEDOUT;
+                break;
+            }
         }
     }
-    uint64_t hit = f->bits & want;
+    uint64_t result = f->bits;
     if (!rc) {
         if (mode & 0x20) f->bits &= ~want;       /* clear matched pattern */
         else if (mode & 0x10) f->bits = 0;       /* clear all */
-        if (out_bits) *out_bits = hit;
+        if (out_bits) *out_bits = result;
     }
     pthread_mutex_unlock(&f->mu);
     return rc;
@@ -172,11 +184,27 @@ static ABI int32_t ev_video_out_open(uint64_t user_id, int32_t bus_type,
     return 1; /* first video-out handle */
 }
 
-/* sceVideoOutGetResolutionStatus(handle, SceVideoOutResolutionStatus*): zeroed
- * status means 1920x1080 native; the guest reads width/height from it. */
+/* sceVideoOutGetResolutionStatus(handle, SceVideoOutResolutionStatus*):
+ * CPU-only fallback reporting 1920x1080 @ 59.94Hz (48-byte Orbis struct). */
 static ABI int32_t ev_get_resolution_status(uint64_t handle, void *out) {
     (void)handle;
-    if (out) memset(out, 0, 64);
+    if (out) {
+        struct {
+            uint32_t full_width, full_height, pane_width, pane_height;
+            uint64_t refresh_rate;
+            float inches;
+            uint16_t flags, reserved0;
+            uint32_t reserved1[4];
+        } st;
+        memset(&st, 0, sizeof(st));
+        st.full_width = 1920;
+        st.full_height = 1080;
+        st.pane_width = 1920;
+        st.pane_height = 1080;
+        st.refresh_rate = 3; /* 59.94 Hz */
+        st.inches = 50.0f;
+        memcpy(out, &st, sizeof(st));
+    }
     return 0;
 }
 
