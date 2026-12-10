@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "divaft/hle_videoout_system_divax.h"
 #include "divaft/divax_pm4_backend.h"
+#include "divaft/hle_gnm_divax.h"
 
 #include <algorithm>
 #include <array>
@@ -415,6 +416,9 @@ bool DivaxGraphicsSubmitAndFlip(int32_t handle, int32_t index, int32_t mode, int
   if (!g->backend) return false;
   g->backend->SubmitDone();
   g->Flip(index, mode, arg);
+  // 真机上翻页完成由 GPU 写 VideoOut 的 buffer label；本机在提交路径置位，
+  // 让 guest 侧轮询（含 sceGnmInsertWaitFlipDone 发出的 WaitRegMem 包）能看到进展。
+  DivaxGnmSignalFlipLabel(handle, static_cast<uint32_t>(index), g->status.count);
   return true;
 }
 

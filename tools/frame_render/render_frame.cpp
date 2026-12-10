@@ -19,6 +19,9 @@
 #include "spirv_meta.h"
 #include "divaft/divax_vulkan_cmd.h"
 #include "divaft/vulkan_cmd_dispatch.h"
+#ifdef DIVAX_GNM
+#include "gnm_commands.h"
+#endif
 
 #include <vulkan/vulkan.h>
 
@@ -224,6 +227,9 @@ struct Args {
   uint32_t width = kWidth;
   uint32_t height = kHeight;
   int clear_r = 12, clear_g = 14, clear_b = 22;
+  bool gnm = false;                       // 用 GNM 驱动 HLE 构造绘制命令
+  std::string contract = "data/contract_divax.tsv";
+  std::string dcb_out;                    // 非空则把 DCB 原始字节写盘
 };
 
 Args ParseArgs(int argc, char** argv) {
@@ -241,7 +247,10 @@ Args ParseArgs(int argc, char** argv) {
     else if (s == "--input") a.input_path = next("--input 需要路径");
     else if (s == "--width") a.width = uint32_t(std::atoi(next("--width").c_str()));
     else if (s == "--height") a.height = uint32_t(std::atoi(next("--height").c_str()));
-    else Die("未知参数（支持 --fp --vp --out --family --width --height）");
+    else if (s == "--gnm") a.gnm = true;
+    else if (s == "--contract") a.contract = next("--contract 需要路径");
+    else if (s == "--dcb-out") a.dcb_out = next("--dcb-out 需要路径");
+    else Die("未知参数（支持 --fp --vp --out --family --width --height --gnm --contract --dcb-out）");
   }
   if (a.fp_path.empty()) Die("必须指定 --fp <片元 .spv>");
   return a;
@@ -709,23 +718,30 @@ int main(int argc, char** argv) {
   }
 
   divaft::VulkanCommandBuffer cmds;
-  cmds.commands.push_back(divaft::VkCommand{.cmd = divaft::VkCmd::BindPipeline,
-                                           .bind_point = divaft::kVkPipelineBindGraphics,
-                                           .pipeline = kPipelineKey});
+#ifdef DIVAX_GNM
+  if (args.gnm) {
+    std::string err;
+    if (!BuildGnmFrameCommands(args.contract, args.width, args.height, kPipelineKey, push, cmds,
+                               args.dcb_out, &err)) {
+      std::fprintf(stderr, "GNM 驱动构造命令失败: %s\n", err.c_str());
+      return 7;
+    }
+    std::printf("[gnm] 绘制命令由 GNM 驱动的 PM4 包驱动（非手工构造）\n");
+  } else
+#endif
   {
-    divaft::VkCommand c;
-    c.cmd = divaft::VkCmd::PushConstants;
-    c.data = push;
-    cmds.commands.push_back(c);
-  }
-  {
-    divaft::VkCommand c;
-    c.cmd = divaft::VkCmd::Draw;
-    c.vertex_count = 3;
-    c.instance_count = 1;
-    c.first_vertex = 0;
-    c.first_instance = 0;
-    cmds.commands.push_back(c);
+    cmds.commands.push_back(divaft::VkCommand{.cmd = divaft::VkCmd::BindPipeline,
+                                             .bind_point = divaft::kVkPipelineBindGraphics,
+                                             .pipeline = kPipelineKey});
+    divaft::VkCommand pc;
+    pc.cmd = divaft::VkCmd::PushConstants;
+    pc.data = push;
+    cmds.commands.push_back(pc);
+    divaft::VkCommand draw;
+    draw.cmd = divaft::VkCmd::Draw;
+    draw.vertex_count = 3;
+    draw.instance_count = 1;
+    cmds.commands.push_back(draw);
   }
 
   VkCommandBuffer cb = VK_NULL_HANDLE;

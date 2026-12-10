@@ -124,15 +124,39 @@ GfxIrProgram Pm4ToGfxIr(const Pm4CommandList& pm4, const GfxRegisterMap* map_ptr
   };
 
   for (const auto& p : pm4.commands) {
+    // 驱动用独立包设置的状态（实例数 / 索引宽度 / 索引基址）在这里消费，不物化成 IR 命令
+    if (p.packet_type == 3 &&
+        (p.opcode == kPm4NumInstances || p.opcode == kPm4IndexType || p.opcode == kPm4IndexBase)) {
+      if (p.opcode == kPm4NumInstances) {
+        st.num_instances = p.a ? static_cast<uint32_t>(p.a) : 1;
+      } else if (p.opcode == kPm4IndexType) {
+        st.index_type = p.a ? GfxIndexType::kUint32 : GfxIndexType::kUint16;
+      } else {
+        st.index_base = p.a;
+      }
+      continue;
+    }
+
     switch (p.op) {
       case Pm4Op::DrawIndex: {
         GfxIrCommand c;
-        c.op = GfxIrOp::DrawIndexed;
         c.src_opcode = p.opcode;
-        c.index_count = static_cast<uint32_t>(p.a);
-        c.index_buffer_address = p.b;  // PM4 索引基址（符号 GPU 地址）
+        if (p.opcode == kPm4DrawIndexAuto) {
+          // IT_DRAW_INDEX_AUTO：顶点按顺序取，没有索引缓冲 → 非索引绘制
+          c.op = GfxIrOp::Draw;
+          c.vertex_count = static_cast<uint32_t>(p.a);
+        } else {
+          c.op = GfxIrOp::DrawIndexed;
+          c.index_count = static_cast<uint32_t>(p.a);
+          if (p.opcode == kPm4DrawIndexOffset2) {
+            // 索引基址来自此前的 IndexBase 状态，包内只有偏移
+            c.index_buffer_address = st.index_base;
+            c.first_index = static_cast<uint32_t>(p.b);
+          } else {
+            c.index_buffer_address = p.b;  // IT_DRAW_INDEX_2 的包内索引基址
+          }
+        }
         c.instance_count = st.num_instances;
-        c.first_index = 0;  // 真实接入：按 index buffer 基址与 index_type 换算偏移
         emit(c);
         out.stats.draws++;
         break;

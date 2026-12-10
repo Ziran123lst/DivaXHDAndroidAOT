@@ -58,9 +58,10 @@ void TestPm4ToIr() {
   CHECK(disp.op == divaft::GfxIrOp::Dispatch);
   CHECK(disp.group_x == 8 && disp.group_y == 4 && disp.group_z == 2);
 
+  // IT_DRAW_INDEX_AUTO 没有索引缓冲：翻译成非索引绘制（顶点按顺序取）
   const auto& d2 = ir.ops[2];
-  CHECK(d2.op == divaft::GfxIrOp::DrawIndexed);
-  CHECK(d2.index_count == 50);
+  CHECK(d2.op == divaft::GfxIrOp::Draw);
+  CHECK(d2.vertex_count == 50);
   CHECK(d2.instance_count == 7);  // 状态延续到下一条 draw
 }
 

@@ -127,13 +127,25 @@ Pm4CommandList ParsePm4(const uint32_t* cmdbuf, size_t dwords) {
     switch (op) {
       case kPm4Nop:
       case kPm4SetPredication:
-      case kPm4IndexType:
-      case kPm4NumInstances:
-      case kPm4IndexBase:
       case kPm4IndexBufferSize:
+        cmd.op = Pm4Op::Nop;
+        break;
+      // 驱动用独立包（而非寄存器写）设置的状态：值必须带出去，供 IR 跟踪
+      case kPm4NumInstances:
+        cmd.op = Pm4Op::Nop;
+        if (body >= 1) cmd.a = p[0];
+        break;
+      case kPm4IndexType:
+        cmd.op = Pm4Op::Nop;
+        if (body >= 1) cmd.a = p[0] & 1u;
+        break;
+      case kPm4IndexBase:
+        cmd.op = Pm4Op::Nop;
+        if (body >= 2) cmd.a = Pair64(p);
+        break;
       case kPm4ContextControl:
       case kPm4ClearState:
-        cmd.op = (op == kPm4ClearState || op == kPm4ContextControl) ? Pm4Op::State : Pm4Op::Nop;
+        cmd.op = Pm4Op::State;
         break;
 
       case kPm4DrawIndex2:
@@ -154,9 +166,10 @@ Pm4CommandList ParsePm4(const uint32_t* cmdbuf, size_t dwords) {
         break;
       case kPm4DrawIndexOffset2:
         if (body >= 4) {
+          // body = [max_size, index_offset, index_count, draw_initiator]
           cmd.op = Pm4Op::DrawIndex;
-          cmd.a = p[2];
-          cmd.b = Pair64(p);
+          cmd.a = p[2];  // index_count
+          cmd.b = p[1];  // index_offset（first_index 的 PM4 来源）
           cmd.c = p[3];
         }
         break;

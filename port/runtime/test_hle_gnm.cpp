@@ -1,5 +1,7 @@
 // GnmDriver 补齐项单元测试：校验接口 / 计算队列 / 事件队列 / 翻页桥 / 记录型占位
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "divaft/divax_pm4.h"
+#include "divaft/divax_pm4_emit.h"
 #include "divaft/hle_gnm_divax.h"
 
 #include "divaft/hle_stub.h"
@@ -144,22 +146,50 @@ int main() {
   CHECK(call.Call("4Mv9OXypBG8", {}) == Err(0x8EEE00FF));
   CHECK(call.Call("O0S96YnD04U", {}) == Err(0x8EEE00FF));
 
-  // ── 记录型占位（PM4 包发射）──────────────────────────────────────────────
-  std::printf("\n[记录型占位]\n");
-  CHECK(call.Call("GGsn7jMTxw4", {Ptr(dcb.data()), 4, 0}) == 0);
-  CHECK(call.Call("GGsn7jMTxw4", {Ptr(dcb.data()), 4, 0}) == 0);
-  CHECK(call.Call("gAhCn6UiU4Y", {Ptr(dcb.data()), 8, 0, 0}) == 0);
-  CHECK(call.Call("jtkqXpAOY6w", {Ptr(dcb.data()), 4, 4}) == 0);
-  const auto stats = divaft::DivaxStubStats();
-  uint64_t draw_calls = 0, shader_calls = 0;
-  for (const auto& s : stats) {
-    if (s.name == "sceGnmDrawIndexAuto") draw_calls = s.calls;
-    if (s.name == "sceGnmSetVsShader") shader_calls = s.calls;
-  }
-  CHECK(draw_calls == 2);
-  CHECK(shader_calls == 1);
-  CHECK(!stats.empty());
+  // ── PM4 包发射：真实写入 DCB ─────────────────────────────────────────────
+  std::printf("\n[PM4 包发射]\n");
+  std::array<uint32_t, 64> draw_dcb{};
+  // 7 dwords：header + [index_count, flags|2] + 3 dwords NOP
+  CHECK(call.Call("GGsn7jMTxw4", {Ptr(draw_dcb.data()), 7, 3, 0}) == 0);
+  const auto auto_draw = divaft::ParsePm4(draw_dcb.data(), 7);
+  CHECK(auto_draw.commands.size() == 2);
+  CHECK(auto_draw.commands[0].op == divaft::Pm4Op::DrawIndex);
+  CHECK(auto_draw.commands[0].a == 3);         // index_count
+  CHECK((auto_draw.commands[0].c & 2u) != 0);  // auto index 位
+  CHECK(auto_draw.commands[1].op == divaft::Pm4Op::Nop);
+  CHECK(draw_dcb[0] == divaft::Pm4MakeType3Header(divaft::kPm4DrawIndexAuto, 2, false, false));
 
+  // 空间不足 → −1，且一个 dword 都不写
+  std::array<uint32_t, 64> small{};
+  CHECK(call.Call("GGsn7jMTxw4", {Ptr(small.data()), 4, 3, 0}) == Err(0xFFFFFFFF));
+  CHECK(small[0] == 0);
+
+  // flags 带非法位 → −1（与实机同校验）
+  CHECK(call.Call("GGsn7jMTxw4", {Ptr(draw_dcb.data()), 7, 3, 0x4}) == Err(0xFFFFFFFF));
+
+  // 着色器寄存器块：VS 需要 29 dwords，写 SH/CONTEXT 寄存器
+  std::array<uint32_t, 64> vs_dcb{};
+  const std::array<uint32_t, 12> vs_regs{0x12345000u, 0u,          0x00C00000u, 0x00000002u,
+                                         2u,          0x00000001u, 0x00000040u, 0u,
+                                         0u,          0u,          0u,          0u};
+  CHECK(call.Call("gAhCn6UiU4Y", {Ptr(vs_dcb.data()), 29, Ptr(vs_regs.data()), 0}) == 0);
+  const auto vs_pm4 = divaft::ParsePm4(vs_dcb.data(), vs_dcb.size());
+  CHECK(vs_pm4.stats.reg_writes >= 6);  // 2 个 SH 寄存器 + 3 个 CONTEXT 寄存器
+  CHECK(vs_pm4.stats.packets >= 5);
+
+  // 地址高 32 位非 0 → 拒绝（实机同校验）
+  auto bad_regs = vs_regs;
+  bad_regs[1] = 1;
+  CHECK(call.Call("gAhCn6UiU4Y", {Ptr(vs_dcb.data()), 29, Ptr(bad_regs.data()), 0}) ==
+        Err(0xFFFFFFFF));
+
+  // GS ring size：范围与对齐校验
+  CHECK(call.Call("jtkqXpAOY6w", {0x400000, 0x400000}) == 0);
+  CHECK(call.Call("jtkqXpAOY6w", {0x300000, 0x400000}) == 0x08000000);
+
+  // 发射计数器
+  CHECK(divaft::DivaxGnmPm4PacketCount() >= 2);
+  CHECK(divaft::DivaxGnmPm4RejectCount() >= 2);
   divaft::DivaxGnmReset();
   return Summary("gnm");
 }
