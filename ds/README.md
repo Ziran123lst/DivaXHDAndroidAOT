@@ -45,9 +45,9 @@
 # 0) 显示（本机无头，必须）
 pgrep -x Xvfb >/dev/null || (nohup Xvfb :77 -screen 0 1920x1080x24 -nolisten tcp >/tmp/xvfb77.log 2>&1 &)
 
-# 1) 构建（本机 GCC 12 需要放宽 -Werror，见 02）
+# 1) 构建（用 clang-18；GCC 会因 -Werror 误报失败，见 02）
 cd /workspace/pdxhd-aot
-CC=/tmp/cc-nowerror bash build.sh        # 没有该包装器就用 02 里的一行命令创建
+CC=clang-18 CXX=clang++-18 BB_LTO=OFF bash build.sh
 
 # 2) 跑（GPU 模式，lavapipe 软件 Vulkan）
 mkdir -p /tmp/run && : > /tmp/run/pad
