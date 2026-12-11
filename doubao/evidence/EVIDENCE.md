@@ -1,0 +1,140 @@
+# 已证事实（2026-12-11 复核）
+
+> 只写有日志/反汇编/采样支撑的结论。推断一律标注「推断」。
+
+## 0. 一条必须知道的更正
+
+**「`sceVideodec2Decode` 从未被调用」是错的。** 用 `ds/repro/gdb/d_vd2_trace.gdb` 追踪：
+
+```
+ALLOC_QUEUE     1
+CREATE_DECODER  1
+DECODE        209      <- 每个渲染帧 1 次
+PICINFO       209      <- 每次 Decode 后 1 次
+FLUSH           1
+```
+
+时间窗约 80 秒、帧率 2.7 FPS，正好一帧一次。Decode 的 guest 调用者返回地址 `0x800449142`（vaddr `0x449142`），
+`decoder=0x271f6640`。CreateDecoder 的返回地址 `0x80044aa2a`（vaddr `0x44aa2a`）。
+
+所以影片阶段不是死锁，而是**正常解码 + 黑帧 + 2.7 FPS 导致片长被拉长 20 倍以上**。
+之前那次「断点 0 命中」是因为观察窗口没覆盖到（或断点设在了未命中的符号上）。
+
+## 1. 导入表结构（静态，可复现）
+
+新增开关 `BB_IMPORT_CALLS=<子串>`（`src/probe.c`），启动时打印匹配导入的索引、GOT 槽与所有引用该槽的 `call/jmp`：
+
+```
+IMPORT idx=185 got=+0x86ce40 eD+X2SmxUt4#L#M (sceVideodec2AllocateComputeQueue)
+IMPORT idx=186 got=+0x86ce48 CNNRoRYd8XI#L#M (sceVideodec2CreateDecoder)
+IMPORT idx=187 got=+0x86ce50 852F5+q6+iM#L#M (sceVideodec2Decode)
+IMPORT idx=188 got=+0x86ce58 jwImxXRGSKA#L#M (sceVideodec2DeleteDecoder)
+IMPORT idx=189 got=+0x86ce60 l1hXwscLuCY#L#M (sceVideodec2Flush)
+IMPORT idx=190 got=+0x86ce68 NtXRa3dRzU0#L#M (sceVideodec2GetPictureInfo)
+IMPORT idx=191 got=+0x86ce70 RnDibcGCPKw#L#M (sceVideodec2QueryComputeMemoryInfo)
+IMPORT idx=192 got=+0x86ce78 qqMCwlULR+E#L#M (sceVideodec2QueryDecoderMemoryInfo)
+IMPORT idx=193 got=+0x86ce80 UvtA3FAiF4Y#L#M (sceVideodec2ReleaseComputeQueue)
+IMPORT idx=194 got=+0x86ce88 wJXikG6QFN8#L#M (sceVideodec2Reset)
+CALLSITE +0x6483e0 jmp sceVideodec2Decode
+```
+
+- 10 个 videodec2 导入连续排在 185–194。
+- 每个导入只有**一个** PLT 桩（`jmp [GOT]`），桩在 image `+0x6483c0..+0x648450`。
+- **桩地址在镜像里没有任何 `call`、`lea`、8 字节指针引用**（已用三种扫描确认）。
+  → 推断：游戏在运行时按 NID 动态解析函数指针再调用，静态找不到调用者。
+- 因此「谁调用 Decode」只能动态回答（见第 0 节），静态扫描是死路。
+
+## 2. TaskLogo 状态机尾部（guest `0x2a6850`）
+
+| 状态 | 行为 |
+|---|---|
+| 0x8 | 等 `sega_out` 播完（`0x38c3e0`），再 `0x38c240` 播 `logo_all`，取 `crypton_out` 标记帧 390.0 存 `0xf4`，切 0x9 |
+| 0x9 | `AetPlayer::GetCurrentFrame()` >= `0xf4` → 切 0xa |
+| 0xa | `AetPlayer::IsFinished()`（`0x3903e0`）→ 调 `0x5d310` → 切 0xb |
+| 0xb | `0x5d350()` 返回 0 → 切 0xc |
+| 0xc | `0xf4` 当倒计时：`0xf4 -= xmm0`，减到 <=0 置 `-1.0f`；下一帧 `0x5d350()` 返回 0 → 切 **0xe** |
+| 0xe | 终态（`seqLogo` 的 `TaskLogo::IsFinished()` 才会放行） |
+
+**实测**：在状态 0 直接写 `0xfc=0xe` 后，`seqLogo` 并没有放行（等 200 秒也没进影片阶段）。
+说明 `seqLogo` 除了 `IsFinished()` 还有别的门槛（推断：`0x5d310/0x5d350` 里的资源/淡入状态）。
+→ 结论：不要用「直接写终态」跳过 logo，要跳就快进 AET 时间轴（`c_a_skip_logo_fast.gdb`）。
+
+## 3. seqOpening 状态 0x14（guest `0x1d0a0f`）
+
+```
+1d0a0f  mov  %rbx,(%r15)        ; *r15 = movie
+1d0a12  call 0x1d05e0           ; movie tick（每帧一次）
+1d0a17  movl $0x14,0x10(%r13)   ; 序列状态 = 0x14
+1d0a1f  mov  (%r15),%rax
+1d0a22  test %rax,%rax ; je 0x1d0a78      ; movie == NULL -> 0x1e
+1d0a27  cmpb $0,0xd1(%r14) ; jne 0x1d0a68 ; 外部要求结束 -> 收尾
+1d0a31  mov  0xc(%rax),%ecx
+1d0a34  cmp  $0x1,%ecx ; je 0x1d0a92      ; state==1 (playing) -> 直接返回
+1d0a39  test %ecx,%ecx ; jne 0x1d0a5f     ; state!=0 -> 查 ==5
+1d0a3d  cmpb $0,0x9(%rax) ...             ; state==0 且 movie+9 != 0 时的额外等待
+1d0a5f  cmpl $0x5,0xc(%rax) ; jne 0x1d0a78
+1d0a68  call *0x10(%rax)                  ; vtable[2](this, 2) -> 收尾
+```
+
+- `movie->state`：`0` 初始、`1` 播放中、`5` 结束。
+- `1` 时每帧直接返回，所以**只要播放器不把 state 推到 5，序列就永远停在这里**。
+- `movie` 指针来自 `seqOpening(this) + 0xc8`。
+
+## 4. movie tick（guest `0x1d05e0`）子状态机
+
+| state | 门槛 |
+|---|---|
+| 1 | `movie+8 != 0` 时 `0x447730(obj+0xc0)` 必须为真；`movie+9 != 0` 时 `0x5086d0(0)` 必须为真；否则原地返回 |
+| 2 | 要求 `movie+0x10 != 0`，然后 `0x573540(movie+0x18)`，切 3 |
+| 3 | `0x573510(movie+0x18) * 1000` → `0x447810`，`0x4476d0` 为真则返回，否则切 4 |
+| 4/5 | 结束路径，写 `movie+0xc = 5` |
+
+`movie_tick` 有 7 个调用点，全部在 `0x1d03af..0x1d10f2`（seqOpening/影片模块内部）。
+
+## 5. 影片阶段线程图（bt 采样）
+
+| 线程 | 等待点 | guest |
+|---|---|---|
+| 主线程 | `sem_wait(timeout=...)` | `0x5d1323` |
+| `diva_batch` | `kernel_usleep` | `0x51bae2` |
+| `posix` | `ev_wait_event_flag(want=2, mode=33)` | `0x59ad89` |
+| `posix` ×2 | `posix_nanosleep` | `0x56f99b` |
+| `posix` | `sem_wait` | `0x448f87` |
+| `posix` | `unresolved(id=430)` 一次性打印 | `0x5b5fbc` |
+
+`unresolved(id=430)` 是 `BB_IMPORT_STUBS=1` 下的打桩返回，不是死等（栈里是 `getenv` 的瞬时帧）。
+
+## 6. 地址换算（踩过两次坑）
+
+- gdb 断点地址 = `0x800000000 + guest vaddr`
+- `objdump -D -b binary` 的 `--start-address` 与它打印的地址都是**文件偏移** = `guest vaddr + 0x4000`
+- objdump 打印的 `call 0xXXXX` 目标也是**文件偏移**，别再 `+0x4000` 一次
+- 例：`TaskLogo::Update` vaddr `0x2a6850` → gdb `0x8002a6850` → objdump `0x2aa850`
+
+## 7. 影片 EOF 路径（2026-12-11 晚）
+
+新增两个默认关闭的开关（`src/runtime_file.c`）：
+- `BB_MOVIE_IO=1`：打印 `/app0/rom/movie/*.avc` 的每次 read/pread（fd、偏移、长度、实际字节）。
+- `BB_MOVIE_MAX_BYTES=<n>`：对影片文件累计读取到 n 字节后直接返回 0（EOF），**不改游戏文件**。
+
+实测（普通路径）：
+```
+MovieIO pread fd=4 pos=0 size=524288 off=0        n=524288 path=/app0/rom/movie/opening.avc
+MovieIO pread fd=4 pos=0 size=524288 off=524288   n=524288 ...
+... 每次 512 KB 顺序读
+```
+即游戏用 `pread` 顺序流式读 `opening.avc`，EOF 完全可以由 HLE 侧控制。
+
+加 `BB_MOVIE_MAX_BYTES=2097152` 后：最后一次读取被裁成 6144 字节，随后 `pread` 返回 0。
+EOF 后 gdb 采样（脚本 `gdb/e_after_eof.gdb`）：
+```
+SEQ state=0x14 movie=0x10192bfd80 mstate=1 dec=0   <- Decode 停止
+SEQ state=0x14 movie=0x10192bfd80 mstate=2 dec=0
+（稍后读对象：state=3，movie+0x10 的字节 = 1）
+```
+所以 demuxer 确实看到了 EOF、播放器也停止喂包，但影片 tick（`0x1d05e0`）停在 state 3 的
+收尾等待，始终不写 state=5，`seqOpening` 状态 0x14 就不会结束。
+
+**当前精确卡点**：影片 EOF 后的 drain 阶段（state 3 → 5），不是解码、不是读文件、不是看门狗。
+state 3 的两个门槛在反汇编里是 `0x4476d0()` 与 `0x508690(0)`（见本文 §4）。
+EOF 后约 230 秒仍未推进到 5；`--timeout` 到期触发的是 `alarm()` 整体超时，不是掉帧检测。

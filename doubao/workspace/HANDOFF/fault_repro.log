@@ -1,0 +1,256 @@
+Game profile: DIVA X HD (CUSA02908)
+Display 1: screen 1920x1080 (primary) <- the game's (BB_DISPLAY)
+Vulkan: system loader libvulkan.so.1
+GPU: llvmpipe (LLVM 20.1.2, 256 bits), 126277 MiB VRAM; llvmpipe 25.2.8 (Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)), Vulkan 1.4.318
+GPU sparse features: sparseBinding=1 sparseResidencyBuffer=1
+GPU subgroup sizes 8..8, required-size stages 0x30
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_buffer_marker unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_shader_explicit_vertex_parameter unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_KHR_fragment_shader_barycentric unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_shader_image_load_store_lod unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_gcn_shader unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_shader_trinary_minmax unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_NV_framebuffer_mixed_samples unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_mixed_attachment_samples unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_EXT_image_view_min_lod unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=1, number_format=9 is not fully supported (vk_format=R8Srgb, missing features={ SampledImage | ColorAttachment | TransferSrc | TransferDst })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=3, number_format=9 is not fully supported (vk_format=R8G8Srgb, missing features={ SampledImage | ColorAttachment | TransferSrc | TransferDst })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=9, number_format=1 is not fully supported (vk_format=A2B10G10R10SnormPack32, missing features={ StorageImage | StorageReadWithoutFormat | StorageWriteWithoutFormat })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=9, number_format=5 is not fully supported (vk_format=A2B10G10R10SintPack32, missing features={ SampledImage | StorageImage | VertexBuffer | ColorAttachment | TransferSrc | TransferDst | StorageReadWithoutFormat | StorageWriteWithoutFormat })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=16, number_format=0 is not fully supported (vk_format=R5G6B5UnormPack16, missing features={ StorageImage | StorageReadWithoutFormat | StorageWriteWithoutFormat })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=17, number_format=0 is not fully supported (vk_format=A1R5G5B5UnormPack16, missing features={ StorageImage | StorageReadWithoutFormat | StorageWriteWithoutFormat })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=18, number_format=0 is not fully supported (vk_format=R5G5B5A1UnormPack16, missing features={ StorageImage | StorageReadWithoutFormat | StorageWriteWithoutFormat })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=19, number_format=0 is not fully supported (vk_format=B4G4R4A4UnormPack16, missing features={ StorageImage | StorageReadWithoutFormat | StorageWriteWithoutFormat })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:972 CollectImageFormatInfo: Depth format z_format=1, stencil_format=1 is not fully supported (vk_format=D16UnormS8Uint, missing features={ DepthStencilAttachment })
+GPU breadcrumbs: VK_AMD_buffer_marker unavailable, GPU hangs will not be located (BB_BREADCRUMBS=1: with timestamp queries)
+GPU: 3 Vulkan recording threads, segments of 64 KiB
+GPU: submissions go out from the recording threads (BB_ASYNC_SUBMIT)
+Write faults: range announce before HLE writes on (BB_FAULT_PREPARE=0 off), draw pipe drain only when queued draws may read the page (BB_FAULT_DRAIN=always), region locks spin then sleep (BB_FAULT_SPINLOCK=1 spin)
+GPU limits: sparseAddressSpaceSize=2147483648 maxStorageBufferRange=134217728 maxMemoryAllocationCount=4294967295 maxMemoryAllocationSize=2147483648 maxBufferSize=4294967295
+GPU heap 0: 126277 MiB flags=0x1
+Sparse arena probe 8192 MiB: ErrorOutOfDeviceMemory
+Sparse arena probe 4096 MiB: ErrorOutOfDeviceMemory
+Sparse arena probe 2048 MiB: Success
+Sparse arena probe 1024 MiB: Success
+Sparse arena probe 512 MiB: Success
+Sparse arena probe 256 MiB: Success
+Sparse arena probe 128 MiB: Success
+Sparse arenas: page 1024 MiB, largest buffer accepted 2048 MiB
+Shader float mode: fast (BB_FAST_MATH=0 to use strict NoContraction/Inf-NaN preserve)
+Pipeline cache: storage opened at /root/.local/share/shadPS4/cache/CUSA02908
+Pipeline cache: loaded 0.0 KiB driver cache; WarmUp preloaded 0 graphics + 0 compute pipelines in 0 ms
+GPU: draw preparation workers: 8 (+1 scanner, 32 hardware threads)
+Object motion: on (4194304 vertices per frame)
+Upscaler: FSR 3.1 available (on) on scene color before compute shader 000000009a9cf8a9
+Vulkan memory: 1 heaps, 1 types (llvmpipe (LLVM 20.1.2, 256 bits), not integrated)
+Vulkan memory type  0: { DeviceLocal | HostVisible | HostCoherent | HostCached }    heap 0 (126277 MiB, { DeviceLocal })
+Overlay: menu ready (Insert or L3+R3)
+GPU: window and Vulkan presenter ready; SDK 0x03508031, 327 HLE symbols
+VideoOut: vblank 240 Hz, frame limit 0 FPS
+Mapped 12682608 bytes, 9 segments; applied 44662 relocations
+Starting linked module 0 at image offset 0x9a0000; native bindings=212
+Runtime: application heap API registered
+Runtime: direct allocation offset=0x0, size=471859200 bytes, type=0
+Runtime: mapped direct memory 0x1000000000, size=471859200, prot=0x3
+Module 0 initializer returned 0
+Starting linked module 1 at image offset 0xa90000; native bindings=212
+Module 1 initializer returned 0
+Entering original x86-64 code at guest offset 0x5463c0
+Runtime: _init_env returned (verified libc implementation: RET)
+Runtime: system module 0x83 loaded (host implementation)
+Runtime: system module 0x8f loaded (host implementation)
+Runtime: system module 0x95 loaded (host implementation)
+Runtime: system module 0x9c loaded (host implementation)
+Runtime: system module 0xd3 loaded (host implementation)
+Runtime: system module 0x85 loaded (host implementation)
+Runtime: system module 0x81 loaded (host implementation)
+Runtime: system module 0xa0 loaded (host implementation)
+Runtime: system module 0x9d loaded (host implementation)
+Runtime: system module 0x2c loaded (host implementation)
+Runtime: system module 0x96 loaded (host implementation)
+Runtime: system module 0xad loaded (host implementation)
+Runtime: AppContent host provider loaded; references=1
+Runtime: system module 0xcf loaded (host implementation)
+Runtime: system module 0xa6 loaded (host implementation)
+Runtime: system module 0x8b loaded (host implementation)
+Runtime: system module 0x8d loaded (host implementation)
+Runtime: system module 0x8a loaded (host implementation)
+Runtime: system module 0x8c loaded (host implementation)
+Runtime: system module 0xa4 loaded (host implementation)
+Runtime: system module 0xd4 loaded (host implementation)
+Runtime: system module 0xed loaded (host implementation)
+Runtime: system module 0xeb loaded (host implementation)
+Runtime: system module 0xd5 loaded (host implementation)
+Runtime: system module 0xd6 loaded (host implementation)
+Runtime: system module 0xc7 loaded (host implementation)
+Runtime: system module 0xe4 loaded (host implementation)
+Runtime: UserService initialized (user 1 logged in)
+Runtime: AppContent initialized; offline base-game profile, no mounted add-ons
+Runtime: direct allocation offset=0x1c200000, size=1423982592 bytes, type=0
+Runtime: mapped direct memory 0x101c200000, size=1423982592, prot=0x3
+Runtime: guest thread 'posix' created (stack=65536, prio=700)
+Runtime: direct allocation offset=0x71200000, size=587202560 bytes, type=0
+Runtime: mapped direct memory 0x1071200000, size=587202560, prot=0x33
+Runtime: direct allocation offset=0x94200000, size=2877292544 bytes, type=3
+Runtime: mapped direct memory 0x1094200000, size=2877292544, prot=0x33
+Shared System size    : 0x0023000000
+Shared System CPU Addr: 0x1071200000
+Shared Video size     : 0x00AB800000
+Shared Video CPU Addr : 0x1094200000
+Texture quality: full (auto; BB_TEXTURE_QUALITY=full|half|quarter|auto)
+Display Size : 1920 x 1080
+Runtime: semaphore id=1, attr=1, initial=1, max=1
+Runtime: guest thread 'KF:DeviceSubmit' created (stack=1048576, prio=700)
+Runtime: semaphore id=2, attr=1, initial=0, max=6
+Runtime: guest thread 'RenderPass CenterChar' created (stack=65536, prio=710)
+Runtime: guest thread 'RenderPass Shadow' created (stack=65536, prio=710)
+Runtime: guest thread 'RenderPass LeftEye' created (stack=65536, prio=710)
+Runtime: guest thread 'RenderPass RightEye' created (stack=65536, prio=710)
+Runtime: guest thread 'RenderPass LeftNearEye' created (stack=65536, prio=710)
+Runtime: guest thread 'RenderPass RightNearEye' created (stack=65536, prio=710)
+Runtime: semaphore id=3, attr=1, initial=0, max=64
+Runtime: semaphore id=4, attr=1, initial=0, max=64
+Runtime: guest thread 'RenderJobThread' created (stack=65536, prio=711)
+Runtime: guest thread 'RenderJobThread' created (stack=65536, prio=711)
+Runtime: guest thread 'RenderJobThread' created (stack=65536, prio=711)
+Runtime: guest thread 'RenderJobThread' created (stack=65536, prio=711)
+Runtime: guest thread 'RenderJobThread' created (stack=65536, prio=711)
+Runtime: guest thread 'RenderJobThread' created (stack=65536, prio=711)
+Runtime: guest thread 'RenderJobThread' created (stack=65536, prio=711)
+Runtime: semaphore id=5, attr=2, initial=0, max=64
+Runtime: semaphore id=6, attr=2, initial=0, max=64
+Runtime: guest thread 'diva_task_disp' created (stack=262144, prio=710)
+Runtime: guest thread 'diva_task_disp' created (stack=262144, prio=710)
+Runtime: guest thread 'diva_task_disp' created (stack=262144, prio=710)
+Runtime: guest thread 'diva_task_disp' created (stack=262144, prio=710)
+Runtime: guest thread 'diva_task_disp' created (stack=262144, prio=710)
+Runtime: guest thread 'diva_task_disp' created (stack=262144, prio=710)
+Runtime: guest thread 'diva_task_disp' created (stack=262144, prio=710)
+STUB import: j1ITE-EoJmE#R#S (name not resolved; see analysis.json import_name_hints) arg0=0x6135c0
+Runtime: pad opened for user 1 (SDL gamepad or keyboard)
+STUB import: HzC60MfjJxU#R#S (sceMoveOpen) arg0=0x1
+STUB import: ttU+JOhShl4#R#S (sceMoveReadStateLatest) arg0=0x0
+Runtime: no mount for guest path /dev/urandom
+Runtime: no mount for guest path /dev/urandom
+Runtime: no mount for guest path /dev/urandom
+FIOS2: built with SDK version 0x03508031
+Runtime: guest thread 'SceFiosCallback' created (stack=65536, prio=260)
+Runtime: guest thread 'SceFiosIO' created (stack=81920, prio=260)
+Runtime: system module 0xd7 loaded (host implementation)
+Runtime: guest thread 'SceFiosIO /' created (stack=81920, prio=260)
+Runtime: guest thread 'SceFiosZlib0' created (stack=65536, prio=700)
+Runtime: guest thread 'SceFiosZlib1' created (stack=65536, prio=700)
+Runtime: guest thread 'diva_file' created (stack=65536, prio=755)
+Runtime: PlayGo initialized; 82 chunks, all installed locally
+Runtime: guest thread 'diva_cn_gen' created (stack=65536, prio=750)
+Runtime: guest thread 'diva_batch' created (stack=65536, prio=730)
+Runtime: guest thread 'posix' created (stack=65536, prio=700)
+Runtime: guest thread 'posix' created (stack=65536, prio=700)
+Runtime: guest thread 'posix' created (stack=65536, prio=700)
+Runtime: guest thread 'posix' created (stack=65536, prio=700)
+Runtime: guest thread 'PvOsageManager' created (stack=65536, prio=731)
+Runtime: guest thread 'PvOsageManager' created (stack=65536, prio=731)
+Runtime: guest thread 'PvOsageManager' created (stack=65536, prio=731)
+Runtime: guest thread 'PvOsageManager' created (stack=65536, prio=731)
+Runtime: semaphore id=7, attr=1, initial=0, max=1
+Runtime: semaphore id=8, attr=1, initial=0, max=1
+Runtime: semaphore id=9, attr=1, initial=0, max=64
+Runtime: semaphore id=10, attr=1, initial=0, max=64
+Runtime: guest thread 'ObjectCullingThread' created (stack=65536, prio=711)
+Runtime: guest thread 'ObjectCullingThread' created (stack=65536, prio=711)
+Runtime: guest thread 'ObjectCullingThread' created (stack=65536, prio=711)
+Runtime: guest thread 'ObjectCullingThread' created (stack=65536, prio=711)
+Runtime: guest thread 'ObjectCullingThread' created (stack=65536, prio=711)
+Runtime: guest thread 'ObjectCullingThread' created (stack=65536, prio=711)
+Runtime: guest thread 'ObjectCullingThreadManager' created (stack=65536, prio=710)
+Runtime: system module 0xb loaded (host implementation)
+STUB import: mPYgU4oYpuY#F#G (sceNgs2SystemCreateWithAllocator) arg0=0x801723b40
+Runtime: system module 0xa7 loaded (host implementation)
+STUB import: UmCvjSmuZIw#M#N (sceAudio3dInitialize) arg0=0x0
+STUB import: XeDDK0xJWQA#M#N (sceAudio3dPortOpen) arg0=0xff
+STUB import: ucEsi62soTo#M#N (sceAudio3dAudioOutOpen) arg0=0xffffffff
+STUB import: U546k6orxQo#F#G (sceNgs2RackCreateWithAllocator) arg0=0x0
+Ngs2: VoiceControl ERR #1 -> 0x804a0300 (paramId=0x30000000 size=16)
+Ngs2: VoiceControl ERR #2 -> 0x804a0300 (paramId=0x30000005 size=16)
+Ngs2: VoiceControl ERR #3 -> 0x804a0300 (paramId=0x6 size=12)
+Ngs2: VoiceControl ERR #4 -> 0x804a0300 (paramId=0x30000000 size=16)
+Ngs2: VoiceControl ERR #5 -> 0x804a0300 (paramId=0x30000005 size=16)
+Ngs2: VoiceControl ERR #6 -> 0x804a0300 (paramId=0x6 size=12)
+Runtime: guest thread 'posix' created (stack=65536, prio=257)
+STUB import: 9tEwE0GV0qo#M#N (sceAudio3dBedWrite) arg0=0xffffffff
+STUB import: 7NYEzJ9SJbM#M#N (sceAudio3dAudioOutOutput) arg0=0x0
+STUB import: lw0qrdSjZt8#M#N (sceAudio3dPortAdvance) arg0=0xffffffff
+STUB import: VEVhZ9qd4ZY#M#N (sceAudio3dPortPush) arg0=0xffffffff
+Runtime: guest thread 'diva_frame_worker' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_frame_worker' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_frame_worker' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_frame_worker' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_frame_worker' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_frame_worker' created (stack=65536, prio=710)
+Runtime: AppContent parameter 1 = 3
+Runtime: AppContent parameter 1 = 3
+STUB import: BDDZwF5kuTc#o#p (sceUsbStorageInit) arg0=0x0
+STUB import: G7KlmIYFIZc#a#b (sceScreenShotSetParam) arg0=0x801723c00
+STUB import: tIYf0W5VTi8#a#b (sceScreenShotDisable) arg0=0x801723960
+STUB import: 73WQ4Jj0nJI#a#b (sceScreenShotSetOverlayImageWithOrigin) arg0=0x10216fffd0
+STUB import: 2xxUtuC-RzE#a#b (sceScreenShotEnable) arg0=0x801723960
+Runtime: sceSaveData TRACE Initialize                   -> 0x00000000
+STUB import: vFkdkzJgSpw#o#p (sceUsbStorageRegisterCallback) arg0=0x1
+Runtime: semaphore id=11, attr=1, initial=0, max=5
+Runtime: guest thread 'PrepareShadowThread' created (stack=65536, prio=710)
+Runtime: guest thread 'PrepareShadowThread' created (stack=65536, prio=710)
+Runtime: guest thread 'PrepareShadowThread' created (stack=65536, prio=710)
+Runtime: guest thread 'PrepareShadowThread' created (stack=65536, prio=710)
+Runtime: guest thread 'PrepareShadowThread' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_1st_pkgr' created (stack=65536, prio=720)
+Runtime: guest thread 'USB UpdateUsbListThread' created (stack=65536, prio=751)
+STUB import: mryrNITeYvI#o#p (sceUsbStorageGetDeviceList) arg0=0x802cdef90
+STUB import: fJgP+wqifno#libSceDiscMap (name not resolved; see analysis.json import_name_hints) arg0=0x101f203538
+Runtime: guest thread 'trophy_register_context' created (stack=65536, prio=731)
+STUB import: GNcF4oidY0Y#j#k (sceNpTrophyDestroyHandle) arg0=0x2
+STUB import: Nn7zKwnA5q0#N#O (scePlayGoGetToDoList) arg0=0x1
+Runtime: guest thread 'diva_glt_update01' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_glt_update02' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_glt_update03' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_glt_update04' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_glt_update05' created (stack=65536, prio=710)
+STUB import: LHuSmO3SLd8#j#k (sceNpTrophyGetTrophyUnlockState) arg0=0x1
+Runtime: AppContent add-ons reported installed (The Old Hunters, /workspace/xhd-run/user/addcont): 1
+Runtime: AppContent add-ons reported installed (The Old Hunters, /workspace/xhd-run/user/addcont): 1
+Runtime: guest thread 'diva_1st_path' created (stack=65536, prio=720)
+Runtime: guest thread 'diva_1st_txt' created (stack=65536, prio=720)
+Runtime: guest thread 'diva_1st_prm' created (stack=65536, prio=720)
+Runtime: guest thread 'diva_1st_rob' created (stack=65536, prio=720)
+Runtime: guest thread 'diva_1st_rights' created (stack=65536, prio=720)
+Runtime: guest thread 'diva_1st_shd' created (stack=65536, prio=720)
+STUB import: hyVLT2VlOYk#F#G (sceNgs2ParseWaveformData) arg0=0x1056693ac0
+Runtime: SystemService: splash screen hidden
+Guest fault (signal 11) at guest offset 0x610e71, address 0xe84e
+  GPR rax=0x14 rcx=0x2 rdx=0x4 rbx=0 rsp=0x801723be0 rbp=0x801723ce0 rsi=0x2 rdi=0x2e8
+  GPR r8=0 r9=0x13 r10=0x801723d18 r11=0 r12=0x80098ca58 r13=0 r14=0x2c712f48 r15=0x101ac78d60
+  frame[0] pc=guest+0x610e71 ret=guest+0x4f8f26 (fp=0x801723ce0)
+  frame[1] pc=guest+0x4f8f26 ret=guest+0x78cff (fp=0x801723d40)
+  frame[2] pc=guest+0x78cff ret=guest+0x525d1d (fp=0x801723dd0)
+  frame[3] pc=guest+0x525d1d ret=guest+0x76d2d (fp=0x801723e00)
+  frame[4] pc=guest+0x76d2d ret=guest+0x76b78 (fp=0x801723e30)
+  frame[5] pc=guest+0x76b78 ret=guest+0x525655 (fp=0x801723e60)
+  frame[6] pc=guest+0x525655 ret=guest+0x44210e (fp=0x801723e90)
+  frame[7] pc=guest+0x44210e ret=guest+0x5463ff (fp=0x801723f80)
+  frame[8] pc=guest+0x5463ff ret=guest+0xfffffff80040c096 (fp=0x801723fb0)
+  frame[9] pc=guest+0xfffffff80040c096 ret=guest+0xfffffff80040f3fb (fp=0x7fffb8783bd0)
+  XHDCHAIN tls_idx=0 r12=0x80098ca58 table=0x101c181f50 field78=0x101b73b6e0 [field78+0x18]=0
+    field78+0000 = 0x101bfc7990
+    field78+0x08 = 0x101bfc7800
+    field78+0x10 = 0x101b70fc88
+    field78+0x18 = 0
+    field78+0x20 = 0x100000003
+    field78+0x28 = 0
+    field78+0x30 = 0x746c7561666544
+    field78+0x38 = 0
+    field78+0x40 = 0xff0000
+    field78+0x48 = 0
+    field78+0x50 = 0
+    field78+0x58 = 0
+Driver writes: 0 of the last 0 into 0 +0x7fffffffffffffff
+  #2 /lib/x86_64-linux-gnu/libc.so.6+0x45330 (?)
+  #3 0x800610e71

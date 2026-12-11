@@ -1,0 +1,120 @@
+# Prerequisites
+*.d
+
+# Compiled Object files
+*.slo
+*.lo
+*.o
+*.obj
+
+# Precompiled Headers
+*.gch
+*.pch
+
+# Linker files
+*.ilk
+
+# Debugger Files
+*.pdb
+
+# Compiled Dynamic libraries
+*.so
+*.dylib
+*.dll
+*.so.*
+
+# Fortran module files
+*.mod
+*.smod
+
+# Compiled Static libraries
+*.lai
+*.la
+*.a
+*.lib
+
+# Executables
+*.exe
+*.out
+*.app
+
+# Build directories
+[Bb]uild/
+[Bb]uild-*/
+cmake-build-*/
+
+# CMake generated files
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+install_manifest.txt
+compile_commands.json
+
+# Temporary files
+*.tmp
+*.log
+*.bak
+*.swp
+# HANDOFF 的 gdb 实测日志是交接证据，需入库
+!HANDOFF/*.log
+
+# vcpkg
+vcpkg_installed/
+
+# debug information files
+*.dwo
+
+# test output & cache
+Testing/
+.cache/
+
+# HLE 本机测试编译出的二进制（源码 test_hle_*.cpp 仍跟踪）
+port/runtime/test_hle_*
+!port/runtime/test_hle_*.cpp
+port/runtime/test_divax_pm4
+!port/runtime/test_divax_pm4.cpp
+port/runtime/test_divax_bootstrap
+!port/runtime/test_divax_bootstrap.cpp
+port/runtime/test_divax_loader
+!port/runtime/test_divax_loader.cpp
+port/runtime/test_divax_guest_runtime
+!port/runtime/test_divax_guest_runtime.cpp
+port/runtime/test_divax_gfx_translate
+!port/runtime/test_divax_gfx_translate.cpp
+port/runtime/test_divax_end_to_end
+!port/runtime/test_divax_end_to_end.cpp
+port/runtime/test_divax_gnm_pm4
+!port/runtime/test_divax_gnm_pm4.cpp
+
+# 项目构建文件需跟踪（覆盖上面的 Makefile 通用规则）
+!port/runtime/Makefile
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# shader 解密产物（可复现，工具重新生成；manifest 保留）
+data/shader/unique_shdr/
+
+# shader 大产物（可复现，工具重新生成；manifest 保留）
+data/shader/gcn/
+data/shader/spv/
+
+# 本地构建目录 + 顶层第三方大块（可重新拉取）
+# 注意：gpu/third_party/ 是验证引擎构建必需的源码，必须入库；只忽略顶层可重拉的大块。
+/third_party/shadps4/
+build/
+/out/
+
+# 崩溃 core dump（只匹配仓库根目录，避免误伤 gpu/bbnet20/bbsc/core/ 等源码目录）
+/core
+/core.*
+
+# 首帧渲染：中间产物不入库（PNG 结果保留）
+tools/frame_render/*.spv
+data/frame_render/*.ppm
+
+# SEGA logo: C# sprite_probe 构建产物不入库
+tools/sprite_probe/bin/
+tools/sprite_probe/obj/

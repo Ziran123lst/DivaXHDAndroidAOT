@@ -1,0 +1,2530 @@
+From 6991d24cffc0359d00fda0f139d581fb0a492416 Mon Sep 17 00:00:00 2001
+From: Ziran123lst <188415526+Ziran123lst@users.noreply.github.com>
+Date: Wed, 9 Dec 2026 10:42:42 +0800
+Subject: [PATCH 1/2] =?UTF-8?q?feat(hle):=20=E6=96=B0=E5=A2=9E=20libSceVid?=
+ =?UTF-8?q?eoOut=20+=20libSceSystemService=20HLE=20=E6=A8=A1=E5=9D=97=20(1?=
+ =?UTF-8?q?9=20=E5=87=BD=E6=95=B0)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- hle_videoout_system_divax.cpp: 15 VideoOut + 4 SystemService，用 DIVA X 真 NID 注册
+- 语义对齐 shadPS4，BufferAttribute/FlipStatus/ResolutionStatus 布局逐字段核对
+- 显示输出通过 DivaxVideoBackend 抽象类下发，可注入 Vulkan/Turnip 后端
+- 默认记录型空后端（统计 flips），便于本机测试
+- 系统服务事件 FIFO，DivaxPushSystemServiceEvent 注入
+- gamma 浮点参经整数槽位模式传入（HleFn 不带 fp_args 的约定）
+- 统一入口达 62 函数，5 个测试套件共 141 项断言 ALL PASS、零警告
+- 更新 README / 移植进度 / HLE 实现清单文档
+---
+ .gitignore                                    |   1 +
+ README.md                                     |  16 +-
+ ...36\347\216\260\346\270\205\345\215\225.md" |  16 +-
+ ...73\346\244\215\350\277\233\345\272\246.md" |  43 +-
+ port/runtime/Makefile                         |  14 +-
+ port/runtime/hle_divax_all.cpp                |   8 +-
+ port/runtime/hle_videoout_system_divax.cpp    | 406 ++++++++++++++++++
+ port/runtime/include/divaft/hle_divax_all.h   |  10 +-
+ .../divaft/hle_videoout_system_divax.h        |  56 +++
+ port/runtime/test_hle_all.cpp                 |  10 +-
+ port/runtime/test_hle_videoout_system.cpp     | 179 ++++++++
+ 11 files changed, 730 insertions(+), 29 deletions(-)
+ create mode 100644 port/runtime/hle_videoout_system_divax.cpp
+ create mode 100644 port/runtime/include/divaft/hle_videoout_system_divax.h
+ create mode 100644 port/runtime/test_hle_videoout_system.cpp
+
+diff --git a/.gitignore b/.gitignore
+index a8286c04aa546541aa53f9dabf4e63cf1d32e9f4..5aba7816079a2af447b2963d1dbf5a197c12cb75 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -71,6 +71,7 @@ Testing/
+ port/runtime/test_hle_posix_divax
+ port/runtime/test_hle_rtc_sysmodule
+ port/runtime/test_hle_pad_userservice
++port/runtime/test_hle_videoout_system
+ port/runtime/test_hle_all
+ 
+ # 项目构建文件需跟踪（覆盖上面的 Makefile 通用规则）
+diff --git a/README.md b/README.md
+index 951467637bbdf7221d9b058d896abf9c53207189..284847144aa83ef8cd89d24eb99b6264e424bf24 100644
+--- a/README.md
++++ b/README.md
+@@ -3,14 +3,16 @@
+ 参照 [`Ziran123lst/divaft-aot`](https://github.com/Ziran123lst/divaft-aot)
+ （DIVA/FTDX CUSA08053 → Android/ARM64 原生 AOT 移植）建立的移植骨架。
+ 
+-**当前状态：P0–P3 完成，P4 已产出 43 个可编译 HLE 函数。** 已用 AOT 静态重编译产出 DIVA X 的
++**当前状态：P0–P3 完成，P4 已产出 62 个可编译 HLE 函数。** 已用 AOT 静态重编译产出 DIVA X 的
+ **ARM64 native code**（`libbbaot.so`，29.3 MB，27,639 函数，零 lift 失败）。
+ 从 shadPS4 提取 4,303 条 NID 字典，646 个导入的**函数名覆盖率 87.3%**，
+ 生成可对接 `HleWire::LoadContract` 的 `data/contract_divax.tsv`。
+ 
+-**HLE 模块累计 43 个函数**（`port/runtime/`）：posix 23 + rtc 7 + sysmodule 3 + pad 6 + userservice 4，
+-四个测试套件全过、零警告，附统一入口 `hle_divax_all.cpp`。这是真正的代码产物，不只是分析文档。
+-Pad/UserService 模块让游戏能接收玩家输入与用户事件——DIVA 演奏的关键路径。
++**HLE 模块累计 62 个函数**（`port/runtime/`）：posix 23 + rtc 7 + sysmodule 3 + pad 6 + userservice 4
+++ videoout 15 + systemservice 4，五个测试套件全过、零警告，附统一入口 `hle_divax_all.cpp`。
++这是真正的代码产物，不只是分析文档。
++Pad/UserService 让游戏接收玩家输入与用户事件；VideoOut/SystemService 打通**显示输出与系统事件**关键路径，
++并通过可注入的 `DivaxVideoBackend` 对接真实渲染后端。
+ 
+ 两个关键修正：
+ 1. PS4 NID 全局稳定（359 个同名函数中 349 个 NID 相同），10 个例外是参考工程自造。
+@@ -48,17 +50,19 @@ divax-port/
+     ├── ref_contract_CUSA08053.tsv  参考工程 643 条 HLE 契约（复用基线）
+     ├── nid_dict_shadps4.tsv        shadPS4 4303 条 NID→函数名（社区字典）
+     └── contract_divax.tsv          DIVA X 646 条契约，可对接 HleWire ★
+-└── port/runtime/                   ★ 可编译 HLE 模块（累计 43 函数）
++└── port/runtime/                   ★ 可编译 HLE 模块（累计 62 函数）
+     ├── include/divaft/
+     │   ├── hle_posix_divax.h
+     │   ├── hle_rtc_sysmodule_divax.h
+     │   ├── hle_pad_userservice_divax.h
++    │   ├── hle_videoout_system_divax.h
+     │   └── hle_divax_all.h
+     ├── hle_posix_divax.cpp         23 个 posix 函数
+     ├── hle_rtc_sysmodule_divax.cpp 7 rtc + 3 sysmodule
+     ├── hle_pad_userservice_divax.cpp 6 pad + 4 userservice
++    ├── hle_videoout_system_divax.cpp 15 videoout + 4 systemservice
+     ├── hle_divax_all.cpp           统一注册入口
+-    ├── test_hle_*.cpp              4 个测试套件（87 项断言）
++    ├── test_hle_*.cpp              5 个测试套件（141 项断言）
+     └── Makefile                    make test 本机验证
+ ```
+ 
+diff --git "a/docs/HLE\345\256\236\347\216\260\346\270\205\345\215\225.md" "b/docs/HLE\345\256\236\347\216\260\346\270\205\345\215\225.md"
+index d31a4fec6b372b0a518ec4e1f5ce3092b1bd5b3f..3d920e9b61cdd258ae28f165b4232234845b8eff 100644
+--- "a/docs/HLE\345\256\236\347\216\260\346\270\205\345\215\225.md"
++++ "b/docs/HLE\345\256\236\347\216\260\346\270\205\345\215\225.md"
+@@ -1,18 +1,22 @@
+ # DIVA X HLE 实现清单
+ 
+-导入总数 **646** ｜ 来源合并覆盖率 **87.3%** ｜ 已写 HLE **43 个函数**
++导入总数 **646** ｜ 来源合并覆盖率 **87.3%** ｜ 已写 HLE **62 个函数**
+ 
+-## ✅ 已实现并本机验证的 HLE（43 个，`make test` 全过）
++## ✅ 已实现并本机验证的 HLE（62 个，`make test` 全过）
+ 
+ | 模块 | 函数数 | NID 来源 | 语义参考 | 测试 |
+ |---|---:|---|---|---:|
+ | `hle_posix_divax.cpp` | 23 | DIVA X 真 NID | shadPS4 kernel/threads | 18 项 |
+ | `hle_rtc_sysmodule_divax.cpp` | 10 | DIVA X 真 NID | shadPS4 rtc/sysmodule | 20 项 |
+ | `hle_pad_userservice_divax.cpp` | 10 | DIVA X 真 NID | shadPS4 pad/userservice | 41 项 |
+-
+-其中 libScePad 6 个（`scePadInit/Open/Read/ReadState/GetControllerInformation/SetVibration`）、
+-libSceUserService 4 个（`sceUserServiceInitialize/Terminate/GetInitialUser/GetEvent`）。
+-下面「按库统计」里这两库仍标「参考工程 N 个」表示契约来源分类，**实际代码已由上述模块实现**。
++| `hle_videoout_system_divax.cpp` | 19 | DIVA X 真 NID | shadPS4 videoout/systemservice | 52 项 |
++
++- libScePad 6 个（`scePadInit/Open/Read/ReadState/GetControllerInformation/SetVibration`）、
++  libSceUserService 4 个（`sceUserServiceInitialize/Terminate/GetInitialUser/GetEvent`）—— 玩家输入/用户事件。
++- libSceVideoOut 15 个（`sceVideoOutOpen/SetBufferAttribute/RegisterBuffers/SubmitFlip/GetFlipStatus/
++  GetResolutionStatus/...`）、libSceSystemService 4 个 —— **显示输出与系统事件关键路径**，
++  通过 `DivaxVideoBackend` 可注入真实渲染后端。
++下面「按库统计」里这几库仍标「参考工程/shadPS4 N 个」表示契约来源分类，**实际代码已由上述模块实现**。
+ 
+ | 来源 | 数量 | 说明 |
+ |---|---:|---|
+diff --git "a/docs/\347\247\273\346\244\215\350\277\233\345\272\246.md" "b/docs/\347\247\273\346\244\215\350\277\233\345\272\246.md"
+index 0d58918f9fa3e808148592a775972d32aadabe80..ffe71ef6e3a024cf9612ffac8958d1c8fb1631f2 100644
+--- "a/docs/\347\247\273\346\244\215\350\277\233\345\272\246.md"
++++ "b/docs/\347\247\273\346\244\215\350\277\233\345\272\246.md"
+@@ -100,7 +100,7 @@ VStoreNonTemporalPair 1 unit
+ > 记录（记录在案但未写代码）。因此 DIVA X 646 个导入中，**真正有现成代码可复用的
+ > 只有 123 个**，不是之前说的 359。之前"359 条可复用"高估了工作量，特此更正。
+ 
+-## HLE 模块（P4 实证）：累计 43 个函数
++## HLE 模块（P4 实证）：累计 62 个函数
+ 
+ `port/runtime/` 下新增可在**本机编译验证**的 HLE 实现，是真正的代码产物：
+ 
+@@ -109,13 +109,48 @@ VStoreNonTemporalPair 1 unit
+ | `hle_posix_divax.cpp` | 23 | 18 项 | pthread 同步、nanosleep、文件描述符（lazy 创建同步对象） |
+ | `hle_rtc_sysmodule_divax.cpp` | 10 | 20 项 | RTC tick↔DateTime↔time_t、模块加载状态 |
+ | `hle_pad_userservice_divax.cpp` | 10 | 41 项 | OrbisPadData/控制器信息布局、handle 管理、用户事件 FIFO |
+-| `hle_divax_all.cpp` | — | 8 项 | 统一入口，一次注册全部 43 个 |
++| `hle_videoout_system_divax.cpp` | 19 | 52 项 | 显示端口/翻页/分辨率状态、系统服务事件，可注入视频后端 |
++| `hle_divax_all.cpp` | — | 10 项 | 统一入口，一次注册全部 62 个 |
+ 
+-合计 **87 项断言**。
++合计 **141 项断言**。
+ 
+-`make test` 跑四个测试套件：**全部 ALL PASS、零警告、43 个 NID 无覆盖**。
++`make test` 跑五个测试套件：**全部 ALL PASS、零警告、62 个 NID 无覆盖**。
+ RTC tick 往返误差 0µs，`SetTime_t(1577836800)` 精确得到 2020-01-01 00:00:00。
+ 
++### 第三批 HLE 模块细节：`hle_videoout_system_divax.cpp`（2026-12-09）
++
++新增 **libSceVideoOut (15) + libSceSystemService (4) = 19 个函数**，用 DIVA X 真 NID 注册，
++语义对齐 shadPS4 `video_out.cpp` / `systemservice.cpp`。这是游戏**显示输出与系统事件**的关键路径。
++
++| NID | 函数 | 实现要点 |
++|---|---|---|
++| `Up36PTk687E` | `sceVideoOutOpen` | (userId,busType,index,param)→handle，index≠0 报 INVALID_VALUE |
++| `i6-sR91Wt-4` | `sceVideoOutSetBufferAttribute` | 填 BufferAttribute 40B（fmt/tiling/aspect/w/h/pitch/option） |
++| `w3BY+tAEiQY` | `sceVideoOutRegisterBuffers` | 注册显示缓冲地址数组，下发后端 |
++| `N5KDtkIjjJ4` | `sceVideoOutUnregisterBuffers` | 注销缓冲 |
++| `CBiu4mCE1DA` | `sceVideoOutSetFlipRate` | 记录 flip_rate |
++| `U46NwOiJpys` | `sceVideoOutSubmitFlip` | 校验 index∈[-1,15]，计数翻页、下发后端 |
++| `SbU3dwp80lQ` | `sceVideoOutGetFlipStatus` | 填 FlipStatus 64B（count/flip_arg=-1/current_buffer） |
++| `6kPnj51T62Y` | `sceVideoOutGetResolutionStatus` | 填 1920×1080、refresh=59.94Hz(3)、50 inch |
++| `zgXifHT9ErY` | `sceVideoOutIsFlipPending` | 翻页即时完成，恒 0 |
++| `Xru92wHJRmg` / `oNOQn3knW6s` | `AddVblankEvent` / `DeleteVblankEvent` | equeue 有效性校验，记录型成功 |
++| `DYhhWbJSeRg` | `sceVideoOutColorSettingsSetGamma` | gamma∈[0.1,2.0] 写入（fp 位模式经整数槽传入） |
++| `pv9CI5VC+R0` | `sceVideoOutAdjustColor` | 校验 handle/settings |
++| `pjkDsgxli6c` | `sceVideoOutModeSetAny_` | memset 0xFF + size 写回 +0 |
++| `N1bEoJ4SRw4` | `sceVideoOutConfigureOutputMode_` | reserved≠0 报 INVALID_VALUE |
++| `Vo5V8KAwCmk` | `sceSystemServiceHideSplashScreen` | OK |
++| `1n37q1Bvc5Y` | `sceSystemServiceGetDisplaySafeAreaInfo` | 填 ratio=1.0 |
++| `rPo6tV8D9bM` | `sceSystemServiceGetStatus` | 填 event_num/各 bool 标志 |
++| `656LMQSrg6U` | `sceSystemServiceReceiveEvent` | 事件 FIFO，无事件 NO_EVENT；`DivaxPushSystemServiceEvent` 注入 |
++
++设计要点：
++- 显示输出通过 `DivaxVideoBackend` 抽象类下发，runtime 可注入 Vulkan/Turnip 后端；
++  默认用记录型空后端（统计 flips），便于本机测试。统一入口 `RegisterAllDivaxHle` 也接受 backend 参数。
++- 结构体布局逐字段对齐 shadPS4 `video_out.h` / `buffer.h`（BufferAttribute 40B、FlipStatus 64B、
++  ResolutionStatus 44B），错误码覆盖 INVALID_VALUE/ADDRESS/INDEX/HANDLE/EQUEUE/NO_EVENT。
++
++验证结果（`make test`）：`VideoOut 15 + SystemService 4` 全部注册、52 项断言 ALL PASS、零警告。
++
+ ### 第二批 HLE 模块细节：`hle_pad_userservice_divax.cpp`（2026-12-09）
+ 
+ 新增 **libScePad (6) + libSceUserService (4) = 10 个函数**，用 DIVA X 真 NID 注册，
+diff --git a/port/runtime/Makefile b/port/runtime/Makefile
+index d2cf5a84023e3c561da309984f2825becea7a371..702df674151f6f110d885647cd279fd06dbc2f89 100644
+--- a/port/runtime/Makefile
++++ b/port/runtime/Makefile
+@@ -8,11 +8,11 @@ INC = $(addprefix -I,$(REF)/include include)
+ WIRE = $(REF)/hle_wire.cpp
+ CONTRACT = ../../data/contract_divax.tsv
+ 
+-.PHONY: all test posix rtc paduserservice allmods clean
++.PHONY: all test posix rtc paduserservice videoout allmods clean
+ 
+ all: test
+ 
+-test: posix rtc paduserservice allmods
++test: posix rtc paduserservice videoout allmods
+ 
+ posix: test_hle_posix_divax
+ 	./test_hle_posix_divax $(CONTRACT)
+@@ -23,6 +23,9 @@ rtc: test_hle_rtc_sysmodule
+ paduserservice: test_hle_pad_userservice
+ 	./test_hle_pad_userservice $(CONTRACT)
+ 
++videoout: test_hle_videoout_system
++	./test_hle_videoout_system $(CONTRACT)
++
+ allmods: test_hle_all
+ 	./test_hle_all $(CONTRACT)
+ 
+@@ -35,8 +38,11 @@ test_hle_rtc_sysmodule: test_hle_rtc_sysmodule.cpp hle_rtc_sysmodule_divax.cpp $
+ test_hle_pad_userservice: test_hle_pad_userservice.cpp hle_pad_userservice_divax.cpp $(WIRE)
+ 	$(CXX) $(CXXFLAGS) $(INC) $^ -o $@
+ 
+-test_hle_all: test_hle_all.cpp hle_divax_all.cpp hle_posix_divax.cpp hle_rtc_sysmodule_divax.cpp hle_pad_userservice_divax.cpp $(WIRE)
++test_hle_videoout_system: test_hle_videoout_system.cpp hle_videoout_system_divax.cpp $(WIRE)
++	$(CXX) $(CXXFLAGS) $(INC) $^ -o $@
++
++test_hle_all: test_hle_all.cpp hle_divax_all.cpp hle_posix_divax.cpp hle_rtc_sysmodule_divax.cpp hle_pad_userservice_divax.cpp hle_videoout_system_divax.cpp $(WIRE)
+ 	$(CXX) $(CXXFLAGS) $(INC) $^ -o $@
+ 
+ clean:
+-	rm -f test_hle_posix_divax test_hle_rtc_sysmodule test_hle_pad_userservice test_hle_all
++	rm -f test_hle_posix_divax test_hle_rtc_sysmodule test_hle_pad_userservice test_hle_videoout_system test_hle_all
+diff --git a/port/runtime/hle_divax_all.cpp b/port/runtime/hle_divax_all.cpp
+index 04cccf9ec7f9a5c2c92cfabf0bfa37d4d0e14b0f..d89bf9c7fca93009230dca12407a58bad913cded 100644
+--- a/port/runtime/hle_divax_all.cpp
++++ b/port/runtime/hle_divax_all.cpp
+@@ -5,15 +5,19 @@
+ #include "divaft/hle_posix_divax.h"
+ #include "divaft/hle_rtc_sysmodule_divax.h"
+ #include "divaft/hle_pad_userservice_divax.h"
++#include "divaft/hle_videoout_system_divax.h"
+ 
+ namespace divaft {
+ 
+-size_t RegisterAllDivaxHle(HleWire& wire, DivaxPadSource pad_source) {
++size_t RegisterAllDivaxHle(HleWire& wire, DivaxPadSource pad_source,
++                           DivaxVideoBackend* backend) {
+   return RegisterPosixDivaxHle(wire)
+        + RegisterRtcDivaxHle(wire)
+        + RegisterSysmoduleDivaxHle(wire)
+        + RegisterPadDivaxHle(wire, pad_source)
+-       + RegisterUserServiceDivaxHle(wire);
++       + RegisterUserServiceDivaxHle(wire)
++       + RegisterVideoOutDivaxHle(wire, backend)
++       + RegisterSystemServiceDivaxHle(wire);
+ }
+ 
+ }  // namespace divaft
+diff --git a/port/runtime/hle_videoout_system_divax.cpp b/port/runtime/hle_videoout_system_divax.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..50ece5f695c4df8bbc928617a7953a796d8369cc
+--- /dev/null
++++ b/port/runtime/hle_videoout_system_divax.cpp
+@@ -0,0 +1,406 @@
++// divax-port — libSceVideoOut + libSceSystemService HLE（DIVA X / CUSA02908）
++//
++// NID 来自 DIVA X 导入分析（contract_divax.tsv），与 shadPS4 Export 完全一致。
++// 语义/布局参考 shadPS4 videoout 与 systemservice。用宿主标准库重写，可本机测试。
++//
++// ── 错误码（32 位负数，返回时符号扩展到 uint64）──────────────────────────────
++//   ORBIS_VIDEO_OUT_ERROR_INVALID_VALUE      0x80290001
++//   ORBIS_VIDEO_OUT_ERROR_INVALID_ADDRESS    0x80290002
++//   ORBIS_VIDEO_OUT_ERROR_INVALID_INDEX      0x8029000A
++//   ORBIS_VIDEO_OUT_ERROR_INVALID_HANDLE     0x8029000B
++//   ORBIS_VIDEO_OUT_ERROR_INVALID_EVENT_QUEUE 0x8029000C
++//   ORBIS_SYSTEM_SERVICE_ERROR_PARAMETER     0x80A10003
++//   ORBIS_SYSTEM_SERVICE_ERROR_NO_EVENT      0x80A10004
++//
++// ── 关键结构布局（shadPS4 x86-64 小端）──────────────────────────────────────
++//   BufferAttribute(40B): +0 pixel_format +4 tiling +8 aspect(i32) +12 w +16 h
++//                         +20 pitch +24 option +28 reserved0(u32) +32 reserved1(u64)
++//   FlipStatus(64B):      +0 count(u64) +8 process_time(u64) +16 tsc(u64)
++//                         +24 flip_arg(i64=-1) +32 submit_tsc(u64) +40 reserved0(u64)
++//                         +48 gc_queue_num(i32) +52 flip_pending_num(i32)
++//                         +56 current_buffer(i32=-1) +60 reserved1(u32)
++//   ResolutionStatus(44B):+0 full_w +4 full_h +8 pane_w +12 pane_h +16 refresh(u64=3)
++//                         +24 screen_inch(f32=50) +28 flags(u16) +30 reserved(u16) +32 reserved[3](u32)
++//   ColorSettings(16B):   +0 gamma(f32) +4 reserved[3](u32)
++//   SysServiceStatus:     +0 event_num(i32) +4..9 各 bool 标志
++//   SysServiceSafeArea(132B): +0 ratio(f32=1.0) +4 reserved[128]
++//
++// SPDX-License-Identifier: GPL-2.0-or-later
++#include "divaft/hle_videoout_system_divax.h"
++
++#include <cstring>
++#include <cstdint>
++#include <ctime>
++#include <mutex>
++#include <deque>
++#include <vector>
++
++namespace divaft {
++namespace {
++
++constexpr int ORBIS_OK = 0;
++constexpr int32_t ERR_INVALID_VALUE = static_cast<int32_t>(0x80290001u);
++constexpr int32_t ERR_INVALID_ADDRESS = static_cast<int32_t>(0x80290002u);
++constexpr int32_t ERR_INVALID_INDEX = static_cast<int32_t>(0x8029000Au);
++constexpr int32_t ERR_INVALID_HANDLE = static_cast<int32_t>(0x8029000Bu);
++constexpr int32_t ERR_INVALID_EQUEUE = static_cast<int32_t>(0x8029000Cu);
++constexpr int32_t ERR_SS_PARAMETER = static_cast<int32_t>(0x80A10003u);
++constexpr int32_t ERR_SS_NO_EVENT = static_cast<int32_t>(0x80A10004u);
++
++uint64_t Err(int32_t e) {
++  return static_cast<uint64_t>(static_cast<int64_t>(e));
++}
++
++// ── 记录型空后端（默认）──────────────────────────────────────────────────────
++class NullVideoBackend final : public DivaxVideoBackend {
++ public:
++  bool Open(uint32_t w, uint32_t h) override { w_ = w; h_ = h; open_ = true; return true; }
++  void Close() override { open_ = false; }
++  void SetBufferAttribute(const DivaxBufferAttr& a) override { attr_ = a; }
++  void RegisterBuffers(uint32_t, const uint64_t*, uint32_t num) override { buffers_ += num; }
++  void UnregisterBuffers(uint32_t) override {}
++  void Flip(int32_t, int64_t) override { ++flips_; }
++  void WaitVblank() override { ++vblanks_; }
++  uint64_t flips() const override { return flips_; }
++  uint64_t cmdbufs() const override { return 0; }
++  uint32_t width() const { return w_; }
++  uint32_t height() const { return h_; }
++  bool is_open() const { return open_; }
++  DivaxBufferAttr attr() const { return attr_; }
++ private:
++  uint32_t w_ = 0, h_ = 0;
++  bool open_ = false;
++  DivaxBufferAttr attr_;
++  uint64_t flips_ = 0, buffers_ = 0, vblanks_ = 0;
++};
++
++// ── VideoOut 端口状态 ────────────────────────────────────────────────────────
++struct Port {
++  bool is_open = true;
++  int32_t flip_rate = 0;
++  uint64_t flip_count = 0;
++  int32_t current_buffer = -1;
++  bool registered = false;
++  DivaxBufferAttr attr;
++};
++
++std::mutex g_vo_mu;
++int32_t g_next_handle = 1;
++std::vector<Port> g_ports;  // index = handle - 1
++DivaxVideoBackend* g_backend = nullptr;
++NullVideoBackend g_null_backend;
++
++DivaxVideoBackend& Backend() { return g_backend ? *g_backend : g_null_backend; }
++
++Port* GetPort(int32_t handle) {
++  if (handle < 1) return nullptr;
++  size_t idx = static_cast<size_t>(handle - 1);
++  if (idx >= g_ports.size()) return nullptr;
++  return &g_ports[idx];
++}
++
++// ── SystemService 事件队列 ───────────────────────────────────────────────────
++std::mutex g_ss_mu;
++struct SsEvent {
++  int32_t event_type;
++  std::vector<uint8_t> param;
++};
++std::deque<SsEvent> g_ss_events;
++
++void FillResolutionStatus(uint8_t* d) {
++  std::memset(d, 0, 44);
++  *reinterpret_cast<int32_t*>(d + 0) = 1920;   // full_width
++  *reinterpret_cast<int32_t*>(d + 4) = 1080;   // full_height
++  *reinterpret_cast<int32_t*>(d + 8) = 1920;   // pane_width
++  *reinterpret_cast<int32_t*>(d + 12) = 1080;  // pane_height
++  *reinterpret_cast<uint64_t*>(d + 16) = 3;    // refresh_rate = 59.94Hz
++  *reinterpret_cast<float*>(d + 24) = 50.0f;   // screen_size_in_inch
++}
++
++void FillFlipStatus(uint8_t* d, const Port& port) {
++  std::memset(d, 0, 64);
++  *reinterpret_cast<uint64_t*>(d + 0) = port.flip_count;   // count
++  *reinterpret_cast<int64_t*>(d + 24) = -1;                // flip_arg
++  *reinterpret_cast<int32_t*>(d + 48) = 0;                 // gc_queue_num
++  *reinterpret_cast<int32_t*>(d + 52) = 0;                 // flip_pending_num
++  *reinterpret_cast<int32_t*>(d + 56) = port.current_buffer;
++}
++
++}  // namespace
++
++// ════════════════════════ libSceVideoOut ════════════════════════════════════
++size_t RegisterVideoOutDivaxHle(HleWire& wire, DivaxVideoBackend* backend) {
++  g_backend = backend;
++  size_t n = 0;
++  auto reg = [&](const char* nid, HleFn fn) {
++    wire.Register(nid, "libSceVideoOut", nid, std::move(fn));
++    ++n;
++  };
++
++  // sceVideoOutOpen(userId, busType, index, param) -> handle
++  reg("Up36PTk687E", [](const uint64_t* a, unsigned) -> uint64_t {
++    int32_t bus_type = static_cast<int32_t>(a[1]);
++    int32_t index = static_cast<int32_t>(a[2]);
++    (void)bus_type;  // shadPS4 ASSERT(busType==MAIN)，本机宽松处理
++    if (index != 0) return Err(ERR_INVALID_VALUE);
++    std::lock_guard<std::mutex> lk(g_vo_mu);
++    if (g_ports.size() >= 4) return Err(0x80290009);  // RESOURCE_BUSY
++    int32_t handle = g_next_handle++;
++    g_ports.push_back(Port{});
++    // 默认 1920x1080；实际尺寸由后续 SetBufferAttribute 更新
++    Backend().Open(1920, 1080);
++    return static_cast<uint64_t>(handle);
++  });
++
++  // sceVideoOutSetBufferAttribute(attr*, pixelFormat, tiling, aspect, w, h, pitch)
++  reg("i6-sR91Wt-4", [](const uint64_t* a, unsigned) -> uint64_t {
++    uint64_t out = a[0];
++    if (!out) return Err(ERR_INVALID_ADDRESS);
++    DivaxBufferAttr attr;
++    attr.pixel_format = static_cast<uint32_t>(a[1]);
++    attr.tiling_mode = static_cast<uint32_t>(a[2]);
++    attr.aspect_ratio = static_cast<int32_t>(a[3]);
++    attr.width = static_cast<uint32_t>(a[4]);
++    attr.height = static_cast<uint32_t>(a[5]);
++    attr.pitch_in_pixel = static_cast<uint32_t>(a[6]);
++    // 填 guest BufferAttribute（40B）
++    uint8_t* d = reinterpret_cast<uint8_t*>(out);
++    std::memset(d, 0, 40);
++    *reinterpret_cast<uint32_t*>(d + 0) = attr.pixel_format;
++    *reinterpret_cast<uint32_t*>(d + 4) = attr.tiling_mode;
++    *reinterpret_cast<int32_t*>(d + 8) = attr.aspect_ratio;
++    *reinterpret_cast<uint32_t*>(d + 12) = attr.width;
++    *reinterpret_cast<uint32_t*>(d + 16) = attr.height;
++    *reinterpret_cast<uint32_t*>(d + 20) = attr.pitch_in_pixel;
++    // option=0 (NONE)
++    std::lock_guard<std::mutex> lk(g_vo_mu);
++    // 更新最近打开的端口属性；后端也接收
++    if (!g_ports.empty()) g_ports.back().attr = attr;
++    Backend().SetBufferAttribute(attr);
++    return ORBIS_OK;
++  });
++
++  // sceVideoOutRegisterBuffers(handle, startIndex, addresses, bufferNum, attr*)
++  reg("w3BY+tAEiQY", [](const uint64_t* a, unsigned) -> uint64_t {
++    int32_t handle = static_cast<int32_t>(a[0]);
++    int32_t start = static_cast<int32_t>(a[1]);
++    uint64_t addrs = a[2];
++    int32_t num = static_cast<int32_t>(a[3]);
++    if (!addrs || !a[4]) return Err(ERR_INVALID_ADDRESS);
++    std::lock_guard<std::mutex> lk(g_vo_mu);
++    Port* port = GetPort(handle);
++    if (!port || !port->is_open) return Err(ERR_INVALID_HANDLE);
++    port->registered = true;
++    Backend().RegisterBuffers(static_cast<uint32_t>(start),
++                              reinterpret_cast<const uint64_t*>(addrs),
++                              static_cast<uint32_t>(num));
++    return ORBIS_OK;
++  });
++
++  // sceVideoOutUnregisterBuffers(handle, attributeIndex)
++  reg("N5KDtkIjjJ4", [](const uint64_t* a, unsigned) -> uint64_t {
++    int32_t handle = static_cast<int32_t>(a[0]);
++    std::lock_guard<std::mutex> lk(g_vo_mu);
++    Port* port = GetPort(handle);
++    if (!port || !port->is_open) return Err(ERR_INVALID_HANDLE);
++    port->registered = false;
++    Backend().UnregisterBuffers(static_cast<uint32_t>(a[1]));
++    return ORBIS_OK;
++  });
++
++  // sceVideoOutSetFlipRate(handle, rate)
++  reg("CBiu4mCE1DA", [](const uint64_t* a, unsigned) -> uint64_t {
++    std::lock_guard<std::mutex> lk(g_vo_mu);
++    Port* port = GetPort(static_cast<int32_t>(a[0]));
++    if (!port) return Err(ERR_INVALID_HANDLE);
++    port->flip_rate = static_cast<int32_t>(a[1]);
++    return ORBIS_OK;
++  });
++
++  // sceVideoOutIsFlipPending(handle) -> pending 数（本机翻页即时完成，恒 0）
++  reg("zgXifHT9ErY", [](const uint64_t* a, unsigned) -> uint64_t {
++    std::lock_guard<std::mutex> lk(g_vo_mu);
++    Port* port = GetPort(static_cast<int32_t>(a[0]));
++    if (!port) return Err(ERR_INVALID_HANDLE);
++    return 0;
++  });
++
++  // sceVideoOutSubmitFlip(handle, bufferIndex, flipMode, flipArg)
++  reg("U46NwOiJpys", [](const uint64_t* a, unsigned) -> uint64_t {
++    int32_t handle = static_cast<int32_t>(a[0]);
++    int32_t buffer_index = static_cast<int32_t>(a[1]);
++    int64_t flip_arg = static_cast<int64_t>(a[3]);
++    if (buffer_index < -1 || buffer_index > 15) return Err(ERR_INVALID_INDEX);
++    std::lock_guard<std::mutex> lk(g_vo_mu);
++    Port* port = GetPort(handle);
++    if (!port) return Err(ERR_INVALID_HANDLE);
++    ++port->flip_count;
++    port->current_buffer = buffer_index;
++    Backend().Flip(buffer_index, flip_arg);
++    return ORBIS_OK;
++  });
++
++  // sceVideoOutGetFlipStatus(handle, status*)
++  reg("SbU3dwp80lQ", [](const uint64_t* a, unsigned) -> uint64_t {
++    uint64_t status = a[1];
++    if (!status) return Err(ERR_INVALID_ADDRESS);
++    std::lock_guard<std::mutex> lk(g_vo_mu);
++    Port* port = GetPort(static_cast<int32_t>(a[0]));
++    if (!port) return Err(ERR_INVALID_HANDLE);
++    FillFlipStatus(reinterpret_cast<uint8_t*>(status), *port);
++    return ORBIS_OK;
++  });
++
++  // sceVideoOutGetResolutionStatus(handle, status*)
++  reg("6kPnj51T62Y", [](const uint64_t* a, unsigned) -> uint64_t {
++    uint64_t status = a[1];
++    if (!status) return Err(ERR_INVALID_ADDRESS);
++    std::lock_guard<std::mutex> lk(g_vo_mu);
++    Port* port = GetPort(static_cast<int32_t>(a[0]));
++    if (!port || !port->is_open) return Err(ERR_INVALID_HANDLE);
++    FillResolutionStatus(reinterpret_cast<uint8_t*>(status));
++    return ORBIS_OK;
++  });
++
++  // sceVideoOutAddVblankEvent(eq, handle, udata)
++  reg("Xru92wHJRmg", [](const uint64_t* a, unsigned) -> uint64_t {
++    int32_t equeue = static_cast<int32_t>(a[0]);
++    int32_t handle = static_cast<int32_t>(a[1]);
++    if (equeue == 0) return Err(ERR_INVALID_EQUEUE);
++    std::lock_guard<std::mutex> lk(g_vo_mu);
++    Port* port = GetPort(handle);
++    if (!port) return Err(ERR_INVALID_HANDLE);
++    return ORBIS_OK;  // 无 equeue 实体，记录型成功
++  });
++
++  // sceVideoOutDeleteVblankEvent(eq, handle)
++  reg("oNOQn3knW6s", [](const uint64_t* a, unsigned) -> uint64_t {
++    int32_t equeue = static_cast<int32_t>(a[0]);
++    int32_t handle = static_cast<int32_t>(a[1]);
++    if (equeue == 0) return Err(ERR_INVALID_EQUEUE);
++    std::lock_guard<std::mutex> lk(g_vo_mu);
++    if (!GetPort(handle)) return Err(ERR_INVALID_HANDLE);
++    return ORBIS_OK;
++  });
++
++  // sceVideoOutColorSettingsSetGamma(settings*, gamma)
++  reg("DYhhWbJSeRg", [](const uint64_t* a, unsigned) -> uint64_t {
++    uint64_t settings = a[0];
++    if (!settings) return Err(ERR_INVALID_ADDRESS);
++    float gamma = 0.0f;
++    std::memcpy(&gamma, &a[1], sizeof(float));  // gamma 以 fp 位模式放在整数参
++    if (gamma < 0.1f || gamma > 2.0f) return Err(ERR_INVALID_VALUE);
++    *reinterpret_cast<float*>(settings) = gamma;
++    return ORBIS_OK;
++  });
++
++  // sceVideoOutAdjustColor(handle, settings*)
++  reg("pv9CI5VC+R0", [](const uint64_t* a, unsigned) -> uint64_t {
++    int32_t handle = static_cast<int32_t>(a[0]);
++    uint64_t settings = a[1];
++    if (!settings) return Err(ERR_INVALID_ADDRESS);
++    std::lock_guard<std::mutex> lk(g_vo_mu);
++    if (!GetPort(handle)) return Err(ERR_INVALID_HANDLE);
++    return ORBIS_OK;
++  });
++
++  // sceVideoOutModeSetAny_(mode*, size) — memset 0xFF，mode->size = size
++  reg("pjkDsgxli6c", [](const uint64_t* a, unsigned) -> uint64_t {
++    uint64_t mode = a[0];
++    uint32_t size = static_cast<uint32_t>(a[1]);
++    if (!mode) return ORBIS_OK;
++    std::memset(reinterpret_cast<void*>(mode), 0xFF, size);
++    *reinterpret_cast<uint32_t*>(mode) = size;
++    return ORBIS_OK;
++  });
++
++  // sceVideoOutConfigureOutputMode_(handle, reserved, mode*, options, size_mode, size_options)
++  reg("N1bEoJ4SRw4", [](const uint64_t* a, unsigned) -> uint64_t {
++    int32_t handle = static_cast<int32_t>(a[0]);
++    uint32_t reserved = static_cast<uint32_t>(a[1]);
++    uint64_t mode = a[2];
++    if (reserved != 0 || !mode) return Err(ERR_INVALID_VALUE);
++    std::lock_guard<std::mutex> lk(g_vo_mu);
++    if (!GetPort(handle)) return Err(ERR_INVALID_HANDLE);
++    return ORBIS_OK;  // 接受 Any/Bt2020PQ，本机不区分 HDR
++  });
++
++  return n;
++}
++
++// ════════════════════════ libSceSystemService ═══════════════════════════════
++size_t RegisterSystemServiceDivaxHle(HleWire& wire) {
++  size_t n = 0;
++  auto reg = [&](const char* nid, HleFn fn) {
++    wire.Register(nid, "libSceSystemService", nid, std::move(fn));
++    ++n;
++  };
++
++  // sceSystemServiceHideSplashScreen() -> OK
++  reg("Vo5V8KAwCmk", [](const uint64_t*, unsigned) -> uint64_t { return ORBIS_OK; });
++
++  // sceSystemServiceGetDisplaySafeAreaInfo(info*) -> ratio=1.0
++  reg("1n37q1Bvc5Y", [](const uint64_t* a, unsigned) -> uint64_t {
++    uint64_t out = a[0];
++    if (!out) return Err(ERR_SS_PARAMETER);
++    uint8_t* d = reinterpret_cast<uint8_t*>(out);
++    std::memset(d, 0, 132);
++    *reinterpret_cast<float*>(d) = 1.0f;
++    return ORBIS_OK;
++  });
++
++  // sceSystemServiceGetStatus(status*)
++  reg("rPo6tV8D9bM", [](const uint64_t* a, unsigned) -> uint64_t {
++    uint64_t out = a[0];
++    if (!out) return Err(ERR_SS_PARAMETER);
++    uint8_t* d = reinterpret_cast<uint8_t*>(out);
++    std::memset(d, 0, 16);
++    {
++      std::lock_guard<std::mutex> lk(g_ss_mu);
++      *reinterpret_cast<int32_t*>(d + 0) = static_cast<int32_t>(g_ss_events.size());
++    }
++    d[6] = 1;  // is_cpu_mode7_cpu_normal = true
++    return ORBIS_OK;
++  });
++
++  // sceSystemServiceReceiveEvent(event*) -> FIFO，无事件 NO_EVENT
++  reg("656LMQSrg6U", [](const uint64_t* a, unsigned) -> uint64_t {
++    uint64_t out = a[0];
++    if (!out) return Err(ERR_SS_PARAMETER);
++    std::lock_guard<std::mutex> lk(g_ss_mu);
++    if (g_ss_events.empty()) return Err(ERR_SS_NO_EVENT);
++    SsEvent e = std::move(g_ss_events.front());
++    g_ss_events.pop_front();
++    uint8_t* d = reinterpret_cast<uint8_t*>(out);
++    *reinterpret_cast<int32_t*>(d) = e.event_type;
++    if (!e.param.empty()) {
++      std::memcpy(d + 4, e.param.data(), e.param.size());
++    }
++    return ORBIS_OK;
++  });
++
++  return n;
++}
++
++void DivaxPushSystemServiceEvent(int32_t event_type, const void* param, uint32_t param_size) {
++  SsEvent e;
++  e.event_type = event_type;
++  if (param && param_size) {
++    e.param.resize(param_size);
++    std::memcpy(e.param.data(), param, param_size);
++  }
++  std::lock_guard<std::mutex> lk(g_ss_mu);
++  g_ss_events.push_back(std::move(e));
++}
++
++uint64_t DivaxVideoFlipCount() {
++  if (g_backend) return 0;
++  return g_null_backend.flips();
++}
++
++uint64_t DivaxVideoCmdBufCount() {
++  if (g_backend) return 0;
++  return g_null_backend.cmdbufs();
++}
++
++}  // namespace divaft
+diff --git a/port/runtime/include/divaft/hle_divax_all.h b/port/runtime/include/divaft/hle_divax_all.h
+index 8f708287b98eafaebdc69f9782aa12948c3e9ee3..bb2a784813eeedf695bc3d1d35eb3670e3fb55a5 100644
+--- a/port/runtime/include/divaft/hle_divax_all.h
++++ b/port/runtime/include/divaft/hle_divax_all.h
+@@ -1,17 +1,21 @@
+ // divax-port — DIVA X HLE 统一注册入口
+-// 一次性注册所有已实现的 DIVA X HLE 模块（当前 43 个函数）。
++// 一次性注册所有已实现的 DIVA X HLE 模块（当前 62 个函数）。
+ // SPDX-License-Identifier: GPL-2.0-or-later
+ #pragma once
+ 
+ #include "divaft/hle_wire.h"
+ #include "divaft/hle_pad_userservice_divax.h"
++#include "divaft/hle_videoout_system_divax.h"
+ 
+ namespace divaft {
+ 
+ // 注册全部已实现的 DIVA X HLE 函数，返回总注册数。
+ // 当前覆盖：libScePosix (23) + libSceRtc (7) + libSceSysmodule (3)
+-//         + libScePad (6) + libSceUserService (4) = 43。
++//         + libScePad (6) + libSceUserService (4)
++//         + libSceVideoOut (15) + libSceSystemService (4) = 62。
+ // pad_source 可为 nullptr（Pad 用默认「已连接无输入」状态）。
+-size_t RegisterAllDivaxHle(HleWire& wire, DivaxPadSource pad_source = nullptr);
++// backend 可为 nullptr（VideoOut 用内部记录型空后端）。
++size_t RegisterAllDivaxHle(HleWire& wire, DivaxPadSource pad_source = nullptr,
++                           DivaxVideoBackend* backend = nullptr);
+ 
+ }  // namespace divaft
+diff --git a/port/runtime/include/divaft/hle_videoout_system_divax.h b/port/runtime/include/divaft/hle_videoout_system_divax.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..056777d250eda85c65f35288faa9f8b5f3cd44e2
+--- /dev/null
++++ b/port/runtime/include/divaft/hle_videoout_system_divax.h
+@@ -0,0 +1,56 @@
++// divax-port — libSceVideoOut + libSceSystemService HLE（DIVA X / CUSA02908）
++// 用 DIVA X 的真 NID 注册。语义参考 shadPS4：
++//   src/core/libraries/videoout/{video_out.cpp,video_out.h,buffer.h,videoout_error.h}
++//   src/core/libraries/system/{systemservice.cpp,systemservice.h,systemservice_error.h}
++// 结构体布局、错误码与 shadPS4 对齐。显示输出通过可注入后端下发，可本机测试。
++// SPDX-License-Identifier: GPL-2.0-or-later
++#pragma once
++
++#include "divaft/hle_wire.h"
++
++#include <cstdint>
++
++namespace divaft {
++
++// 显示后端抽象：VideoOut HLE 把 open/注册缓冲/翻页/同步下发到此接口。
++// runtime 可注入真正的 Vulkan/Turnip 后端；不注入则用一个记录型空后端。
++struct DivaxBufferAttr {
++  uint32_t pixel_format = 0;
++  uint32_t tiling_mode = 0;
++  int32_t aspect_ratio = 0;
++  uint32_t width = 1920;
++  uint32_t height = 1080;
++  uint32_t pitch_in_pixel = 1920;
++};
++
++class DivaxVideoBackend {
++ public:
++  virtual ~DivaxVideoBackend() = default;
++  virtual bool Open(uint32_t width, uint32_t height) = 0;
++  virtual void Close() = 0;
++  virtual void SetBufferAttribute(const DivaxBufferAttr& attr) = 0;
++  virtual void RegisterBuffers(uint32_t start_index, const uint64_t* addrs, uint32_t num) = 0;
++  virtual void UnregisterBuffers(uint32_t attr_index) = 0;
++  virtual void Flip(int32_t buffer_index, int64_t flip_arg) = 0;
++  virtual void WaitVblank() = 0;
++  // 统计（供测试与 runtime 观察）
++  virtual uint64_t flips() const = 0;
++  virtual uint64_t cmdbufs() const = 0;
++};
++
++// 注册 libSceVideoOut（15 个）+ libSceSystemService（4 个），使用 DIVA X NID。
++// backend 可为 nullptr（用内部记录型空后端）。返回成功注册条数。
++size_t RegisterVideoOutDivaxHle(HleWire& wire, DivaxVideoBackend* backend = nullptr);
++size_t RegisterSystemServiceDivaxHle(HleWire& wire);
++
++// 供 runtime 注入系统服务事件。event_type 见 shadPS4 OrbisSystemServiceEventType
++// （如 0x10000006=UrlOpen, 0x10000007=LaunchApp）。sceSystemServiceReceiveEvent 按 FIFO 取。
++// param 指向事件参数区（会被拷贝，最多 param_size 字节；内部结构由调用方按 shadPS4 布局构造）。
++void DivaxPushSystemServiceEvent(int32_t event_type, const void* param, uint32_t param_size);
++
++// 供 runtime 观察翻页/命令缓冲计数（用注入的 backend 时直接读 backend）。
++// 返回内部空后端的计数（若注入了 backend，这两个返回 0，直接查 backend）。
++uint64_t DivaxVideoFlipCount();
++uint64_t DivaxVideoCmdBufCount();
++
++}  // namespace divaft
+diff --git a/port/runtime/test_hle_all.cpp b/port/runtime/test_hle_all.cpp
+index a1b6352ff5ef45c1cfe7b745f3748e88c8576054..cf67598cacbd4da8a75f701fca253e49a326fb01 100644
+--- a/port/runtime/test_hle_all.cpp
++++ b/port/runtime/test_hle_all.cpp
+@@ -1,4 +1,4 @@
+-// 统一入口测试：43 个 HLE 函数全部注册、NID 无重复
++// 统一入口测试：62 个 HLE 函数全部注册、NID 无重复
+ #include "divaft/hle_divax_all.h"
+ #include "divaft/hle_wire.h"
+ 
+@@ -20,15 +20,17 @@ int main(int argc, char** argv) {
+ 
+   size_t n = RegisterAllDivaxHle(wire);
+   std::printf("  统一入口注册: %zu\n", n);
+-  CHECK(n == 43, "注册 43 个函数 (posix 23 + rtc 7 + sysmodule 3 + pad 6 + userservice 4)");
+-  CHECK(wire.registered() == 43, "HleWire 绑定数 = 43（无覆盖）");
++  CHECK(n == 62, "注册 62 个函数 (posix 23 + rtc 7 + sysmodule 3 + pad 6 + userservice 4 + videoout 15 + systemservice 4)");
++  CHECK(wire.registered() == 62, "HleWire 绑定数 = 62（无覆盖）");
+ 
+-  // 抽查五个库各一个 NID
++  // 抽查七个库各一个 NID
+   CHECK(wire.Resolve("7H0iTOciTLo") != nullptr, "posix: mutex_lock 已绑定");
+   CHECK(wire.Resolve("18B2NS1y9UU") != nullptr, "rtc: GetCurrentTick 已绑定");
+   CHECK(wire.Resolve("fMP5NHUOaMk") != nullptr, "sysmodule: IsLoaded 已绑定");
+   CHECK(wire.Resolve("hv1luiJrqQM") != nullptr, "pad: scePadInit 已绑定");
+   CHECK(wire.Resolve("CdWp0oHWGr0") != nullptr, "userservice: GetInitialUser 已绑定");
++  CHECK(wire.Resolve("Up36PTk687E") != nullptr, "videoout: sceVideoOutOpen 已绑定");
++  CHECK(wire.Resolve("Vo5V8KAwCmk") != nullptr, "systemservice: HideSplashScreen 已绑定");
+ 
+   std::printf("\n结果: %s (%d 失败)\n", failures ? "FAILED" : "ALL PASS", failures);
+   return failures ? 1 : 0;
+diff --git a/port/runtime/test_hle_videoout_system.cpp b/port/runtime/test_hle_videoout_system.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..d4f6cd099fe064edbb3d8dfb74874bcd538a6ad6
+--- /dev/null
++++ b/port/runtime/test_hle_videoout_system.cpp
+@@ -0,0 +1,179 @@
++// 单元测试：DIVA X libSceVideoOut + libSceSystemService HLE
++#include "divaft/hle_videoout_system_divax.h"
++#include "divaft/hle_wire.h"
++
++#include <cstdint>
++#include <cstdio>
++#include <cstring>
++#include <string>
++
++using namespace divaft;
++
++static int failures = 0;
++#define CHECK(cond, msg) do { const std::string _m = (msg); \
++    if (!(cond)) { std::printf("  FAIL: %s\n", _m.c_str()); ++failures; } \
++    else std::printf("  ok:   %s\n", _m.c_str()); } while (0)
++
++static uint64_t Err(int32_t e) { return static_cast<uint64_t>(static_cast<int64_t>(e)); }
++
++// float -> uint64 位模式（模拟 XMM0 低 32 位放入整数参 a[1]）
++static uint64_t FpBits(float f) {
++  uint32_t u;
++  std::memcpy(&u, &f, 4);
++  return u;
++}
++
++int main(int argc, char** argv) {
++  const char* contract = argc > 1 ? argv[1] : "data/contract_divax.tsv";
++  HleWire wire;
++  CHECK(wire.LoadContract(contract), "加载契约");
++
++  size_t n1 = RegisterVideoOutDivaxHle(wire);  // 用默认空后端
++  size_t n2 = RegisterSystemServiceDivaxHle(wire);
++  std::printf("  VideoOut 注册 %zu, SystemService 注册 %zu\n", n1, n2);
++  CHECK(n1 == 15, "VideoOut 注册 15 个函数");
++  CHECK(n2 == 4, "SystemService 注册 4 个函数");
++
++  auto call = [&](const char* nid, const uint64_t* a, unsigned c) -> uint64_t {
++    const HleBinding* b = wire.Resolve(nid);
++    if (!b) return ~0ULL;
++    uint64_t args[8] = {0};
++    for (unsigned i = 0; i < c && i < 8; ++i) args[i] = a[i];
++    return b->fn(args, c, nullptr, nullptr);
++  };
++
++  // ── libSceVideoOut ────────────────────────────────────────────────────────
++  uint64_t noargs[] = {0};
++  // Open(userId=1, busType=0, index=0, param=0) -> handle=1
++  uint64_t open_args[] = {1, 0, 0, 0};
++  uint64_t handle = call("Up36PTk687E", open_args, 4);
++  CHECK(handle == 1, "sceVideoOutOpen 返回句柄 1");
++  // index != 0 -> INVALID_VALUE
++  uint64_t bad_open[] = {1, 0, 1, 0};
++  CHECK(call("Up36PTk687E", bad_open, 4) == Err(0x80290001), "Open index!=0 返回 INVALID_VALUE");
++
++  // SetBufferAttribute(attr*, fmt=1, tiling=0, aspect=0, 1920,1080,1920)
++  alignas(8) uint8_t attr[40] = {0};
++  uint64_t attr_args[] = {reinterpret_cast<uint64_t>(attr), 1, 0, 0, 1920, 1080, 1920};
++  CHECK(call("i6-sR91Wt-4", attr_args, 7) == 0, "sceVideoOutSetBufferAttribute 成功");
++  CHECK(*reinterpret_cast<uint32_t*>(attr + 0) == 1, "BufferAttribute pixel_format 偏移 +0");
++  CHECK(*reinterpret_cast<uint32_t*>(attr + 12) == 1920 &&
++        *reinterpret_cast<uint32_t*>(attr + 16) == 1080, "BufferAttribute 分辨率 +12/+16");
++  CHECK(*reinterpret_cast<uint32_t*>(attr + 20) == 1920, "BufferAttribute pitch +20");
++  uint64_t attr_null[] = {0, 1, 0, 0, 1920, 1080, 1920};
++  CHECK(call("i6-sR91Wt-4", attr_null, 7) == Err(0x80290002), "SetBufferAttribute 空指针 INVALID_ADDRESS");
++
++  // RegisterBuffers(handle, start=0, addrs, num=2, attr*)
++  uint64_t addrs[2] = {0x1000, 0x2000};
++  uint64_t reg_args[] = {handle, 0, reinterpret_cast<uint64_t>(addrs), 2,
++                         reinterpret_cast<uint64_t>(attr)};
++  CHECK(call("w3BY+tAEiQY", reg_args, 5) == 0, "sceVideoOutRegisterBuffers 成功");
++  uint64_t bad_reg[] = {handle, 0, 0, 2, reinterpret_cast<uint64_t>(attr)};
++  CHECK(call("w3BY+tAEiQY", bad_reg, 5) == Err(0x80290002), "RegisterBuffers 空地址 INVALID_ADDRESS");
++  uint64_t reg_bad_handle[] = {99, 0, reinterpret_cast<uint64_t>(addrs), 2,
++                               reinterpret_cast<uint64_t>(attr)};
++  CHECK(call("w3BY+tAEiQY", reg_bad_handle, 5) == Err(0x8029000B), "RegisterBuffers 无效句柄");
++
++  // SubmitFlip(handle, index=0, flipMode=1, flipArg=42)
++  uint64_t flip_args[] = {handle, 0, 1, 42};
++  CHECK(call("U46NwOiJpys", flip_args, 4) == 0, "sceVideoOutSubmitFlip 成功");
++  CHECK(call("U46NwOiJpys", flip_args, 4) == 0, "第二次 SubmitFlip 成功");
++  uint64_t bad_flip[] = {handle, 16, 1, 0};
++  CHECK(call("U46NwOiJpys", bad_flip, 4) == Err(0x8029000A), "SubmitFlip 越界索引 INVALID_INDEX");
++
++  // GetFlipStatus(handle, status*)
++  alignas(8) uint8_t status[64] = {0};
++  uint64_t fs_args[] = {handle, reinterpret_cast<uint64_t>(status)};
++  CHECK(call("SbU3dwp80lQ", fs_args, 2) == 0, "sceVideoOutGetFlipStatus 成功");
++  CHECK(*reinterpret_cast<uint64_t*>(status + 0) == 2, "flip count = 2");
++  CHECK(*reinterpret_cast<int64_t*>(status + 24) == -1, "flip_arg 默认 -1");
++  CHECK(*reinterpret_cast<int32_t*>(status + 56) == 0, "current_buffer = 0");
++
++  // IsFlipPending(handle) -> 0
++  uint64_t isp_args[] = {handle};
++  CHECK(call("zgXifHT9ErY", isp_args, 1) == 0, "IsFlipPending = 0");
++  CHECK(DivaxVideoFlipCount() == 2, "空后端翻页计数 = 2");
++
++  // GetResolutionStatus(handle, status*)
++  alignas(8) uint8_t res[44] = {0};
++  uint64_t res_args[] = {handle, reinterpret_cast<uint64_t>(res)};
++  CHECK(call("6kPnj51T62Y", res_args, 2) == 0, "sceVideoOutGetResolutionStatus 成功");
++  CHECK(*reinterpret_cast<int32_t*>(res + 0) == 1920 &&
++        *reinterpret_cast<int32_t*>(res + 4) == 1080, "分辨率 1920x1080");
++  CHECK(*reinterpret_cast<uint64_t*>(res + 16) == 3, "refresh_rate = 59.94Hz(3)");
++  CHECK(*reinterpret_cast<float*>(res + 24) == 50.0f, "screen_size = 50 inch");
++
++  // SetFlipRate(handle, 60)
++  uint64_t rate_args[] = {handle, 60};
++  CHECK(call("CBiu4mCE1DA", rate_args, 2) == 0, "sceVideoOutSetFlipRate 成功");
++
++  // Vblank events
++  uint64_t add_vb[] = {5, handle, 0};  // equeue=5
++  CHECK(call("Xru92wHJRmg", add_vb, 3) == 0, "AddVblankEvent 成功");
++  uint64_t del_vb[] = {5, handle};
++  CHECK(call("oNOQn3knW6s", del_vb, 2) == 0, "DeleteVblankEvent 成功");
++  uint64_t add_vb_bad[] = {0, handle, 0};
++  CHECK(call("Xru92wHJRmg", add_vb_bad, 3) == Err(0x8029000C), "AddVblankEvent 空 equeue INVALID_EVENT_QUEUE");
++
++  // ColorSettingsSetGamma
++  alignas(8) uint8_t gamma_buf[16] = {0};
++  uint64_t gamma_args[] = {reinterpret_cast<uint64_t>(gamma_buf), FpBits(1.0f)};
++  CHECK(call("DYhhWbJSeRg", gamma_args, 2) == 0, "ColorSettingsSetGamma(1.0) 成功");
++  CHECK(*reinterpret_cast<float*>(gamma_buf) == 1.0f, "gamma 写入 = 1.0");
++  uint64_t bad_gamma[] = {reinterpret_cast<uint64_t>(gamma_buf), FpBits(5.0f)};
++  CHECK(call("DYhhWbJSeRg", bad_gamma, 2) == Err(0x80290001), "gamma=5.0 返回 INVALID_VALUE");
++
++  // AdjustColor(handle, settings*)
++  uint64_t adj_args[] = {handle, reinterpret_cast<uint64_t>(gamma_buf)};
++  CHECK(call("pv9CI5VC+R0", adj_args, 2) == 0, "sceVideoOutAdjustColor 成功");
++
++  // ModeSetAny_(mode*, size) -> memset 0xFF, size 写回
++  uint8_t mode[32] = {0};
++  uint64_t mode_args[] = {reinterpret_cast<uint64_t>(mode), 32};
++  CHECK(call("pjkDsgxli6c", mode_args, 2) == 0, "sceVideoOutModeSetAny_ 成功");
++  // shadPS4：先 memset 0xFF，再把 size(uint32) 写到 +0..+3，故 +4 起仍是 0xFF
++  CHECK(mode[4] == 0xFF && mode[31] == 0xFF, "ModeSetAny_ 除 size 外全 0xFF");
++  CHECK(*reinterpret_cast<uint32_t*>(mode) == 32, "Mode->size = 32");
++
++  // ConfigureOutputMode_(handle, reserved=0, mode*) -> OK
++  uint64_t cfg_args[] = {handle, 0, reinterpret_cast<uint64_t>(mode), 0, 32, 0};
++  CHECK(call("N1bEoJ4SRw4", cfg_args, 6) == 0, "ConfigureOutputMode_ 成功");
++  uint64_t cfg_bad[] = {handle, 1, reinterpret_cast<uint64_t>(mode), 0, 32, 0};
++  CHECK(call("N1bEoJ4SRw4", cfg_bad, 6) == Err(0x80290001), "ConfigureOutputMode_ reserved!=0 INVALID_VALUE");
++
++  // UnregisterBuffers(handle, attrIndex)
++  uint64_t unreg_args[] = {handle, 0};
++  CHECK(call("N5KDtkIjjJ4", unreg_args, 2) == 0, "sceVideoOutUnregisterBuffers 成功");
++
++  // ── libSceSystemService ───────────────────────────────────────────────────
++  CHECK(call("Vo5V8KAwCmk", noargs, 0) == 0, "sceSystemServiceHideSplashScreen 成功");
++
++  alignas(8) uint8_t safe[132] = {0};
++  uint64_t safe_args[] = {reinterpret_cast<uint64_t>(safe)};
++  CHECK(call("1n37q1Bvc5Y", safe_args, 1) == 0, "GetDisplaySafeAreaInfo 成功");
++  CHECK(*reinterpret_cast<float*>(safe) == 1.0f, "safe area ratio = 1.0");
++  uint64_t safe_null[] = {0};
++  CHECK(call("1n37q1Bvc5Y", safe_null, 1) == Err(0x80A10003), "GetDisplaySafeAreaInfo 空指针 PARAMETER");
++
++  alignas(8) uint8_t ss_status[16] = {0};
++  uint64_t ss_status_args[] = {reinterpret_cast<uint64_t>(ss_status)};
++  CHECK(call("rPo6tV8D9bM", ss_status_args, 1) == 0, "sceSystemServiceGetStatus 成功");
++  CHECK(*reinterpret_cast<int32_t*>(ss_status + 0) == 0, "event_num = 0");
++  CHECK(ss_status[6] == 1, "is_cpu_mode7_cpu_normal = true");
++
++  // ReceiveEvent 无事件 -> NO_EVENT
++  alignas(8) uint8_t ss_evt[64] = {0};
++  uint64_t ss_evt_args[] = {reinterpret_cast<uint64_t>(ss_evt)};
++  CHECK(call("656LMQSrg6U", ss_evt_args, 1) == Err(0x80A10004), "ReceiveEvent 无事件 NO_EVENT");
++
++  // 注入事件（UrlOpen=0x10000006, LaunchApp=0x10000007）
++  int32_t url_payload[2] = {0x10000006, 0};
++  DivaxPushSystemServiceEvent(0x10000006, url_payload, sizeof(url_payload));
++  CHECK(call("656LMQSrg6U", ss_evt_args, 1) == 0, "ReceiveEvent 取出 UrlOpen 成功");
++  CHECK(*reinterpret_cast<int32_t*>(ss_evt) == 0x10000006, "事件类型 = UrlOpen");
++  CHECK(*reinterpret_cast<int32_t*>(ss_evt + 4) == 0x10000006, "事件参数已拷贝");
++  CHECK(call("656LMQSrg6U", ss_evt_args, 1) == Err(0x80A10004), "事件取完回到 NO_EVENT");
++
++  std::printf("\n结果: %s (%d 失败)\n", failures ? "FAILED" : "ALL PASS", failures);
++  return failures ? 1 : 0;
++}
+-- 
+2.43.0
+
+
+From a40f03aacc204962fdbde9508cdcd7ca4810df3a Mon Sep 17 00:00:00 2001
+From: Ziran123lst <188415526+Ziran123lst@users.noreply.github.com>
+Date: Wed, 9 Dec 2026 10:48:41 +0800
+Subject: [PATCH 2/2] feat(hle): bridge Gnm submissions and fix VideoOut ABI
+
+---
+ README.md                                     |  28 +-
+ data/contract_divax.tsv                       |   2 +-
+ data/nid_dict_shadps4.tsv                     |   1 +
+ ...36\347\216\260\346\270\205\345\215\225.md" |  30 +-
+ ...73\346\244\215\350\277\233\345\272\246.md" |  64 +-
+ port/runtime/hle_divax_all.cpp                |   2 +-
+ port/runtime/hle_videoout_system_divax.cpp    | 632 ++++++++----------
+ port/runtime/include/divaft/hle_divax_all.h   |   4 +-
+ .../divaft/hle_videoout_system_divax.h        |  60 +-
+ port/runtime/test_hle_all.cpp                 |   9 +-
+ port/runtime/test_hle_videoout_system.cpp     | 347 +++++-----
+ tools/build_nid_dict.py                       |   2 +-
+ 12 files changed, 553 insertions(+), 628 deletions(-)
+
+diff --git a/README.md b/README.md
+index 284847144aa83ef8cd89d24eb99b6264e424bf24..3c46ca0562a13fa4c6313ad8e4476525c3c320a3 100644
+--- a/README.md
++++ b/README.md
+@@ -3,16 +3,13 @@
+ 参照 [`Ziran123lst/divaft-aot`](https://github.com/Ziran123lst/divaft-aot)
+ （DIVA/FTDX CUSA08053 → Android/ARM64 原生 AOT 移植）建立的移植骨架。
+ 
+-**当前状态：P0–P3 完成，P4 已产出 62 个可编译 HLE 函数。** 已用 AOT 静态重编译产出 DIVA X 的
+-**ARM64 native code**（`libbbaot.so`，29.3 MB，27,639 函数，零 lift 失败）。
+-从 shadPS4 提取 4,303 条 NID 字典，646 个导入的**函数名覆盖率 87.3%**，
+-生成可对接 `HleWire::LoadContract` 的 `data/contract_divax.tsv`。
++**当前状态：P0–P3 完成，P4 本机可注册 69 个 HLE 绑定。** DIVA X 的 AOT 已产出 ARM64 共享库
++`libbbaot.so`（29.3 MB，27,639 函数，零 lift 失败），不随本仓库分发。646 个导入中已识别 565 个名称，
++可通过 `HleWire::LoadContract` 加载 `data/contract_divax.tsv`。
+ 
+-**HLE 模块累计 62 个函数**（`port/runtime/`）：posix 23 + rtc 7 + sysmodule 3 + pad 6 + userservice 4
+-+ videoout 15 + systemservice 4，五个测试套件全过、零警告，附统一入口 `hle_divax_all.cpp`。
+-这是真正的代码产物，不只是分析文档。
+-Pad/UserService 让游戏接收玩家输入与用户事件；VideoOut/SystemService 打通**显示输出与系统事件**关键路径，
+-并通过可注入的 `DivaxVideoBackend` 对接真实渲染后端。
++图形 HLE 注册了 16 个 VideoOut 与 6 个 GnmDriver 入口。测试后端验证了显示缓冲生命周期、DCB/CCB
++描述符转发，以及提交被接受后才翻页。**还未接入真实 GPU 后端，也未验证 APK 出画面。**
++本机验证：`make -C port/runtime test`（需同级 `divaft-aot` 参考工程）。
+ 
+ 两个关键修正：
+ 1. PS4 NID 全局稳定（359 个同名函数中 349 个 NID 相同），10 个例外是参考工程自造。
+@@ -39,7 +36,7 @@ divax-port/
+ │   ├── analyze_pkg.py             PS4 PKG 结构/元数据/加密状态分析（已验证）
+ │   ├── farc_list.py               SEGA FARC 容器解析（已验证：99% 覆盖）★
+ │   ├── ps4_elf_imports.py         PS4 ELF/SELF 导入 NID + 库名还原（已验证：646 条/45 库）★
+-│   ├── build_nid_dict.py         从 shadPS4 源码提取 NID→函数名字典（4303 条）★
++│   ├── build_nid_dict.py         从 shadPS4 源码提取 NID→函数名字典（4304 条）★
+ │   ├── gen_hle_manifest.py       生成 HLE 实现清单
+ │   ├── gen_divax_contract.py     生成对接 HleWire 的 DIVA X 契约 ★
+ │   ├── scan_eboot_imports.py      早期的通用 ELF 符号扫描器（已被上面取代）
+@@ -48,9 +45,9 @@ divax-port/
+ │   └── fetch-deps.sh              拉取 bb-recomp / 运行时引擎 / shadPS4 / FEX
+ └── data/
+     ├── ref_contract_CUSA08053.tsv  参考工程 643 条 HLE 契约（复用基线）
+-    ├── nid_dict_shadps4.tsv        shadPS4 4303 条 NID→函数名（社区字典）
++    ├── nid_dict_shadps4.tsv        shadPS4 4304 条 NID→函数名（社区字典）
+     └── contract_divax.tsv          DIVA X 646 条契约，可对接 HleWire ★
+-└── port/runtime/                   ★ 可编译 HLE 模块（累计 62 函数）
++└── port/runtime/                   ★ 可编译 HLE 模块（累计 69 个绑定）
+     ├── include/divaft/
+     │   ├── hle_posix_divax.h
+     │   ├── hle_rtc_sysmodule_divax.h
+@@ -60,9 +57,9 @@ divax-port/
+     ├── hle_posix_divax.cpp         23 个 posix 函数
+     ├── hle_rtc_sysmodule_divax.cpp 7 rtc + 3 sysmodule
+     ├── hle_pad_userservice_divax.cpp 6 pad + 4 userservice
+-    ├── hle_videoout_system_divax.cpp 15 videoout + 4 systemservice
++    ├── hle_videoout_system_divax.cpp 16 videoout + 6 gnmdriver + 4 systemservice
+     ├── hle_divax_all.cpp           统一注册入口
+-    ├── test_hle_*.cpp              5 个测试套件（141 项断言）
++    ├── test_hle_*.cpp              5 个测试套件（179 项断言）
+     └── Makefile                    make test 本机验证
+ ```
+ 
+@@ -118,8 +115,7 @@ Turnip Vulkan → Adreno
+ 2. **PKG 是未加密 FPKG**，已用 ShadPs4Plus-PkgExtractor 完整解包（本体 8.4 GB / 10,133 文件）——
+    早期「正文加密无法提取」的判断是错的，早已推翻。
+ 3. **着色器容器是 farc 不是 sbo**，且规模 23,384 个（参考工程只有 262 个）。
+-4. **PS4 NID 不可由函数名推导**：对参考工程 643 条契约实测，`sha1(name)` 各种变体命中率 **0/643**。
+-   NID 是索尼构建时分配的随机值，必须依赖字典 —— 因此从 shadPS4 提取了 4,303 条字典。
++4. **直接用 `sha1(name)` 无法匹配本项目契约**；实际导入解析使用项目所附的名称字典。
+ 5. **符号库名藏在动态标签里**：格式 `<NID>#<lib_key>#<mod_key>`，需 `encode_id()` 还原，
+    修复前 287 个 NID 误判为「未知库」，修复后降到 0。
+ 
+diff --git a/data/contract_divax.tsv b/data/contract_divax.tsv
+index 9111995f450ba1384dc53a80c50025c46d8e5a2c..3ca0336e87424414eee46365a37c8232615e589d 100644
+--- a/data/contract_divax.tsv
++++ b/data/contract_divax.tsv
+@@ -385,7 +385,7 @@ bwFjS+bX9mA	libSceUserService	sceUserServiceTerminate	hle
+ yH17Q6NWtVg	libSceUserService	sceUserServiceGetEvent	shadps4
+ Xru92wHJRmg	libSceVideoOut	sceVideoOutAddVblankEvent	shadps4
+ pv9CI5VC+R0	libSceVideoOut	sceVideoOutAdjustColor	hle
+-uquVH4-Du78	libSceVideoOut		unknown
++uquVH4-Du78	libSceVideoOut	sceVideoOutClose	shadps4
+ DYhhWbJSeRg	libSceVideoOut	sceVideoOutColorSettingsSetGamma	hle
+ N1bEoJ4SRw4	libSceVideoOut	sceVideoOutConfigureOutputMode_	shadps4
+ oNOQn3knW6s	libSceVideoOut	sceVideoOutDeleteVblankEvent	shadps4
+diff --git a/data/nid_dict_shadps4.tsv b/data/nid_dict_shadps4.tsv
+index 2cb9bbf37c6d626afaa69a4a0a7302e651dd343e..3aee99ad1b02a2beb8a1cabc47af89e0eb4a10a7 100644
+--- a/data/nid_dict_shadps4.tsv
++++ b/data/nid_dict_shadps4.tsv
+@@ -3954,6 +3954,7 @@ uoFvgzwawAY	sceNpTusGetDataAVUserAsync	src/core/libraries/np/np_tus/np_tus.cpp
+ uoUpLGNkygk	sceCommonDialogInitialize	src/core/libraries/system/commondialog.cpp
+ uodLYyUip20	internal_fclose	src/core/libraries/libc_internal/libc_internal_io.cpp
+ uq2Y5BFz0PE	sceFiberGetInfo	src/core/libraries/fiber/fiber.cpp
++uquVH4-Du78	sceVideoOutClose	src/core/libraries/videoout/video_out.cpp
+ uqcPJLWL08M	sceNpPollAsync	src/core/libraries/np/np_manager.cpp
+ ur5SShyG0dk	sceNpWordFilterPollAsync	src/core/libraries/np/np_utility/np_utility.cpp
+ urWaUWkEGZg	sceNetCtlUnregisterCallbackForLibIpcInt	src/core/libraries/network/netctl.cpp
+diff --git "a/docs/HLE\345\256\236\347\216\260\346\270\205\345\215\225.md" "b/docs/HLE\345\256\236\347\216\260\346\270\205\345\215\225.md"
+index 3d920e9b61cdd258ae28f165b4232234845b8eff..0ee13fbe22d350930c522cc7d8d6bfa79c3474bb 100644
+--- "a/docs/HLE\345\256\236\347\216\260\346\270\205\345\215\225.md"
++++ "b/docs/HLE\345\256\236\347\216\260\346\270\205\345\215\225.md"
+@@ -1,28 +1,28 @@
+ # DIVA X HLE 实现清单
+ 
+-导入总数 **646** ｜ 来源合并覆盖率 **87.3%** ｜ 已写 HLE **62 个函数**
++导入总数 **646** ｜ 已识别名称 **565（87.5%）** ｜ 已注册 HLE **69 项**
+ 
+-## ✅ 已实现并本机验证的 HLE（62 个，`make test` 全过）
++## 已注册并完成本机测试的 HLE（69 项，含有限语义的绑定）
+ 
+ | 模块 | 函数数 | NID 来源 | 语义参考 | 测试 |
+ |---|---:|---|---|---:|
+ | `hle_posix_divax.cpp` | 23 | DIVA X 真 NID | shadPS4 kernel/threads | 18 项 |
+ | `hle_rtc_sysmodule_divax.cpp` | 10 | DIVA X 真 NID | shadPS4 rtc/sysmodule | 20 项 |
+ | `hle_pad_userservice_divax.cpp` | 10 | DIVA X 真 NID | shadPS4 pad/userservice | 41 项 |
+-| `hle_videoout_system_divax.cpp` | 19 | DIVA X 真 NID | shadPS4 videoout/systemservice | 52 项 |
++| `hle_videoout_system_divax.cpp` | 26 | DIVA X 真 NID | shadPS4 videoout/gnmdriver/systemservice | 89 项 |
+ 
+ - libScePad 6 个（`scePadInit/Open/Read/ReadState/GetControllerInformation/SetVibration`）、
+   libSceUserService 4 个（`sceUserServiceInitialize/Terminate/GetInitialUser/GetEvent`）—— 玩家输入/用户事件。
+-- libSceVideoOut 15 个（`sceVideoOutOpen/SetBufferAttribute/RegisterBuffers/SubmitFlip/GetFlipStatus/
+-  GetResolutionStatus/...`）、libSceSystemService 4 个 —— **显示输出与系统事件关键路径**，
+-  通过 `DivaxVideoBackend` 可注入真实渲染后端。
+-下面「按库统计」里这几库仍标「参考工程/shadPS4 N 个」表示契约来源分类，**实际代码已由上述模块实现**。
++- libSceVideoOut 16 个、libSceSystemService 4 个、libSceGnmDriver 6 个；后者仅覆盖基础提交，未实现 PM4 翻译。
++- `AddVblankEvent` 和 `DeleteVblankEvent` 已绑定，但需要内核事件队列适配；当前明确返回未接入错误。
++
++下面按**名称来源**统计，不代表已实现或可直接复用。
+ 
+ | 来源 | 数量 | 说明 |
+ |---|---:|---|
+ | 参考工程契约记录 | 359 | ⚠️ 其中仅 123 个真有 reg() 实现，其余只是 NID→名字记录 |
+-| shadPS4 有函数名 | 205 | 仅知函数名，需新写 HLE（或用 shadPS4 实现移植） |
+-| 未知 | 82 | 需查更多 NID 字典或逆向 |
++| shadPS4 有函数名 | 206 | 仅统计名称来源，部分已有本机绑定 |
++| 未知 | 81 | 需查更多 NID 字典或逆向 |
+ 
+ > **重要：bundled PRX 可覆盖大批「未知」NID。** 游戏自带 `sce_module/libc.prx`（903–973 KB）
+ > 和 `libSceFios2.prx`（428–433 KB），均为可加载 SELF。参考工程对 libc/Fios2 采用的正是
+@@ -41,7 +41,7 @@
+ | libScePosix | 26 | 3 | 20 | 3 |
+ | libSceNpTus | 23 | 0 | 22 | 1 |
+ | libSceHmd | 21 | 0 | 16 | 5 |
+-| libSceVideoOut | 16 | 7 | 8 | 1 |
++| libSceVideoOut | 16 | 7 | 9 | 0 |
+ | libSceAudio3d | 13 | 0 | 12 | 1 |
+ | libSceNpManager | 13 | 5 | 5 | 3 |
+ | libSceVrTracker | 12 | 0 | 12 | 0 |
+@@ -80,9 +80,9 @@
+ | libSceSsl | 2 | 0 | 1 | 1 |
+ | libSceCommonDialog | 1 | 1 | 0 | 0 |
+ 
+-## 待实现函数（shadPS4 已知函数名，参考工程无）
++## shadPS4 识别的导入（名称来源清单）
+ 
+-这些函数 shadPS4 已有名字与语义，优先移植其实现。
++本节按来源列出，包括上面已经绑定的条目，不作为待办表。
+ 
+ ### libSceNpTus (22)
+ - `sceNpTusAbortRequest` — NID `2eq1bMwgZYo`
+@@ -236,7 +236,8 @@
+ - `sceCameraStart` — NID `9EpRYMy7rHU`
+ - `sceCameraStop` — NID `2G2C0nmd++M`
+ 
+-### libSceVideoOut (8)
++### libSceVideoOut (9)
++- `sceVideoOutClose` — NID `uquVH4-Du78`
+ - `sceVideoOutAddVblankEvent` — NID `Xru92wHJRmg`
+ - `sceVideoOutConfigureOutputMode_` — NID `N1bEoJ4SRw4`
+ - `sceVideoOutDeleteVblankEvent` — NID `oNOQn3knW6s`
+@@ -473,6 +474,3 @@
+ 
+ ### libSceSsl (1)
+ - `0K1yQ6Lv-Yc`
+-
+-### libSceVideoOut (1)
+-- `uquVH4-Du78`
+diff --git "a/docs/\347\247\273\346\244\215\350\277\233\345\272\246.md" "b/docs/\347\247\273\346\244\215\350\277\233\345\272\246.md"
+index ffe71ef6e3a024cf9612ffac8958d1c8fb1631f2..906a9694f3a99572b1cd2a33077c8198f2b9978f 100644
+--- "a/docs/\347\247\273\346\244\215\350\277\233\345\272\246.md"
++++ "b/docs/\347\247\273\346\244\215\350\277\233\345\272\246.md"
+@@ -7,7 +7,7 @@
+ | P0 解包 | ✅ 两个 PKG 全解包，本体 8.4 GB / 10,133 文件，补丁 664 MB / 185 文件 |
+ | P1 工具链 | ✅ 使用 bb-recomp 1.3.0 官方 AppImage（LLVM 23.1.3），无需从头编译 |
+ | P3 AOT 静态重编译 | ✅ **成功产出 ARM64 native code** |
+-| P2 导入分析 | ✅ 提取 646 个导入 NID，还原库名，NID 字典覆盖率 87.3% |
++| P2 导入分析 | ✅ 提取 646 个导入 NID，还原库名，导入名称覆盖率 87.5% |
+ | P4 契约准备 | ✅ 生成 646 条 DIVA X 专用 HLE 契约，可直接对接参考工程 HleWire |
+ | P4 首个 HLE 模块 | ✅ **`hle_posix_divax.cpp` 完成**：23 函数、本机编译零警告、18 项测试全过 |
+ 
+@@ -63,14 +63,15 @@ VStoreNonTemporalPair 1 unit
+ `<NID>#<lib_key>#<mod_key>`，库名需用动态标签 `0x61000015`（libraries）/ `0x6100000f`（modules）
+ 配合 `encode_id()` 还原（见 bb-recomp `ps4.cpp`）。修复后**未知库降到 0**。
+ 
+-再从 shadPS4 源码提取 **4,303 条** `Export<&func>("nid")` 映射作为社区 NID 字典：
++现有字典快照在 4,303 条基础上手工补录 `sceVideoOutClose`，共 **4,304 条**。
++提取器已修复漏掉连字符的问题；完整重生成会带来更多映射，本轮未批量刷新已有统计：
+ 
+ | 来源 | 数量 | 占比 | 说明 |
+ |---|---:|---:|---|
+ | 参考工程契约命中 | 359 | 55.6% | ⚠️ 仅 123 个真有实现，见下 |
+-| shadPS4 字典（有函数名+实现） | 205 | 31.7% | 需移植实现 |
+-| 完全未知 | 82 | 12.7% | 需查更多字典/逆向 |
+-| **合并覆盖** | **564** | **87.3%** | |
++| shadPS4 字典 | 206 | 31.9% | 名称已识别，不等于已有可复用实现 |
++| 完全未知 | 81 | 12.5% | 含可由随附 PRX 处理的条目 |
++| **名称合并覆盖** | **565** | **87.5%** | |
+ 
+ 游戏自带 `sce_module/libc.prx` + `libSceFios2.prx`（均为可加载 SELF），
+ 这两个库的未知 NID 可走 **bundled 策略**（参考工程同样做法），实际需新写 HLE 大幅减少。
+@@ -80,9 +81,9 @@ VStoreNonTemporalPair 1 unit
+ | source | 数量 | 处理 |
+ |---|---:|---|
+ | `hle` | 359 | ⚠️ 其中 123 个真有 reg() 实现可直接复用 |
+-| `shadps4` | 204 | 移植 shadPS4 实现 |
++| `shadps4` | 205 | 社区字典命中，按实际运行需求适配 |
+ | `bundled` | 40 | 加载随附 PRX，无需写 |
+-| `unknown` | 43 | 待查/逆向 |
++| `unknown` | 42 | 待查/逆向 |
+ 
+ 详见 [`HLE实现清单.md`](HLE实现清单.md) 与 [`HLE缺口报告.md`](HLE缺口报告.md)。
+ 
+@@ -100,7 +101,7 @@ VStoreNonTemporalPair 1 unit
+ > 记录（记录在案但未写代码）。因此 DIVA X 646 个导入中，**真正有现成代码可复用的
+ > 只有 123 个**，不是之前说的 359。之前"359 条可复用"高估了工作量，特此更正。
+ 
+-## HLE 模块（P4 实证）：累计 62 个函数
++## HLE 模块（P4）：累计 69 个绑定
+ 
+ `port/runtime/` 下新增可在**本机编译验证**的 HLE 实现，是真正的代码产物：
+ 
+@@ -109,47 +110,22 @@ VStoreNonTemporalPair 1 unit
+ | `hle_posix_divax.cpp` | 23 | 18 项 | pthread 同步、nanosleep、文件描述符（lazy 创建同步对象） |
+ | `hle_rtc_sysmodule_divax.cpp` | 10 | 20 项 | RTC tick↔DateTime↔time_t、模块加载状态 |
+ | `hle_pad_userservice_divax.cpp` | 10 | 41 项 | OrbisPadData/控制器信息布局、handle 管理、用户事件 FIFO |
+-| `hle_videoout_system_divax.cpp` | 19 | 52 项 | 显示端口/翻页/分辨率状态、系统服务事件，可注入视频后端 |
+-| `hle_divax_all.cpp` | — | 10 项 | 统一入口，一次注册全部 62 个 |
++| `hle_videoout_system_divax.cpp` | 26 | 89 项 | VideoOut 16、GnmDriver 6、SystemService 4；测试后端验证提交与翻页 |
++| `hle_divax_all.cpp` | — | 11 项 | 统一入口，69 个 NID 无重复 |
+ 
+-合计 **141 项断言**。
+-
+-`make test` 跑五个测试套件：**全部 ALL PASS、零警告、62 个 NID 无覆盖**。
++`make -C port/runtime test`：5 套测试、**179 项断言通过**（`-Werror`）。图形套件也单独通过 ASan / UBSan。
+ RTC tick 往返误差 0µs，`SetTime_t(1577836800)` 精确得到 2020-01-01 00:00:00。
+ 
+-### 第三批 HLE 模块细节：`hle_videoout_system_divax.cpp`（2026-12-09）
+-
+-新增 **libSceVideoOut (15) + libSceSystemService (4) = 19 个函数**，用 DIVA X 真 NID 注册，
+-语义对齐 shadPS4 `video_out.cpp` / `systemservice.cpp`。这是游戏**显示输出与系统事件**的关键路径。
++### 图形 HLE 与系统服务
+ 
+-| NID | 函数 | 实现要点 |
++| 范围 | 本机验证结果 | 仍未覆盖 |
+ |---|---|---|
+-| `Up36PTk687E` | `sceVideoOutOpen` | (userId,busType,index,param)→handle，index≠0 报 INVALID_VALUE |
+-| `i6-sR91Wt-4` | `sceVideoOutSetBufferAttribute` | 填 BufferAttribute 40B（fmt/tiling/aspect/w/h/pitch/option） |
+-| `w3BY+tAEiQY` | `sceVideoOutRegisterBuffers` | 注册显示缓冲地址数组，下发后端 |
+-| `N5KDtkIjjJ4` | `sceVideoOutUnregisterBuffers` | 注销缓冲 |
+-| `CBiu4mCE1DA` | `sceVideoOutSetFlipRate` | 记录 flip_rate |
+-| `U46NwOiJpys` | `sceVideoOutSubmitFlip` | 校验 index∈[-1,15]，计数翻页、下发后端 |
+-| `SbU3dwp80lQ` | `sceVideoOutGetFlipStatus` | 填 FlipStatus 64B（count/flip_arg=-1/current_buffer） |
+-| `6kPnj51T62Y` | `sceVideoOutGetResolutionStatus` | 填 1920×1080、refresh=59.94Hz(3)、50 inch |
+-| `zgXifHT9ErY` | `sceVideoOutIsFlipPending` | 翻页即时完成，恒 0 |
+-| `Xru92wHJRmg` / `oNOQn3knW6s` | `AddVblankEvent` / `DeleteVblankEvent` | equeue 有效性校验，记录型成功 |
+-| `DYhhWbJSeRg` | `sceVideoOutColorSettingsSetGamma` | gamma∈[0.1,2.0] 写入（fp 位模式经整数槽传入） |
+-| `pv9CI5VC+R0` | `sceVideoOutAdjustColor` | 校验 handle/settings |
+-| `pjkDsgxli6c` | `sceVideoOutModeSetAny_` | memset 0xFF + size 写回 +0 |
+-| `N1bEoJ4SRw4` | `sceVideoOutConfigureOutputMode_` | reserved≠0 报 INVALID_VALUE |
+-| `Vo5V8KAwCmk` | `sceSystemServiceHideSplashScreen` | OK |
+-| `1n37q1Bvc5Y` | `sceSystemServiceGetDisplaySafeAreaInfo` | 填 ratio=1.0 |
+-| `rPo6tV8D9bM` | `sceSystemServiceGetStatus` | 填 event_num/各 bool 标志 |
+-| `656LMQSrg6U` | `sceSystemServiceReceiveEvent` | 事件 FIFO，无事件 NO_EVENT；`DivaxPushSystemServiceEvent` 注入 |
+-
+-设计要点：
+-- 显示输出通过 `DivaxVideoBackend` 抽象类下发，runtime 可注入 Vulkan/Turnip 后端；
+-  默认用记录型空后端（统计 flips），便于本机测试。统一入口 `RegisterAllDivaxHle` 也接受 backend 参数。
+-- 结构体布局逐字段对齐 shadPS4 `video_out.h` / `buffer.h`（BufferAttribute 40B、FlipStatus 64B、
+-  ResolutionStatus 44B），错误码覆盖 INVALID_VALUE/ADDRESS/INDEX/HANDLE/EQUEUE/NO_EVENT。
++| VideoOut（16 个） | 确认 `uquVH4-Du78` 为 `sceVideoOutClose`；支持主端口开关、4 个属性组/16 个缓冲槽、按组注销，翻页状态保留 `flipArg`。Gamma 从 XMM0 读取；分辨率结构按 48 B 布局写回。 | 暂用同步翻页模型；无真实 vblank/equeue、HDR 或节拍控制。 |
++| GnmDriver（6 个） | `SubmitCommandBuffers` / `SubmitAndFlipCommandBuffers` 及二者的 Workload 变体、`SubmitDone`、`AreSubmitsAllowed`。转发绘制/常量命令缓冲（DCB/CCB），测试验证先提交、后翻页；拒绝提交不翻页。 | 无 PM4 执行、翻页包/标签处理、GPU 队列或着色器翻译。无后端时拒绝 Gnm 提交。 |
++| SystemService（4 个） | 系统事件按 FIFO 取出，写回完整的 8196 B 事件；GetStatus 只写已确认的字段。 | 未对接 Android 生命周期；HideSplashScreen 仍为占位。 |
+ 
+-验证结果（`make test`）：`VideoOut 15 + SystemService 4` 全部注册、52 项断言 ALL PASS、零警告。
++`DivaxVideoBackend` 是本机测试与后续运行时集成的接口。当前仅验证 HLE 接收到正确参数后如何调用后端；
++仍需用真实 AOT/guest 调用验证 XMM0 与第 7–10 个整数参数的传递，并接入实际的 PM4/GPU 后端，才能验证 APK 首帧。
+ 
+ ### 第二批 HLE 模块细节：`hle_pad_userservice_divax.cpp`（2026-12-09）
+ 
+@@ -221,7 +197,7 @@ nanosleep(1ms)、yield、attr 形式函数、ContractName 反查。
+ python3 tools/analyze_pkg.py <pkg>                          # PKG 元数据
+ python3 tools/farc_list.py rom/data/shader_ps4.farc         # shader 容器
+ python3 tools/ps4_elf_imports.py <eboot.elf> --out imports.tsv              # 646 NID + 库名还原
+-python3 tools/build_nid_dict.py <shadps4_root> --out data/nid_dict_shadps4.tsv   # 4303 条字典
++python3 tools/build_nid_dict.py <shadps4_root> --out data/nid_dict_shadps4.tsv   # 重生成完整字典，条数随上游版本变化
+ python3 tools/build_nid_dict.py <shadps4_root> --resolve imports.tsv --out resolved.tsv
+ python3 tools/gen_hle_manifest.py imports.tsv data/ref_contract_CUSA08053.tsv \
+     data/nid_dict_shadps4.tsv --out docs/HLE实现清单.md
+diff --git a/port/runtime/hle_divax_all.cpp b/port/runtime/hle_divax_all.cpp
+index d89bf9c7fca93009230dca12407a58bad913cded..0801e8dacfcf03b8459a209017a8b55b0ce9c4f0 100644
+--- a/port/runtime/hle_divax_all.cpp
++++ b/port/runtime/hle_divax_all.cpp
+@@ -16,7 +16,7 @@ size_t RegisterAllDivaxHle(HleWire& wire, DivaxPadSource pad_source,
+        + RegisterSysmoduleDivaxHle(wire)
+        + RegisterPadDivaxHle(wire, pad_source)
+        + RegisterUserServiceDivaxHle(wire)
+-       + RegisterVideoOutDivaxHle(wire, backend)
++       + RegisterGraphicsDivaxHle(wire, backend)
+        + RegisterSystemServiceDivaxHle(wire);
+ }
+ 
+diff --git a/port/runtime/hle_videoout_system_divax.cpp b/port/runtime/hle_videoout_system_divax.cpp
+index 50ece5f695c4df8bbc928617a7953a796d8369cc..9464f04716337471dfd82b04e3f23e565c61650e 100644
+--- a/port/runtime/hle_videoout_system_divax.cpp
++++ b/port/runtime/hle_videoout_system_divax.cpp
+@@ -1,406 +1,340 @@
+-// divax-port — libSceVideoOut + libSceSystemService HLE（DIVA X / CUSA02908）
+-//
+-// NID 来自 DIVA X 导入分析（contract_divax.tsv），与 shadPS4 Export 完全一致。
+-// 语义/布局参考 shadPS4 videoout 与 systemservice。用宿主标准库重写，可本机测试。
+-//
+-// ── 错误码（32 位负数，返回时符号扩展到 uint64）──────────────────────────────
+-//   ORBIS_VIDEO_OUT_ERROR_INVALID_VALUE      0x80290001
+-//   ORBIS_VIDEO_OUT_ERROR_INVALID_ADDRESS    0x80290002
+-//   ORBIS_VIDEO_OUT_ERROR_INVALID_INDEX      0x8029000A
+-//   ORBIS_VIDEO_OUT_ERROR_INVALID_HANDLE     0x8029000B
+-//   ORBIS_VIDEO_OUT_ERROR_INVALID_EVENT_QUEUE 0x8029000C
+-//   ORBIS_SYSTEM_SERVICE_ERROR_PARAMETER     0x80A10003
+-//   ORBIS_SYSTEM_SERVICE_ERROR_NO_EVENT      0x80A10004
+-//
+-// ── 关键结构布局（shadPS4 x86-64 小端）──────────────────────────────────────
+-//   BufferAttribute(40B): +0 pixel_format +4 tiling +8 aspect(i32) +12 w +16 h
+-//                         +20 pitch +24 option +28 reserved0(u32) +32 reserved1(u64)
+-//   FlipStatus(64B):      +0 count(u64) +8 process_time(u64) +16 tsc(u64)
+-//                         +24 flip_arg(i64=-1) +32 submit_tsc(u64) +40 reserved0(u64)
+-//                         +48 gc_queue_num(i32) +52 flip_pending_num(i32)
+-//                         +56 current_buffer(i32=-1) +60 reserved1(u32)
+-//   ResolutionStatus(44B):+0 full_w +4 full_h +8 pane_w +12 pane_h +16 refresh(u64=3)
+-//                         +24 screen_inch(f32=50) +28 flags(u16) +30 reserved(u16) +32 reserved[3](u32)
+-//   ColorSettings(16B):   +0 gamma(f32) +4 reserved[3](u32)
+-//   SysServiceStatus:     +0 event_num(i32) +4..9 各 bool 标志
+-//   SysServiceSafeArea(132B): +0 ratio(f32=1.0) +4 reserved[128]
+-//
++// Guest ABI and NIDs cross-checked against shadPS4 videoout, gnmdriver and systemservice.
+ // SPDX-License-Identifier: GPL-2.0-or-later
+ #include "divaft/hle_videoout_system_divax.h"
+ 
++#include <algorithm>
++#include <array>
++#include <bit>
++#include <chrono>
++#include <cstddef>
+ #include <cstring>
+-#include <cstdint>
+-#include <ctime>
+-#include <mutex>
+ #include <deque>
+-#include <vector>
++#include <memory>
++#include <mutex>
++#include <utility>
+ 
+ namespace divaft {
+ namespace {
+ 
+-constexpr int ORBIS_OK = 0;
+-constexpr int32_t ERR_INVALID_VALUE = static_cast<int32_t>(0x80290001u);
+-constexpr int32_t ERR_INVALID_ADDRESS = static_cast<int32_t>(0x80290002u);
+-constexpr int32_t ERR_INVALID_INDEX = static_cast<int32_t>(0x8029000Au);
+-constexpr int32_t ERR_INVALID_HANDLE = static_cast<int32_t>(0x8029000Bu);
+-constexpr int32_t ERR_INVALID_EQUEUE = static_cast<int32_t>(0x8029000Cu);
+-constexpr int32_t ERR_SS_PARAMETER = static_cast<int32_t>(0x80A10003u);
+-constexpr int32_t ERR_SS_NO_EVENT = static_cast<int32_t>(0x80A10004u);
+-
+-uint64_t Err(int32_t e) {
+-  return static_cast<uint64_t>(static_cast<int64_t>(e));
++constexpr uint32_t kValue = 0x80290001, kAddress = 0x80290002;
++constexpr uint32_t kPitch = 0x80290004, kResolution = 0x80290005;
++constexpr uint32_t kTiling = 0x80290007, kAspect = 0x80290008;
++constexpr uint32_t kBusy = 0x80290009, kIndex = 0x8029000a;
++constexpr uint32_t kHandle = 0x8029000b, kEqueue = 0x8029000c;
++constexpr uint32_t kNoSlot = 0x8029000f, kOccupied = 0x80290010;
++constexpr uint32_t kUnsupported = 0x80290016, kNoDevice = 0x80290018;
++constexpr uint32_t kBadSubmit = 0x80d11000, kSubmitFailed = 0x80d110ff;
++constexpr uint32_t kFlipRequestFailed = 0x80d11082;
++constexpr uint32_t kSystemParam = 0x80a10003, kNoEvent = 0x80a10004;
++constexpr uint32_t kMaxBatch = 64;  // This bridge's resource limit, not a hardware claim.
++constexpr uint32_t kMaxCommandBytes = 0x3ffffc;
++constexpr int32_t kOutput = 1, kGroups = 4, kSlots = 16;
++constexpr unsigned kModeSize = 32;
++
++static_assert(std::endian::native == std::endian::little);
++uint64_t Error(uint32_t code) {
++  return static_cast<uint64_t>(std::bit_cast<int32_t>(code));
+ }
+ 
+-// ── 记录型空后端（默认）──────────────────────────────────────────────────────
+-class NullVideoBackend final : public DivaxVideoBackend {
+- public:
+-  bool Open(uint32_t w, uint32_t h) override { w_ = w; h_ = h; open_ = true; return true; }
+-  void Close() override { open_ = false; }
+-  void SetBufferAttribute(const DivaxBufferAttr& a) override { attr_ = a; }
+-  void RegisterBuffers(uint32_t, const uint64_t*, uint32_t num) override { buffers_ += num; }
+-  void UnregisterBuffers(uint32_t) override {}
+-  void Flip(int32_t, int64_t) override { ++flips_; }
+-  void WaitVblank() override { ++vblanks_; }
+-  uint64_t flips() const override { return flips_; }
+-  uint64_t cmdbufs() const override { return 0; }
+-  uint32_t width() const { return w_; }
+-  uint32_t height() const { return h_; }
+-  bool is_open() const { return open_; }
+-  DivaxBufferAttr attr() const { return attr_; }
+- private:
+-  uint32_t w_ = 0, h_ = 0;
+-  bool open_ = false;
+-  DivaxBufferAttr attr_;
+-  uint64_t flips_ = 0, buffers_ = 0, vblanks_ = 0;
+-};
++template <typename T> T Load(uint64_t from) {
++  T value;
++  std::memcpy(&value, reinterpret_cast<const void*>(from), sizeof(T));
++  return value;
++}
++template <typename T> void Store(uint64_t to, const T& value) {
++  std::memcpy(reinterpret_cast<void*>(to), &value, sizeof(T));
++}
+ 
+-// ── VideoOut 端口状态 ────────────────────────────────────────────────────────
+-struct Port {
+-  bool is_open = true;
+-  int32_t flip_rate = 0;
+-  uint64_t flip_count = 0;
+-  int32_t current_buffer = -1;
+-  bool registered = false;
++struct GuestBufferAttr {
+   DivaxBufferAttr attr;
++  uint32_t reserved0;
++  uint64_t reserved1;
+ };
+-
+-std::mutex g_vo_mu;
+-int32_t g_next_handle = 1;
+-std::vector<Port> g_ports;  // index = handle - 1
+-DivaxVideoBackend* g_backend = nullptr;
+-NullVideoBackend g_null_backend;
+-
+-DivaxVideoBackend& Backend() { return g_backend ? *g_backend : g_null_backend; }
+-
+-Port* GetPort(int32_t handle) {
+-  if (handle < 1) return nullptr;
+-  size_t idx = static_cast<size_t>(handle - 1);
+-  if (idx >= g_ports.size()) return nullptr;
+-  return &g_ports[idx];
+-}
+-
+-// ── SystemService 事件队列 ───────────────────────────────────────────────────
+-std::mutex g_ss_mu;
+-struct SsEvent {
+-  int32_t event_type;
+-  std::vector<uint8_t> param;
++struct GuestFlipStatus {
++  uint64_t count = 0, process_time = 0, tsc = 0;
++  int64_t flip_arg = -1;
++  uint64_t submit_tsc = 0, reserved0 = 0;
++  int32_t gc_queue_num = 0, pending = 0, current_buffer = -1;
++  uint32_t reserved1 = 0;
++};
++struct GuestResolution {
++  int32_t full_width = 1920, full_height = 1080, pane_width = 1920, pane_height = 1080;
++  uint64_t refresh_rate = 3;  // 59.94 Hz enum
++  float inches = 50.0f;
++  uint16_t flags = 0, reserved0 = 0;
++  uint32_t reserved1[4]{};  // final entry explicitly represents the ABI tail padding
+ };
+-std::deque<SsEvent> g_ss_events;
++struct GuestSystemEvent {
++  int32_t type;
++  std::array<uint8_t, 8192> payload{};
++};
++static_assert(sizeof(GuestBufferAttr) == 40 && offsetof(GuestBufferAttr, reserved1) == 32);
++static_assert(sizeof(GuestFlipStatus) == 64 && offsetof(GuestFlipStatus, current_buffer) == 56);
++static_assert(sizeof(GuestResolution) == 48 && offsetof(GuestResolution, refresh_rate) == 16);
++static_assert(sizeof(GuestSystemEvent) == 8196 && offsetof(GuestSystemEvent, payload) == 4);
++
++// Guest pointer accesses follow HleWire's identity-mapped memory contract.
++struct Graphics {
++  explicit Graphics(DivaxVideoBackend* b) : backend(b) { slots.fill(-1); }
++  std::mutex mutex;
++  DivaxVideoBackend* const backend;
++  bool open = false;
++  std::array<int32_t, kSlots> slots;
++  std::array<bool, kGroups> groups{};
++  GuestFlipStatus status;
++  int32_t flip_rate = 0;
+ 
+-void FillResolutionStatus(uint8_t* d) {
+-  std::memset(d, 0, 44);
+-  *reinterpret_cast<int32_t*>(d + 0) = 1920;   // full_width
+-  *reinterpret_cast<int32_t*>(d + 4) = 1080;   // full_height
+-  *reinterpret_cast<int32_t*>(d + 8) = 1920;   // pane_width
+-  *reinterpret_cast<int32_t*>(d + 12) = 1080;  // pane_height
+-  *reinterpret_cast<uint64_t*>(d + 16) = 3;    // refresh_rate = 59.94Hz
+-  *reinterpret_cast<float*>(d + 24) = 50.0f;   // screen_size_in_inch
+-}
++  bool IsOpen(int32_t handle) const { return handle == kOutput && open; }
++  uint32_t CheckFlip(int32_t handle, int32_t index) const {
++    if (!IsOpen(handle)) return kHandle;
++    if (index < -1 || index >= kSlots || (index >= 0 && slots[index] < 0)) return kIndex;
++    return 0;
++  }
++  void Flip(int32_t index, int32_t mode, int64_t arg) {
++    if (backend) backend->Flip(index, mode, arg);
++    ++status.count;
++    status.current_buffer = index;
++    status.flip_arg = arg;
++    status.process_time = std::chrono::duration_cast<std::chrono::microseconds>(
++        std::chrono::steady_clock::now().time_since_epoch()).count();
++  }
++};
+ 
+-void FillFlipStatus(uint8_t* d, const Port& port) {
+-  std::memset(d, 0, 64);
+-  *reinterpret_cast<uint64_t*>(d + 0) = port.flip_count;   // count
+-  *reinterpret_cast<int64_t*>(d + 24) = -1;                // flip_arg
+-  *reinterpret_cast<int32_t*>(d + 48) = 0;                 // gc_queue_num
+-  *reinterpret_cast<int32_t*>(d + 52) = 0;                 // flip_pending_num
+-  *reinterpret_cast<int32_t*>(d + 56) = port.current_buffer;
+-}
++std::mutex system_mutex;
++std::deque<GuestSystemEvent> system_events;
+ 
+ }  // namespace
+ 
+-// ════════════════════════ libSceVideoOut ════════════════════════════════════
+-size_t RegisterVideoOutDivaxHle(HleWire& wire, DivaxVideoBackend* backend) {
+-  g_backend = backend;
++size_t RegisterGraphicsDivaxHle(HleWire& wire, DivaxVideoBackend* backend) {
++  auto state = std::make_shared<Graphics>(backend);
+   size_t n = 0;
+-  auto reg = [&](const char* nid, HleFn fn) {
+-    wire.Register(nid, "libSceVideoOut", nid, std::move(fn));
++  auto video = [&](const char* nid, const char* name, HleFn fn) {
++    wire.Register(nid, "libSceVideoOut", name, std::move(fn));
+     ++n;
+   };
+-
+-  // sceVideoOutOpen(userId, busType, index, param) -> handle
+-  reg("Up36PTk687E", [](const uint64_t* a, unsigned) -> uint64_t {
+-    int32_t bus_type = static_cast<int32_t>(a[1]);
+-    int32_t index = static_cast<int32_t>(a[2]);
+-    (void)bus_type;  // shadPS4 ASSERT(busType==MAIN)，本机宽松处理
+-    if (index != 0) return Err(ERR_INVALID_VALUE);
+-    std::lock_guard<std::mutex> lk(g_vo_mu);
+-    if (g_ports.size() >= 4) return Err(0x80290009);  // RESOURCE_BUSY
+-    int32_t handle = g_next_handle++;
+-    g_ports.push_back(Port{});
+-    // 默认 1920x1080；实际尺寸由后续 SetBufferAttribute 更新
+-    Backend().Open(1920, 1080);
+-    return static_cast<uint64_t>(handle);
++  video("Up36PTk687E", "sceVideoOutOpen", [state](const uint64_t* a, unsigned) -> uint64_t {
++    if (static_cast<int32_t>(a[1]) != 0 || static_cast<int32_t>(a[2]) != 0) return Error(kValue);
++    std::lock_guard lock(state->mutex);
++    if (state->open) return Error(kBusy);
++    if (state->backend && !state->backend->Open(1920, 1080)) return Error(kNoDevice);
++    state->open = true;
++    return kOutput;
+   });
+-
+-  // sceVideoOutSetBufferAttribute(attr*, pixelFormat, tiling, aspect, w, h, pitch)
+-  reg("i6-sR91Wt-4", [](const uint64_t* a, unsigned) -> uint64_t {
+-    uint64_t out = a[0];
+-    if (!out) return Err(ERR_INVALID_ADDRESS);
+-    DivaxBufferAttr attr;
+-    attr.pixel_format = static_cast<uint32_t>(a[1]);
+-    attr.tiling_mode = static_cast<uint32_t>(a[2]);
+-    attr.aspect_ratio = static_cast<int32_t>(a[3]);
+-    attr.width = static_cast<uint32_t>(a[4]);
+-    attr.height = static_cast<uint32_t>(a[5]);
+-    attr.pitch_in_pixel = static_cast<uint32_t>(a[6]);
+-    // 填 guest BufferAttribute（40B）
+-    uint8_t* d = reinterpret_cast<uint8_t*>(out);
+-    std::memset(d, 0, 40);
+-    *reinterpret_cast<uint32_t*>(d + 0) = attr.pixel_format;
+-    *reinterpret_cast<uint32_t*>(d + 4) = attr.tiling_mode;
+-    *reinterpret_cast<int32_t*>(d + 8) = attr.aspect_ratio;
+-    *reinterpret_cast<uint32_t*>(d + 12) = attr.width;
+-    *reinterpret_cast<uint32_t*>(d + 16) = attr.height;
+-    *reinterpret_cast<uint32_t*>(d + 20) = attr.pitch_in_pixel;
+-    // option=0 (NONE)
+-    std::lock_guard<std::mutex> lk(g_vo_mu);
+-    // 更新最近打开的端口属性；后端也接收
+-    if (!g_ports.empty()) g_ports.back().attr = attr;
+-    Backend().SetBufferAttribute(attr);
+-    return ORBIS_OK;
++  video("uquVH4-Du78", "sceVideoOutClose", [state](const uint64_t* a, unsigned) -> uint64_t {
++    std::lock_guard lock(state->mutex);
++    if (!state->IsOpen(a[0])) return Error(kHandle);
++    if (state->backend) state->backend->Close();
++    state->open = false;
++    state->slots.fill(-1);
++    state->groups.fill(false);
++    state->status = {};
++    state->flip_rate = 0;
++    return 0;
+   });
+-
+-  // sceVideoOutRegisterBuffers(handle, startIndex, addresses, bufferNum, attr*)
+-  reg("w3BY+tAEiQY", [](const uint64_t* a, unsigned) -> uint64_t {
+-    int32_t handle = static_cast<int32_t>(a[0]);
+-    int32_t start = static_cast<int32_t>(a[1]);
+-    uint64_t addrs = a[2];
+-    int32_t num = static_cast<int32_t>(a[3]);
+-    if (!addrs || !a[4]) return Err(ERR_INVALID_ADDRESS);
+-    std::lock_guard<std::mutex> lk(g_vo_mu);
+-    Port* port = GetPort(handle);
+-    if (!port || !port->is_open) return Err(ERR_INVALID_HANDLE);
+-    port->registered = true;
+-    Backend().RegisterBuffers(static_cast<uint32_t>(start),
+-                              reinterpret_cast<const uint64_t*>(addrs),
+-                              static_cast<uint32_t>(num));
+-    return ORBIS_OK;
++  video("i6-sR91Wt-4", "sceVideoOutSetBufferAttribute", [](const uint64_t* a, unsigned count) -> uint64_t {
++    if (count < 7 || !a[0]) return 0;  // void guest ABI
++    const GuestBufferAttr attr{{uint32_t(a[1]), uint32_t(a[2]), int32_t(a[3]),
++                                uint32_t(a[4]), uint32_t(a[5]), uint32_t(a[6]), 0}, 0, 0};
++    Store(a[0], attr);
++    return 0;
+   });
+-
+-  // sceVideoOutUnregisterBuffers(handle, attributeIndex)
+-  reg("N5KDtkIjjJ4", [](const uint64_t* a, unsigned) -> uint64_t {
+-    int32_t handle = static_cast<int32_t>(a[0]);
+-    std::lock_guard<std::mutex> lk(g_vo_mu);
+-    Port* port = GetPort(handle);
+-    if (!port || !port->is_open) return Err(ERR_INVALID_HANDLE);
+-    port->registered = false;
+-    Backend().UnregisterBuffers(static_cast<uint32_t>(a[1]));
+-    return ORBIS_OK;
++  video("w3BY+tAEiQY", "sceVideoOutRegisterBuffers", [state](const uint64_t* a, unsigned) -> uint64_t {
++    const int32_t start = a[1], count = a[3];
++    if (!a[2] || !a[4]) return Error(kAddress);
++    if (start < 0 || start >= kSlots || count < 1 || count > kSlots - start) return Error(kValue);
++    std::lock_guard lock(state->mutex);
++    if (!state->IsOpen(a[0])) return Error(kHandle);
++    const auto group = std::find(state->groups.begin(), state->groups.end(), false);
++    if (group == state->groups.end()) return Error(kNoSlot);
++    const auto index = static_cast<int32_t>(group - state->groups.begin());
++    auto first = state->slots.begin() + start;
++    if (std::any_of(first, first + count, [](int32_t slot) { return slot >= 0; }))
++      return Error(kOccupied);
++    const auto attr = Load<GuestBufferAttr>(a[4]);
++    if (attr.reserved0 || attr.reserved1) return Error(kValue);
++    if (attr.attr.aspect_ratio != 0) return Error(kAspect);
++    if (attr.attr.tiling_mode > 1) return Error(kTiling);
++    if (!attr.attr.width || !attr.attr.height) return Error(kResolution);
++    if (attr.attr.pitch_in_pixel < attr.attr.width) return Error(kPitch);
++    std::array<uint64_t, kSlots> addresses{};
++    for (int32_t i = 0; i < count; ++i) {
++      addresses[i] = Load<uint64_t>(a[2] + i * sizeof(uint64_t));
++      if (!addresses[i]) return Error(kAddress);
++    }
++    if (state->backend) state->backend->RegisterBuffers(index, start, {addresses.data(), size_t(count)}, attr.attr);
++    *group = true;
++    std::fill_n(first, count, index);
++    return index;
+   });
+-
+-  // sceVideoOutSetFlipRate(handle, rate)
+-  reg("CBiu4mCE1DA", [](const uint64_t* a, unsigned) -> uint64_t {
+-    std::lock_guard<std::mutex> lk(g_vo_mu);
+-    Port* port = GetPort(static_cast<int32_t>(a[0]));
+-    if (!port) return Err(ERR_INVALID_HANDLE);
+-    port->flip_rate = static_cast<int32_t>(a[1]);
+-    return ORBIS_OK;
++  video("N5KDtkIjjJ4", "sceVideoOutUnregisterBuffers", [state](const uint64_t* a, unsigned) -> uint64_t {
++    const int32_t group = a[1];
++    std::lock_guard lock(state->mutex);
++    if (!state->IsOpen(a[0])) return Error(kHandle);
++    if (group < 0 || group >= kGroups || !state->groups[group]) return Error(kValue);
++    if (state->backend) state->backend->UnregisterBuffers(group);
++    state->groups[group] = false;
++    std::replace(state->slots.begin(), state->slots.end(), group, -1);
++    return 0;
+   });
+-
+-  // sceVideoOutIsFlipPending(handle) -> pending 数（本机翻页即时完成，恒 0）
+-  reg("zgXifHT9ErY", [](const uint64_t* a, unsigned) -> uint64_t {
+-    std::lock_guard<std::mutex> lk(g_vo_mu);
+-    Port* port = GetPort(static_cast<int32_t>(a[0]));
+-    if (!port) return Err(ERR_INVALID_HANDLE);
++  video("CBiu4mCE1DA", "sceVideoOutSetFlipRate", [state](const uint64_t* a, unsigned) -> uint64_t {
++    std::lock_guard lock(state->mutex);
++    if (!state->IsOpen(a[0])) return Error(kHandle);
++    state->flip_rate = static_cast<int32_t>(a[1]);  // no pacing in this synchronous model
+     return 0;
+   });
+-
+-  // sceVideoOutSubmitFlip(handle, bufferIndex, flipMode, flipArg)
+-  reg("U46NwOiJpys", [](const uint64_t* a, unsigned) -> uint64_t {
+-    int32_t handle = static_cast<int32_t>(a[0]);
+-    int32_t buffer_index = static_cast<int32_t>(a[1]);
+-    int64_t flip_arg = static_cast<int64_t>(a[3]);
+-    if (buffer_index < -1 || buffer_index > 15) return Err(ERR_INVALID_INDEX);
+-    std::lock_guard<std::mutex> lk(g_vo_mu);
+-    Port* port = GetPort(handle);
+-    if (!port) return Err(ERR_INVALID_HANDLE);
+-    ++port->flip_count;
+-    port->current_buffer = buffer_index;
+-    Backend().Flip(buffer_index, flip_arg);
+-    return ORBIS_OK;
++  video("zgXifHT9ErY", "sceVideoOutIsFlipPending", [state](const uint64_t* a, unsigned) -> uint64_t {
++    std::lock_guard lock(state->mutex);
++    return state->IsOpen(a[0]) ? 0 : Error(kHandle);
+   });
+-
+-  // sceVideoOutGetFlipStatus(handle, status*)
+-  reg("SbU3dwp80lQ", [](const uint64_t* a, unsigned) -> uint64_t {
+-    uint64_t status = a[1];
+-    if (!status) return Err(ERR_INVALID_ADDRESS);
+-    std::lock_guard<std::mutex> lk(g_vo_mu);
+-    Port* port = GetPort(static_cast<int32_t>(a[0]));
+-    if (!port) return Err(ERR_INVALID_HANDLE);
+-    FillFlipStatus(reinterpret_cast<uint8_t*>(status), *port);
+-    return ORBIS_OK;
++  video("U46NwOiJpys", "sceVideoOutSubmitFlip", [state](const uint64_t* a, unsigned) -> uint64_t {
++    std::lock_guard lock(state->mutex);
++    if (auto error = state->CheckFlip(a[0], a[1])) return Error(error);
++    state->Flip(a[1], a[2], std::bit_cast<int64_t>(a[3]));
++    return 0;
+   });
+-
+-  // sceVideoOutGetResolutionStatus(handle, status*)
+-  reg("6kPnj51T62Y", [](const uint64_t* a, unsigned) -> uint64_t {
+-    uint64_t status = a[1];
+-    if (!status) return Err(ERR_INVALID_ADDRESS);
+-    std::lock_guard<std::mutex> lk(g_vo_mu);
+-    Port* port = GetPort(static_cast<int32_t>(a[0]));
+-    if (!port || !port->is_open) return Err(ERR_INVALID_HANDLE);
+-    FillResolutionStatus(reinterpret_cast<uint8_t*>(status));
+-    return ORBIS_OK;
++  video("SbU3dwp80lQ", "sceVideoOutGetFlipStatus", [state](const uint64_t* a, unsigned) -> uint64_t {
++    std::lock_guard lock(state->mutex);
++    if (!state->IsOpen(a[0])) return Error(kHandle);
++    if (!a[1]) return Error(kAddress);
++    Store(a[1], state->status);
++    return 0;
+   });
+-
+-  // sceVideoOutAddVblankEvent(eq, handle, udata)
+-  reg("Xru92wHJRmg", [](const uint64_t* a, unsigned) -> uint64_t {
+-    int32_t equeue = static_cast<int32_t>(a[0]);
+-    int32_t handle = static_cast<int32_t>(a[1]);
+-    if (equeue == 0) return Err(ERR_INVALID_EQUEUE);
+-    std::lock_guard<std::mutex> lk(g_vo_mu);
+-    Port* port = GetPort(handle);
+-    if (!port) return Err(ERR_INVALID_HANDLE);
+-    return ORBIS_OK;  // 无 equeue 实体，记录型成功
++  video("6kPnj51T62Y", "sceVideoOutGetResolutionStatus", [state](const uint64_t* a, unsigned) -> uint64_t {
++    std::lock_guard lock(state->mutex);
++    if (!state->IsOpen(a[0])) return Error(kHandle);
++    if (!a[1]) return Error(kAddress);
++    Store(a[1], GuestResolution{});
++    return 0;
+   });
+-
+-  // sceVideoOutDeleteVblankEvent(eq, handle)
+-  reg("oNOQn3knW6s", [](const uint64_t* a, unsigned) -> uint64_t {
+-    int32_t equeue = static_cast<int32_t>(a[0]);
+-    int32_t handle = static_cast<int32_t>(a[1]);
+-    if (equeue == 0) return Err(ERR_INVALID_EQUEUE);
+-    std::lock_guard<std::mutex> lk(g_vo_mu);
+-    if (!GetPort(handle)) return Err(ERR_INVALID_HANDLE);
+-    return ORBIS_OK;
++  auto vblank_unavailable = [state](const uint64_t* a, unsigned) -> uint64_t {
++    std::lock_guard lock(state->mutex);
++    // Do not claim registration if there's no kernel equeue adapter to deliver events.
++    return Error(state->IsOpen(a[1]) ? kEqueue : kHandle);
++  };
++  video("Xru92wHJRmg", "sceVideoOutAddVblankEvent", vblank_unavailable);
++  video("oNOQn3knW6s", "sceVideoOutDeleteVblankEvent", vblank_unavailable);
++  wire.RegisterExt("DYhhWbJSeRg", "libSceVideoOut", "sceVideoOutColorSettingsSetGamma",
++      [](const uint64_t* a, unsigned, const double* fp, HleReturn*) -> uint64_t {
++    if (!a[0]) return Error(kAddress);
++    if (!fp) return Error(kValue);
++    const auto gamma = std::bit_cast<float>(uint32_t(std::bit_cast<uint64_t>(fp[0])));
++    if (!(gamma >= 0.1f && gamma <= 2.0f)) return Error(kValue);
++    Store(a[0], gamma);
++    return 0;
+   });
+-
+-  // sceVideoOutColorSettingsSetGamma(settings*, gamma)
+-  reg("DYhhWbJSeRg", [](const uint64_t* a, unsigned) -> uint64_t {
+-    uint64_t settings = a[0];
+-    if (!settings) return Err(ERR_INVALID_ADDRESS);
+-    float gamma = 0.0f;
+-    std::memcpy(&gamma, &a[1], sizeof(float));  // gamma 以 fp 位模式放在整数参
+-    if (gamma < 0.1f || gamma > 2.0f) return Err(ERR_INVALID_VALUE);
+-    *reinterpret_cast<float*>(settings) = gamma;
+-    return ORBIS_OK;
++  ++n;
++  video("pv9CI5VC+R0", "sceVideoOutAdjustColor", [state](const uint64_t* a, unsigned) -> uint64_t {
++    std::lock_guard lock(state->mutex);
++    if (!state->IsOpen(a[0])) return Error(kHandle);
++    if (!a[1]) return Error(kAddress);
++    const float gamma = Load<float>(a[1]);
++    if (!(gamma >= 0.1f && gamma <= 2.0f)) return Error(kValue);
++    if (state->backend) state->backend->SetGamma(gamma);
++    return 0;
+   });
+-
+-  // sceVideoOutAdjustColor(handle, settings*)
+-  reg("pv9CI5VC+R0", [](const uint64_t* a, unsigned) -> uint64_t {
+-    int32_t handle = static_cast<int32_t>(a[0]);
+-    uint64_t settings = a[1];
+-    if (!settings) return Err(ERR_INVALID_ADDRESS);
+-    std::lock_guard<std::mutex> lk(g_vo_mu);
+-    if (!GetPort(handle)) return Err(ERR_INVALID_HANDLE);
+-    return ORBIS_OK;
++  video("pjkDsgxli6c", "sceVideoOutModeSetAny_", [](const uint64_t* a, unsigned) -> uint64_t {
++    const uint32_t size = a[1];
++    if (a[0] && size == kModeSize) {
++      std::memset(reinterpret_cast<void*>(a[0]), 0xff, kModeSize);
++      Store(a[0], size);
++    }
++    return 0;
+   });
+-
+-  // sceVideoOutModeSetAny_(mode*, size) — memset 0xFF，mode->size = size
+-  reg("pjkDsgxli6c", [](const uint64_t* a, unsigned) -> uint64_t {
+-    uint64_t mode = a[0];
+-    uint32_t size = static_cast<uint32_t>(a[1]);
+-    if (!mode) return ORBIS_OK;
+-    std::memset(reinterpret_cast<void*>(mode), 0xFF, size);
+-    *reinterpret_cast<uint32_t*>(mode) = size;
+-    return ORBIS_OK;
++  video("N1bEoJ4SRw4", "sceVideoOutConfigureOutputMode_", [state](const uint64_t* a, unsigned) -> uint64_t {
++    std::lock_guard lock(state->mutex);
++    if (!state->IsOpen(a[0])) return Error(kHandle);
++    if (!a[2]) return Error(kAddress);
++    if (uint32_t(a[1]) != 0 || uint32_t(a[4]) != kModeSize || Load<uint32_t>(a[2]) != kModeSize)
++      return Error(kValue);
++    const auto color = Load<uint8_t>(a[2] + 6);
++    if (color == 12) return Error(kUnsupported);  // BT.2020 PQ / HDR not implemented
++    return color == 0xff ? 0 : Error(kValue);
+   });
+ 
+-  // sceVideoOutConfigureOutputMode_(handle, reserved, mode*, options, size_mode, size_options)
+-  reg("N1bEoJ4SRw4", [](const uint64_t* a, unsigned) -> uint64_t {
+-    int32_t handle = static_cast<int32_t>(a[0]);
+-    uint32_t reserved = static_cast<uint32_t>(a[1]);
+-    uint64_t mode = a[2];
+-    if (reserved != 0 || !mode) return Err(ERR_INVALID_VALUE);
+-    std::lock_guard<std::mutex> lk(g_vo_mu);
+-    if (!GetPort(handle)) return Err(ERR_INVALID_HANDLE);
+-    return ORBIS_OK;  // 接受 Any/Bt2020PQ，本机不区分 HDR
++  auto gnm = [&](const char* nid, const char* name, HleFn fn) {
++    wire.Register(nid, "libSceGnmDriver", name, std::move(fn));
++    ++n;
++  };
++  auto submit = [state](bool workload, bool flip) -> HleFn {
++    return [state, workload, flip](const uint64_t* a, unsigned argc) -> uint64_t {
++      const unsigned base = workload ? 1 : 0;
++      if (!a || argc < base + (flip ? 9u : 5u)) return Error(kBadSubmit);
++      const uint32_t count = a[base];
++      const auto* args = a + base;
++      if (!count || count > kMaxBatch || !args[1] || !args[2] || (bool(args[3]) != bool(args[4])))
++        return Error(kBadSubmit);
++      std::lock_guard lock(state->mutex);
++      if (flip && state->CheckFlip(args[5], args[6])) return Error(kFlipRequestFailed);
++      if (!state->backend) return Error(kSubmitFailed);
++      std::array<DivaxCommandPair, kMaxBatch> commands{};
++      for (uint32_t i = 0; i < count; ++i) {
++        const auto draw = Load<uint64_t>(args[1] + i * sizeof(uint64_t));
++        const auto draw_bytes = Load<uint32_t>(args[2] + i * sizeof(uint32_t));
++        const auto ccb_bytes = args[4] ? Load<uint32_t>(args[4] + i * sizeof(uint32_t)) : 0;
++        const auto ccb = ccb_bytes ? Load<uint64_t>(args[3] + i * sizeof(uint64_t)) : 0;
++        if (!draw || !draw_bytes || (draw & 3) || (draw_bytes & 3) || draw_bytes > kMaxCommandBytes ||
++            (ccb_bytes && (!ccb || (ccb & 3) || (ccb_bytes & 3) || ccb_bytes > kMaxCommandBytes)))
++          return Error(kBadSubmit);
++        commands[i] = {draw, ccb, draw_bytes / 4, ccb_bytes / 4};
++      }
++      const auto work = workload ? std::optional<uint32_t>(a[0]) : std::nullopt;
++      if (!state->backend->Submit({commands.data(), count}, work)) return Error(kSubmitFailed);
++      if (flip) state->Flip(args[6], args[7], std::bit_cast<int64_t>(args[8]));
++      return 0;
++    };
++  };
++  gnm("zwY0YV91TTI", "sceGnmSubmitCommandBuffers", submit(false, false));
++  gnm("jRcI8VcgTz4", "sceGnmSubmitCommandBuffersForWorkload", submit(true, false));
++  gnm("xbxNatawohc", "sceGnmSubmitAndFlipCommandBuffers", submit(false, true));
++  gnm("Ga6r7H6Y0RI", "sceGnmSubmitAndFlipCommandBuffersForWorkload", submit(true, true));
++  gnm("b08AgtPlHPg", "sceGnmAreSubmitsAllowed", [state](const uint64_t*, unsigned) -> uint64_t {
++    return state->backend != nullptr;
++  });
++  gnm("yvZ73uQUqrk", "sceGnmSubmitDone", [state](const uint64_t*, unsigned) -> uint64_t {
++    std::lock_guard lock(state->mutex);
++    if (!state->backend) return Error(kSubmitFailed);
++    state->backend->SubmitDone();
++    return 0;
+   });
+-
+   return n;
+ }
+ 
+-// ════════════════════════ libSceSystemService ═══════════════════════════════
+ size_t RegisterSystemServiceDivaxHle(HleWire& wire) {
+   size_t n = 0;
+-  auto reg = [&](const char* nid, HleFn fn) {
+-    wire.Register(nid, "libSceSystemService", nid, std::move(fn));
++  auto reg = [&](const char* nid, const char* name, HleFn fn) {
++    wire.Register(nid, "libSceSystemService", name, std::move(fn));
+     ++n;
+   };
+-
+-  // sceSystemServiceHideSplashScreen() -> OK
+-  reg("Vo5V8KAwCmk", [](const uint64_t*, unsigned) -> uint64_t { return ORBIS_OK; });
+-
+-  // sceSystemServiceGetDisplaySafeAreaInfo(info*) -> ratio=1.0
+-  reg("1n37q1Bvc5Y", [](const uint64_t* a, unsigned) -> uint64_t {
+-    uint64_t out = a[0];
+-    if (!out) return Err(ERR_SS_PARAMETER);
+-    uint8_t* d = reinterpret_cast<uint8_t*>(out);
+-    std::memset(d, 0, 132);
+-    *reinterpret_cast<float*>(d) = 1.0f;
+-    return ORBIS_OK;
++  reg("Vo5V8KAwCmk", "sceSystemServiceHideSplashScreen", [](const uint64_t*, unsigned) { return 0; });
++  reg("1n37q1Bvc5Y", "sceSystemServiceGetDisplaySafeAreaInfo", [](const uint64_t* a, unsigned) -> uint64_t {
++    if (!a[0]) return Error(kSystemParam);
++    Store(a[0], 1.0f);
++    return 0;
+   });
+-
+-  // sceSystemServiceGetStatus(status*)
+-  reg("rPo6tV8D9bM", [](const uint64_t* a, unsigned) -> uint64_t {
+-    uint64_t out = a[0];
+-    if (!out) return Err(ERR_SS_PARAMETER);
+-    uint8_t* d = reinterpret_cast<uint8_t*>(out);
+-    std::memset(d, 0, 16);
+-    {
+-      std::lock_guard<std::mutex> lk(g_ss_mu);
+-      *reinterpret_cast<int32_t*>(d + 0) = static_cast<int32_t>(g_ss_events.size());
+-    }
+-    d[6] = 1;  // is_cpu_mode7_cpu_normal = true
+-    return ORBIS_OK;
++  reg("rPo6tV8D9bM", "sceSystemServiceGetStatus", [](const uint64_t* a, unsigned) -> uint64_t {
++    if (!a[0]) return Error(kSystemParam);
++    std::lock_guard lock(system_mutex);
++    Store(a[0], int32_t(system_events.size()));
++    Store(a[0] + 4, std::array<uint8_t, 5>{0, 0, 1, 0, 0});
++    return 0;
+   });
+-
+-  // sceSystemServiceReceiveEvent(event*) -> FIFO，无事件 NO_EVENT
+-  reg("656LMQSrg6U", [](const uint64_t* a, unsigned) -> uint64_t {
+-    uint64_t out = a[0];
+-    if (!out) return Err(ERR_SS_PARAMETER);
+-    std::lock_guard<std::mutex> lk(g_ss_mu);
+-    if (g_ss_events.empty()) return Err(ERR_SS_NO_EVENT);
+-    SsEvent e = std::move(g_ss_events.front());
+-    g_ss_events.pop_front();
+-    uint8_t* d = reinterpret_cast<uint8_t*>(out);
+-    *reinterpret_cast<int32_t*>(d) = e.event_type;
+-    if (!e.param.empty()) {
+-      std::memcpy(d + 4, e.param.data(), e.param.size());
+-    }
+-    return ORBIS_OK;
++  reg("656LMQSrg6U", "sceSystemServiceReceiveEvent", [](const uint64_t* a, unsigned) -> uint64_t {
++    if (!a[0]) return Error(kSystemParam);
++    std::lock_guard lock(system_mutex);
++    if (system_events.empty()) return Error(kNoEvent);
++    Store(a[0], system_events.front());
++    system_events.pop_front();
++    return 0;
+   });
+-
+   return n;
+ }
+ 
+ void DivaxPushSystemServiceEvent(int32_t event_type, const void* param, uint32_t param_size) {
+-  SsEvent e;
+-  e.event_type = event_type;
+-  if (param && param_size) {
+-    e.param.resize(param_size);
+-    std::memcpy(e.param.data(), param, param_size);
+-  }
+-  std::lock_guard<std::mutex> lk(g_ss_mu);
+-  g_ss_events.push_back(std::move(e));
+-}
+-
+-uint64_t DivaxVideoFlipCount() {
+-  if (g_backend) return 0;
+-  return g_null_backend.flips();
+-}
+-
+-uint64_t DivaxVideoCmdBufCount() {
+-  if (g_backend) return 0;
+-  return g_null_backend.cmdbufs();
++  GuestSystemEvent event{event_type};
++  if (param && param_size) std::memcpy(event.payload.data(), param, std::min<size_t>(param_size, event.payload.size()));
++  std::lock_guard lock(system_mutex);
++  if (system_events.size() == 256) system_events.pop_front();
++  system_events.push_back(event);
+ }
+ 
+ }  // namespace divaft
+diff --git a/port/runtime/include/divaft/hle_divax_all.h b/port/runtime/include/divaft/hle_divax_all.h
+index bb2a784813eeedf695bc3d1d35eb3670e3fb55a5..339d1f8d77dd5019b778a01dd2e1f217ca3004b0 100644
+--- a/port/runtime/include/divaft/hle_divax_all.h
++++ b/port/runtime/include/divaft/hle_divax_all.h
+@@ -1,5 +1,5 @@
+ // divax-port — DIVA X HLE 统一注册入口
+-// 一次性注册所有已实现的 DIVA X HLE 模块（当前 62 个函数）。
++// 一次性注册 DIVA X HLE 模块（当前 69 个绑定，含有限语义的适配）。
+ // SPDX-License-Identifier: GPL-2.0-or-later
+ #pragma once
+ 
+@@ -12,7 +12,7 @@ namespace divaft {
+ // 注册全部已实现的 DIVA X HLE 函数，返回总注册数。
+ // 当前覆盖：libScePosix (23) + libSceRtc (7) + libSceSysmodule (3)
+ //         + libScePad (6) + libSceUserService (4)
+-//         + libSceVideoOut (15) + libSceSystemService (4) = 62。
++//         + libSceVideoOut (16) + libSceGnmDriver (6) + libSceSystemService (4) = 69。
+ // pad_source 可为 nullptr（Pad 用默认「已连接无输入」状态）。
+ // backend 可为 nullptr（VideoOut 用内部记录型空后端）。
+ size_t RegisterAllDivaxHle(HleWire& wire, DivaxPadSource pad_source = nullptr,
+diff --git a/port/runtime/include/divaft/hle_videoout_system_divax.h b/port/runtime/include/divaft/hle_videoout_system_divax.h
+index 056777d250eda85c65f35288faa9f8b5f3cd44e2..c7a9f0c69c815f55d8165b28b84d73f970a53de8 100644
+--- a/port/runtime/include/divaft/hle_videoout_system_divax.h
++++ b/port/runtime/include/divaft/hle_videoout_system_divax.h
+@@ -1,56 +1,50 @@
+-// divax-port — libSceVideoOut + libSceSystemService HLE（DIVA X / CUSA02908）
+-// 用 DIVA X 的真 NID 注册。语义参考 shadPS4：
+-//   src/core/libraries/videoout/{video_out.cpp,video_out.h,buffer.h,videoout_error.h}
+-//   src/core/libraries/system/{systemservice.cpp,systemservice.h,systemservice_error.h}
+-// 结构体布局、错误码与 shadPS4 对齐。显示输出通过可注入后端下发，可本机测试。
+ // SPDX-License-Identifier: GPL-2.0-or-later
+ #pragma once
+ 
+ #include "divaft/hle_wire.h"
+ 
+-#include <cstdint>
++#include <optional>
++#include <span>
+ 
+ namespace divaft {
+ 
+-// 显示后端抽象：VideoOut HLE 把 open/注册缓冲/翻页/同步下发到此接口。
+-// runtime 可注入真正的 Vulkan/Turnip 后端；不注入则用一个记录型空后端。
+ struct DivaxBufferAttr {
+-  uint32_t pixel_format = 0;
+-  uint32_t tiling_mode = 0;
+-  int32_t aspect_ratio = 0;
+-  uint32_t width = 1920;
+-  uint32_t height = 1080;
+-  uint32_t pitch_in_pixel = 1920;
++  uint32_t pixel_format, tiling_mode;
++  int32_t aspect_ratio;
++  uint32_t width, height, pitch_in_pixel, option;
+ };
+ 
++struct DivaxCommandPair {
++  uint64_t draw_address, constant_address;
++  uint32_t draw_dwords, constant_dwords;
++};
++
++// 宿主后端须覆盖 HleWire 的使用期。回调同步串行、不得重入图形 HLE；
++// 不得保留 span，异步后端须自行拷贝/管理 guest 内存与提交和显示的完成顺序。
+ class DivaxVideoBackend {
+  public:
+   virtual ~DivaxVideoBackend() = default;
+   virtual bool Open(uint32_t width, uint32_t height) = 0;
+   virtual void Close() = 0;
+-  virtual void SetBufferAttribute(const DivaxBufferAttr& attr) = 0;
+-  virtual void RegisterBuffers(uint32_t start_index, const uint64_t* addrs, uint32_t num) = 0;
+-  virtual void UnregisterBuffers(uint32_t attr_index) = 0;
+-  virtual void Flip(int32_t buffer_index, int64_t flip_arg) = 0;
+-  virtual void WaitVblank() = 0;
+-  // 统计（供测试与 runtime 观察）
+-  virtual uint64_t flips() const = 0;
+-  virtual uint64_t cmdbufs() const = 0;
++  virtual void RegisterBuffers(uint32_t group, uint32_t start,
++                               std::span<const uint64_t> addresses,
++                               const DivaxBufferAttr& attr) = 0;
++  virtual void UnregisterBuffers(uint32_t group) = 0;
++  virtual void Flip(int32_t index, int32_t mode, int64_t arg) = 0;
++  virtual void SetGamma(float) {}
++  // 地址是 guest 地址，HLE 只转交命令描述符，不解引用或解释 PM4。
++  // 返回 false 表示本批未接受，不应执行后续翻页。
++  virtual bool Submit(std::span<const DivaxCommandPair> commands,
++                      std::optional<uint32_t> workload) = 0;
++  virtual void SubmitDone() = 0;
+ };
+ 
+-// 注册 libSceVideoOut（15 个）+ libSceSystemService（4 个），使用 DIVA X NID。
+-// backend 可为 nullptr（用内部记录型空后端）。返回成功注册条数。
+-size_t RegisterVideoOutDivaxHle(HleWire& wire, DivaxVideoBackend* backend = nullptr);
++// 注册 VideoOut (16) 和 GnmDriver 基础提交 (6)，两者共享此 HleWire 的端口状态。
++// 无后端时支持 VideoOut 状态模拟；GnmDriver 提交显式返回不可用。
++size_t RegisterGraphicsDivaxHle(HleWire& wire, DivaxVideoBackend* backend = nullptr);
+ size_t RegisterSystemServiceDivaxHle(HleWire& wire);
+ 
+-// 供 runtime 注入系统服务事件。event_type 见 shadPS4 OrbisSystemServiceEventType
+-// （如 0x10000006=UrlOpen, 0x10000007=LaunchApp）。sceSystemServiceReceiveEvent 按 FIFO 取。
+-// param 指向事件参数区（会被拷贝，最多 param_size 字节；内部结构由调用方按 shadPS4 布局构造）。
++// 由宿主注入系统事件。参数最多 8192 字节；最多保留 256 条待取事件。
+ void DivaxPushSystemServiceEvent(int32_t event_type, const void* param, uint32_t param_size);
+ 
+-// 供 runtime 观察翻页/命令缓冲计数（用注入的 backend 时直接读 backend）。
+-// 返回内部空后端的计数（若注入了 backend，这两个返回 0，直接查 backend）。
+-uint64_t DivaxVideoFlipCount();
+-uint64_t DivaxVideoCmdBufCount();
+-
+ }  // namespace divaft
+diff --git a/port/runtime/test_hle_all.cpp b/port/runtime/test_hle_all.cpp
+index cf67598cacbd4da8a75f701fca253e49a326fb01..e32d524d2cb571e25120c551450500d236a8f617 100644
+--- a/port/runtime/test_hle_all.cpp
++++ b/port/runtime/test_hle_all.cpp
+@@ -1,4 +1,4 @@
+-// 统一入口测试：62 个 HLE 函数全部注册、NID 无重复
++// 统一入口测试：69 个 HLE 绑定无重复。
+ #include "divaft/hle_divax_all.h"
+ #include "divaft/hle_wire.h"
+ 
+@@ -20,16 +20,17 @@ int main(int argc, char** argv) {
+ 
+   size_t n = RegisterAllDivaxHle(wire);
+   std::printf("  统一入口注册: %zu\n", n);
+-  CHECK(n == 62, "注册 62 个函数 (posix 23 + rtc 7 + sysmodule 3 + pad 6 + userservice 4 + videoout 15 + systemservice 4)");
+-  CHECK(wire.registered() == 62, "HleWire 绑定数 = 62（无覆盖）");
++  CHECK(n == 69, "注册 69 个函数");
++  CHECK(wire.registered() == 69, "HleWire 绑定数 = 69（无覆盖）");
+ 
+-  // 抽查七个库各一个 NID
++  // 抽查各库 NID
+   CHECK(wire.Resolve("7H0iTOciTLo") != nullptr, "posix: mutex_lock 已绑定");
+   CHECK(wire.Resolve("18B2NS1y9UU") != nullptr, "rtc: GetCurrentTick 已绑定");
+   CHECK(wire.Resolve("fMP5NHUOaMk") != nullptr, "sysmodule: IsLoaded 已绑定");
+   CHECK(wire.Resolve("hv1luiJrqQM") != nullptr, "pad: scePadInit 已绑定");
+   CHECK(wire.Resolve("CdWp0oHWGr0") != nullptr, "userservice: GetInitialUser 已绑定");
+   CHECK(wire.Resolve("Up36PTk687E") != nullptr, "videoout: sceVideoOutOpen 已绑定");
++  CHECK(wire.Resolve("xbxNatawohc") != nullptr, "gnmdriver: SubmitAndFlip 已绑定");
+   CHECK(wire.Resolve("Vo5V8KAwCmk") != nullptr, "systemservice: HideSplashScreen 已绑定");
+ 
+   std::printf("\n结果: %s (%d 失败)\n", failures ? "FAILED" : "ALL PASS", failures);
+diff --git a/port/runtime/test_hle_videoout_system.cpp b/port/runtime/test_hle_videoout_system.cpp
+index d4f6cd099fe064edbb3d8dfb74874bcd538a6ad6..97a8b10fda03ecc618106cf40136bb5d55c73734 100644
+--- a/port/runtime/test_hle_videoout_system.cpp
++++ b/port/runtime/test_hle_videoout_system.cpp
+@@ -1,178 +1,203 @@
+-// 单元测试：DIVA X libSceVideoOut + libSceSystemService HLE
++// SPDX-License-Identifier: GPL-2.0-or-later
+ #include "divaft/hle_videoout_system_divax.h"
+-#include "divaft/hle_wire.h"
+ 
+-#include <cstdint>
++#include <algorithm>
++#include <array>
++#include <bit>
+ #include <cstdio>
+ #include <cstring>
++#include <initializer_list>
++#include <limits>
+ #include <string>
++#include <vector>
+ 
+ using namespace divaft;
+ 
+-static int failures = 0;
+-#define CHECK(cond, msg) do { const std::string _m = (msg); \
+-    if (!(cond)) { std::printf("  FAIL: %s\n", _m.c_str()); ++failures; } \
+-    else std::printf("  ok:   %s\n", _m.c_str()); } while (0)
+-
+-static uint64_t Err(int32_t e) { return static_cast<uint64_t>(static_cast<int64_t>(e)); }
++namespace {
++int failures = 0;
++#define CHECK(...) do { \
++    if (!(__VA_ARGS__)) { std::printf("  FAIL: %d: %s\n", __LINE__, #__VA_ARGS__); ++failures; } \
++    else std::printf("  ok:   %s\n", #__VA_ARGS__); \
++  } while (0)
++
++uint64_t Error(uint32_t code) { return static_cast<uint64_t>(std::bit_cast<int32_t>(code)); }
++uint64_t Ptr(const void* p) { return reinterpret_cast<uint64_t>(p); }
++template <typename T> T Read(const uint8_t* p) {
++  T out;
++  std::memcpy(&out, p, sizeof(T));
++  return out;
++}
+ 
+-// float -> uint64 位模式（模拟 XMM0 低 32 位放入整数参 a[1]）
+-static uint64_t FpBits(float f) {
+-  uint32_t u;
+-  std::memcpy(&u, &f, 4);
+-  return u;
++struct Backend final : DivaxVideoBackend {
++  bool allow_open = true, accept_submit = true;
++  std::string calls;
++  std::vector<DivaxCommandPair> commands;
++  std::vector<uint64_t> addresses;
++  std::optional<uint32_t> workload;
++  uint32_t width = 0, height = 0, group = 0, start = 0, pitch = 0;
++  int32_t flip_index = -1, flip_mode = -1;
++  int64_t flip_arg = -1;
++  float gamma = 0;
++  bool Open(uint32_t w, uint32_t h) override { width = w; height = h; calls += 'O'; return allow_open; }
++  void Close() override { calls += 'C'; }
++  void RegisterBuffers(uint32_t g, uint32_t s, std::span<const uint64_t> addrs,
++                       const DivaxBufferAttr& attr) override {
++    group = g; start = s; pitch = attr.pitch_in_pixel;
++    addresses.assign(addrs.begin(), addrs.end());
++    calls += 'R';
++  }
++  void UnregisterBuffers(uint32_t g) override { group = g; calls += 'U'; }
++  void Flip(int32_t i, int32_t m, int64_t a) override { flip_index = i; flip_mode = m; flip_arg = a; calls += 'F'; }
++  void SetGamma(float g) override { gamma = g; }
++  bool Submit(std::span<const DivaxCommandPair> c, std::optional<uint32_t> w) override {
++    commands.assign(c.begin(), c.end()); workload = w; calls += 'S'; return accept_submit;
++  }
++  void SubmitDone() override { calls += 'D'; }
++};
++
++uint64_t Call(HleWire& wire, const char* nid, std::initializer_list<uint64_t> values,
++              const double* fp = nullptr) {
++  const auto* binding = wire.Resolve(nid);
++  if (!binding) return UINT64_MAX;
++  std::array<uint64_t, 14> args{};
++  std::copy(values.begin(), values.end(), args.begin());
++  return binding->fn(args.data(), values.size(), fp, nullptr);
+ }
++}  // namespace
+ 
+ int main(int argc, char** argv) {
+-  const char* contract = argc > 1 ? argv[1] : "data/contract_divax.tsv";
+-  HleWire wire;
+-  CHECK(wire.LoadContract(contract), "加载契约");
+-
+-  size_t n1 = RegisterVideoOutDivaxHle(wire);  // 用默认空后端
+-  size_t n2 = RegisterSystemServiceDivaxHle(wire);
+-  std::printf("  VideoOut 注册 %zu, SystemService 注册 %zu\n", n1, n2);
+-  CHECK(n1 == 15, "VideoOut 注册 15 个函数");
+-  CHECK(n2 == 4, "SystemService 注册 4 个函数");
+-
+-  auto call = [&](const char* nid, const uint64_t* a, unsigned c) -> uint64_t {
+-    const HleBinding* b = wire.Resolve(nid);
+-    if (!b) return ~0ULL;
+-    uint64_t args[8] = {0};
+-    for (unsigned i = 0; i < c && i < 8; ++i) args[i] = a[i];
+-    return b->fn(args, c, nullptr, nullptr);
++  Backend backend;
++  HleWire wire, isolated;
++  CHECK(wire.LoadContract(argc > 1 ? argv[1] : "data/contract_divax.tsv"));
++  CHECK(RegisterGraphicsDivaxHle(wire, &backend) == 22);
++  CHECK(RegisterSystemServiceDivaxHle(wire) == 4);
++  CHECK(wire.registered() == 26);
++  CHECK(wire.ContractName("uquVH4-Du78") == "sceVideoOutClose");
++  CHECK(RegisterGraphicsDivaxHle(isolated) == 22);
++  auto call = [&](const char* nid, std::initializer_list<uint64_t> a = {}, const double* fp = nullptr) {
++    return Call(wire, nid, a, fp);
+   };
+ 
+-  // ── libSceVideoOut ────────────────────────────────────────────────────────
+-  uint64_t noargs[] = {0};
+-  // Open(userId=1, busType=0, index=0, param=0) -> handle=1
+-  uint64_t open_args[] = {1, 0, 0, 0};
+-  uint64_t handle = call("Up36PTk687E", open_args, 4);
+-  CHECK(handle == 1, "sceVideoOutOpen 返回句柄 1");
+-  // index != 0 -> INVALID_VALUE
+-  uint64_t bad_open[] = {1, 0, 1, 0};
+-  CHECK(call("Up36PTk687E", bad_open, 4) == Err(0x80290001), "Open index!=0 返回 INVALID_VALUE");
+-
+-  // SetBufferAttribute(attr*, fmt=1, tiling=0, aspect=0, 1920,1080,1920)
+-  alignas(8) uint8_t attr[40] = {0};
+-  uint64_t attr_args[] = {reinterpret_cast<uint64_t>(attr), 1, 0, 0, 1920, 1080, 1920};
+-  CHECK(call("i6-sR91Wt-4", attr_args, 7) == 0, "sceVideoOutSetBufferAttribute 成功");
+-  CHECK(*reinterpret_cast<uint32_t*>(attr + 0) == 1, "BufferAttribute pixel_format 偏移 +0");
+-  CHECK(*reinterpret_cast<uint32_t*>(attr + 12) == 1920 &&
+-        *reinterpret_cast<uint32_t*>(attr + 16) == 1080, "BufferAttribute 分辨率 +12/+16");
+-  CHECK(*reinterpret_cast<uint32_t*>(attr + 20) == 1920, "BufferAttribute pitch +20");
+-  uint64_t attr_null[] = {0, 1, 0, 0, 1920, 1080, 1920};
+-  CHECK(call("i6-sR91Wt-4", attr_null, 7) == Err(0x80290002), "SetBufferAttribute 空指针 INVALID_ADDRESS");
+-
+-  // RegisterBuffers(handle, start=0, addrs, num=2, attr*)
+-  uint64_t addrs[2] = {0x1000, 0x2000};
+-  uint64_t reg_args[] = {handle, 0, reinterpret_cast<uint64_t>(addrs), 2,
+-                         reinterpret_cast<uint64_t>(attr)};
+-  CHECK(call("w3BY+tAEiQY", reg_args, 5) == 0, "sceVideoOutRegisterBuffers 成功");
+-  uint64_t bad_reg[] = {handle, 0, 0, 2, reinterpret_cast<uint64_t>(attr)};
+-  CHECK(call("w3BY+tAEiQY", bad_reg, 5) == Err(0x80290002), "RegisterBuffers 空地址 INVALID_ADDRESS");
+-  uint64_t reg_bad_handle[] = {99, 0, reinterpret_cast<uint64_t>(addrs), 2,
+-                               reinterpret_cast<uint64_t>(attr)};
+-  CHECK(call("w3BY+tAEiQY", reg_bad_handle, 5) == Err(0x8029000B), "RegisterBuffers 无效句柄");
+-
+-  // SubmitFlip(handle, index=0, flipMode=1, flipArg=42)
+-  uint64_t flip_args[] = {handle, 0, 1, 42};
+-  CHECK(call("U46NwOiJpys", flip_args, 4) == 0, "sceVideoOutSubmitFlip 成功");
+-  CHECK(call("U46NwOiJpys", flip_args, 4) == 0, "第二次 SubmitFlip 成功");
+-  uint64_t bad_flip[] = {handle, 16, 1, 0};
+-  CHECK(call("U46NwOiJpys", bad_flip, 4) == Err(0x8029000A), "SubmitFlip 越界索引 INVALID_INDEX");
+-
+-  // GetFlipStatus(handle, status*)
+-  alignas(8) uint8_t status[64] = {0};
+-  uint64_t fs_args[] = {handle, reinterpret_cast<uint64_t>(status)};
+-  CHECK(call("SbU3dwp80lQ", fs_args, 2) == 0, "sceVideoOutGetFlipStatus 成功");
+-  CHECK(*reinterpret_cast<uint64_t*>(status + 0) == 2, "flip count = 2");
+-  CHECK(*reinterpret_cast<int64_t*>(status + 24) == -1, "flip_arg 默认 -1");
+-  CHECK(*reinterpret_cast<int32_t*>(status + 56) == 0, "current_buffer = 0");
+-
+-  // IsFlipPending(handle) -> 0
+-  uint64_t isp_args[] = {handle};
+-  CHECK(call("zgXifHT9ErY", isp_args, 1) == 0, "IsFlipPending = 0");
+-  CHECK(DivaxVideoFlipCount() == 2, "空后端翻页计数 = 2");
+-
+-  // GetResolutionStatus(handle, status*)
+-  alignas(8) uint8_t res[44] = {0};
+-  uint64_t res_args[] = {handle, reinterpret_cast<uint64_t>(res)};
+-  CHECK(call("6kPnj51T62Y", res_args, 2) == 0, "sceVideoOutGetResolutionStatus 成功");
+-  CHECK(*reinterpret_cast<int32_t*>(res + 0) == 1920 &&
+-        *reinterpret_cast<int32_t*>(res + 4) == 1080, "分辨率 1920x1080");
+-  CHECK(*reinterpret_cast<uint64_t*>(res + 16) == 3, "refresh_rate = 59.94Hz(3)");
+-  CHECK(*reinterpret_cast<float*>(res + 24) == 50.0f, "screen_size = 50 inch");
+-
+-  // SetFlipRate(handle, 60)
+-  uint64_t rate_args[] = {handle, 60};
+-  CHECK(call("CBiu4mCE1DA", rate_args, 2) == 0, "sceVideoOutSetFlipRate 成功");
+-
+-  // Vblank events
+-  uint64_t add_vb[] = {5, handle, 0};  // equeue=5
+-  CHECK(call("Xru92wHJRmg", add_vb, 3) == 0, "AddVblankEvent 成功");
+-  uint64_t del_vb[] = {5, handle};
+-  CHECK(call("oNOQn3knW6s", del_vb, 2) == 0, "DeleteVblankEvent 成功");
+-  uint64_t add_vb_bad[] = {0, handle, 0};
+-  CHECK(call("Xru92wHJRmg", add_vb_bad, 3) == Err(0x8029000C), "AddVblankEvent 空 equeue INVALID_EVENT_QUEUE");
+-
+-  // ColorSettingsSetGamma
+-  alignas(8) uint8_t gamma_buf[16] = {0};
+-  uint64_t gamma_args[] = {reinterpret_cast<uint64_t>(gamma_buf), FpBits(1.0f)};
+-  CHECK(call("DYhhWbJSeRg", gamma_args, 2) == 0, "ColorSettingsSetGamma(1.0) 成功");
+-  CHECK(*reinterpret_cast<float*>(gamma_buf) == 1.0f, "gamma 写入 = 1.0");
+-  uint64_t bad_gamma[] = {reinterpret_cast<uint64_t>(gamma_buf), FpBits(5.0f)};
+-  CHECK(call("DYhhWbJSeRg", bad_gamma, 2) == Err(0x80290001), "gamma=5.0 返回 INVALID_VALUE");
+-
+-  // AdjustColor(handle, settings*)
+-  uint64_t adj_args[] = {handle, reinterpret_cast<uint64_t>(gamma_buf)};
+-  CHECK(call("pv9CI5VC+R0", adj_args, 2) == 0, "sceVideoOutAdjustColor 成功");
+-
+-  // ModeSetAny_(mode*, size) -> memset 0xFF, size 写回
+-  uint8_t mode[32] = {0};
+-  uint64_t mode_args[] = {reinterpret_cast<uint64_t>(mode), 32};
+-  CHECK(call("pjkDsgxli6c", mode_args, 2) == 0, "sceVideoOutModeSetAny_ 成功");
+-  // shadPS4：先 memset 0xFF，再把 size(uint32) 写到 +0..+3，故 +4 起仍是 0xFF
+-  CHECK(mode[4] == 0xFF && mode[31] == 0xFF, "ModeSetAny_ 除 size 外全 0xFF");
+-  CHECK(*reinterpret_cast<uint32_t*>(mode) == 32, "Mode->size = 32");
+-
+-  // ConfigureOutputMode_(handle, reserved=0, mode*) -> OK
+-  uint64_t cfg_args[] = {handle, 0, reinterpret_cast<uint64_t>(mode), 0, 32, 0};
+-  CHECK(call("N1bEoJ4SRw4", cfg_args, 6) == 0, "ConfigureOutputMode_ 成功");
+-  uint64_t cfg_bad[] = {handle, 1, reinterpret_cast<uint64_t>(mode), 0, 32, 0};
+-  CHECK(call("N1bEoJ4SRw4", cfg_bad, 6) == Err(0x80290001), "ConfigureOutputMode_ reserved!=0 INVALID_VALUE");
+-
+-  // UnregisterBuffers(handle, attrIndex)
+-  uint64_t unreg_args[] = {handle, 0};
+-  CHECK(call("N5KDtkIjjJ4", unreg_args, 2) == 0, "sceVideoOutUnregisterBuffers 成功");
+-
+-  // ── libSceSystemService ───────────────────────────────────────────────────
+-  CHECK(call("Vo5V8KAwCmk", noargs, 0) == 0, "sceSystemServiceHideSplashScreen 成功");
+-
+-  alignas(8) uint8_t safe[132] = {0};
+-  uint64_t safe_args[] = {reinterpret_cast<uint64_t>(safe)};
+-  CHECK(call("1n37q1Bvc5Y", safe_args, 1) == 0, "GetDisplaySafeAreaInfo 成功");
+-  CHECK(*reinterpret_cast<float*>(safe) == 1.0f, "safe area ratio = 1.0");
+-  uint64_t safe_null[] = {0};
+-  CHECK(call("1n37q1Bvc5Y", safe_null, 1) == Err(0x80A10003), "GetDisplaySafeAreaInfo 空指针 PARAMETER");
+-
+-  alignas(8) uint8_t ss_status[16] = {0};
+-  uint64_t ss_status_args[] = {reinterpret_cast<uint64_t>(ss_status)};
+-  CHECK(call("rPo6tV8D9bM", ss_status_args, 1) == 0, "sceSystemServiceGetStatus 成功");
+-  CHECK(*reinterpret_cast<int32_t*>(ss_status + 0) == 0, "event_num = 0");
+-  CHECK(ss_status[6] == 1, "is_cpu_mode7_cpu_normal = true");
+-
+-  // ReceiveEvent 无事件 -> NO_EVENT
+-  alignas(8) uint8_t ss_evt[64] = {0};
+-  uint64_t ss_evt_args[] = {reinterpret_cast<uint64_t>(ss_evt)};
+-  CHECK(call("656LMQSrg6U", ss_evt_args, 1) == Err(0x80A10004), "ReceiveEvent 无事件 NO_EVENT");
+-
+-  // 注入事件（UrlOpen=0x10000006, LaunchApp=0x10000007）
+-  int32_t url_payload[2] = {0x10000006, 0};
+-  DivaxPushSystemServiceEvent(0x10000006, url_payload, sizeof(url_payload));
+-  CHECK(call("656LMQSrg6U", ss_evt_args, 1) == 0, "ReceiveEvent 取出 UrlOpen 成功");
+-  CHECK(*reinterpret_cast<int32_t*>(ss_evt) == 0x10000006, "事件类型 = UrlOpen");
+-  CHECK(*reinterpret_cast<int32_t*>(ss_evt + 4) == 0x10000006, "事件参数已拷贝");
+-  CHECK(call("656LMQSrg6U", ss_evt_args, 1) == Err(0x80A10004), "事件取完回到 NO_EVENT");
++  // Port lifecycle and ABI sizes, including deliberately unaligned output buffers.
++  CHECK(call("Up36PTk687E", {1, 0, 1, 0}) == Error(0x80290001));
++  CHECK(call("Up36PTk687E", {1, 5, 0, 0}) == Error(0x80290001));
++  backend.allow_open = false;
++  CHECK(call("Up36PTk687E", {1, 0, 0, 0}) == Error(0x80290018));
++  backend.allow_open = true;
++  CHECK(call("Up36PTk687E", {1, 0, 0, 0}) == 1);
++  CHECK(call("Up36PTk687E", {1, 0, 0, 0}) == Error(0x80290009));
++  CHECK(backend.width == 1920 && backend.height == 1080);
++  CHECK(Call(isolated, "Up36PTk687E", {1, 0, 0, 0}) == 1);
++  CHECK(Call(isolated, "b08AgtPlHPg", {}) == 0);
++  CHECK(Call(isolated, "uquVH4-Du78", {1}) == 0);
++  CHECK(call("b08AgtPlHPg") == 1);
++  CHECK(call("U46NwOiJpys", {1, 0, 1, 60}) == Error(0x8029000a));
++
++  std::array<uint8_t, 42> attr;
++  attr.fill(0x5a);
++  auto* p = attr.data() + 1;
++  CHECK(call("i6-sR91Wt-4", {Ptr(p), 0x80000000, 1, 0, 1280, 720, 1344}) == 0);
++  CHECK(attr.front() == 0x5a && attr.back() == 0x5a);
++  CHECK(Read<uint32_t>(p) == 0x80000000 && Read<uint32_t>(p + 20) == 1344);
++  CHECK(Read<uint64_t>(p + 32) == 0 && backend.calls == "OO");
++  const uint64_t addresses[] = {0x2000, 0x9000};
++  const uint64_t null_address[] = {0};
++  CHECK(call("w3BY+tAEiQY", {1, 15, Ptr(addresses), 2, Ptr(p)}) == Error(0x80290001));
++  CHECK(call("w3BY+tAEiQY", {1, UINT64_MAX, Ptr(addresses), 2, Ptr(p)}) == Error(0x80290001));
++  CHECK(call("w3BY+tAEiQY", {1, 2, Ptr(addresses), UINT64_MAX, Ptr(p)}) == Error(0x80290001));
++  CHECK(call("w3BY+tAEiQY", {1, 2, Ptr(null_address), 1, Ptr(p)}) == Error(0x80290002));
++  CHECK(call("w3BY+tAEiQY", {1, 2, Ptr(addresses), 2, Ptr(p)}) == 0);
++  CHECK(backend.pitch == 1344 && backend.start == 2 && backend.addresses[1] == 0x9000);
++  CHECK(call("w3BY+tAEiQY", {1, 3, Ptr(addresses), 1, Ptr(p)}) == Error(0x80290010));
++  CHECK(call("w3BY+tAEiQY", {1, 6, Ptr(addresses), 1, Ptr(p)}) == 1);
++  CHECK(backend.group == 1 && backend.start == 6);
++  CHECK(call("N5KDtkIjjJ4", {1, 1}) == 0);
++  CHECK(call("N5KDtkIjjJ4", {1, 1}) == Error(0x80290001));
++  CHECK(call("U46NwOiJpys", {1, 6, 1, 61}) == Error(0x8029000a));
++  CHECK(call("U46NwOiJpys", {1, 3, 1, 62}) == 0);
++  CHECK(backend.flip_index == 3 && backend.flip_arg == 62);
++  CHECK(call("zgXifHT9ErY", {1}) == 0);
++  CHECK(call("CBiu4mCE1DA", {1, 0}) == 0);
++
++  std::array<uint8_t, 50> resolution;
++  resolution.fill(0x5a);
++  CHECK(call("6kPnj51T62Y", {1, Ptr(resolution.data() + 1)}) == 0);
++  CHECK(Read<int32_t>(resolution.data() + 1) == 1920 && Read<uint64_t>(resolution.data() + 17) == 3);
++  CHECK(resolution.front() == 0x5a && resolution[48] == 0 && resolution.back() == 0x5a);
++  CHECK(call("Xru92wHJRmg", {5, 1, 0}) == Error(0x8029000c));
++  CHECK(call("oNOQn3knW6s", {5, 1}) == Error(0x8029000c));
++
++  float gamma = 0;
++  double xmm = std::bit_cast<double>(uint64_t(std::bit_cast<uint32_t>(1.25f)));
++  CHECK(call("DYhhWbJSeRg", {Ptr(&gamma), UINT64_MAX}, &xmm) == 0 && gamma == 1.25f);
++  CHECK(call("pv9CI5VC+R0", {1, Ptr(&gamma)}) == 0 && backend.gamma == 1.25f);
++  xmm = std::bit_cast<double>(uint64_t(std::bit_cast<uint32_t>(std::numeric_limits<float>::quiet_NaN())));
++  CHECK(call("DYhhWbJSeRg", {Ptr(&gamma)}, &xmm) == Error(0x80290001) && gamma == 1.25f);
++  std::array<uint8_t, 32> mode{};
++  CHECK(call("pjkDsgxli6c", {Ptr(mode.data()), 3}) == 0 && mode[0] == 0);
++  CHECK(call("pjkDsgxli6c", {Ptr(mode.data()), 32}) == 0);
++  CHECK(Read<uint32_t>(mode.data()) == 32 && mode[4] == 0xff && mode.back() == 0xff);
++  CHECK(call("N1bEoJ4SRw4", {1, 0, Ptr(mode.data()), 0, 32, 0}) == 0);
++  mode[6] = 12;
++  CHECK(call("N1bEoJ4SRw4", {1, 0, Ptr(mode.data()), 0, 32, 0}) == Error(0x80290016));
++
++  // Gnm requests: do not touch PM4 memory, preserve both arrays, stack args and order.
++  constexpr uint64_t draw[] = {0x4000, 0x8000}, constant[] = {0x5000, 0};
++  constexpr uint32_t ds[] = {16, 8}, cs[] = {4, 0}, bad_ds[] = {16, 7};
++  CHECK(Call(isolated, "zwY0YV91TTI", {1, Ptr(draw), Ptr(ds), 0, 0}) == Error(0x80d110ff));
++  CHECK(call("zwY0YV91TTI", {2, Ptr(draw), Ptr(ds), Ptr(constant), Ptr(cs)}) == 0);
++  CHECK(backend.commands.size() == 2 && !backend.workload);
++  CHECK(backend.commands[0].draw_address == 0x4000 && backend.commands[0].draw_dwords == 4);
++  CHECK(backend.commands[0].constant_address == 0x5000 && backend.commands[0].constant_dwords == 1);
++  CHECK(backend.commands[1].constant_address == 0 && backend.commands[1].constant_dwords == 0);
++  CHECK(call("jRcI8VcgTz4", {19, 1, Ptr(draw), Ptr(ds), 0, 0}) == 0 && backend.workload == 19);
++  backend.calls.clear();
++  CHECK(call("zwY0YV91TTI", {2, Ptr(draw), Ptr(bad_ds), 0, 0}) == Error(0x80d11000));
++  CHECK(call("zwY0YV91TTI", {65, Ptr(draw), Ptr(ds), 0, 0}) == Error(0x80d11000));
++  CHECK(call("zwY0YV91TTI", {1, Ptr(draw), Ptr(ds), 0, Ptr(cs)}) == Error(0x80d11000));
++  CHECK(call("xbxNatawohc", {1, Ptr(draw), Ptr(ds), 0, 0, 1, 4, 1, 72}) == Error(0x80d11082));
++  CHECK(call("xbxNatawohc", {1, Ptr(draw), Ptr(ds), 0, 0, 1}) == Error(0x80d11000));
++  CHECK(backend.calls.empty());
++  backend.accept_submit = false;
++  CHECK(call("xbxNatawohc", {1, Ptr(draw), Ptr(ds), 0, 0, 1, 3, 1, 72}) == Error(0x80d110ff));
++  CHECK(backend.calls == "S" && backend.flip_arg == 62);
++  backend.accept_submit = true;
++  CHECK(call("xbxNatawohc", {1, Ptr(draw), Ptr(ds), 0, 0, 1, 3, 1, 72}) == 0);
++  CHECK(backend.calls == "SSF" && backend.flip_arg == 72 && !backend.workload);
++  CHECK(call("Ga6r7H6Y0RI", {25, 1, Ptr(draw), Ptr(ds), 0, 0, 1, 2, 1, UINT64_MAX - 1}) == 0);
++  CHECK(backend.calls == "SSFSF" && backend.flip_index == 2 && backend.flip_mode == 1 &&
++        backend.flip_arg == -2 && backend.workload == 25);
++  CHECK(call("yvZ73uQUqrk") == 0 && backend.calls.back() == 'D');
++  std::array<uint8_t, 64> flip_status{};
++  CHECK(call("SbU3dwp80lQ", {1, Ptr(flip_status.data())}) == 0);
++  CHECK(Read<uint64_t>(flip_status.data()) == 3 && Read<int64_t>(flip_status.data() + 24) == -2);
++  CHECK(Read<int32_t>(flip_status.data() + 56) == 2);
++  CHECK(call("uquVH4-Du78", {1}) == 0 && backend.calls.back() == 'C');
++  CHECK(call("U46NwOiJpys", {1, 3, 1, 1}) == Error(0x8029000b));
++  CHECK(call("Up36PTk687E", {1, 0, 0, 0}) == 1);
++  CHECK(call("U46NwOiJpys", {1, 3, 1, 1}) == Error(0x8029000a));
++  CHECK(call("uquVH4-Du78", {1}) == 0);
++
++  // SystemService touches only known status fields and copies a bounded full event.
++  CHECK(call("Vo5V8KAwCmk") == 0);
++  float ratio = 0;
++  CHECK(call("1n37q1Bvc5Y", {Ptr(&ratio)}) == 0 && ratio == 1.0f);
++  CHECK(call("1n37q1Bvc5Y", {0}) == Error(0x80a10003));
++  std::array<uint8_t, 10> status;
++  status.fill(0x5a);
++  std::array<uint8_t, 8197> event;
++  event.fill(0x5a);
++  const std::array<uint8_t, 8193> payload = [] { std::array<uint8_t, 8193> p; p.fill(42); return p; }();
++  CHECK(call("656LMQSrg6U", {Ptr(event.data())}) == Error(0x80a10004) && event[0] == 0x5a);
++  DivaxPushSystemServiceEvent(0x10000006, payload.data(), payload.size());
++  DivaxPushSystemServiceEvent(0x10000007, nullptr, 0);
++  CHECK(call("rPo6tV8D9bM", {Ptr(status.data())}) == 0);
++  CHECK(Read<int32_t>(status.data()) == 2 && status[6] == 1 && status.back() == 0x5a);
++  CHECK(call("656LMQSrg6U", {Ptr(event.data())}) == 0);
++  CHECK(Read<int32_t>(event.data()) == 0x10000006 && event[8195] == 42 && event.back() == 0x5a);
++  CHECK(call("656LMQSrg6U", {Ptr(event.data())}) == 0);
++  CHECK(Read<int32_t>(event.data()) == 0x10000007 && event[4] == 0 && event[8195] == 0);
++  CHECK(call("656LMQSrg6U", {Ptr(event.data())}) == Error(0x80a10004));
+ 
+   std::printf("\n结果: %s (%d 失败)\n", failures ? "FAILED" : "ALL PASS", failures);
+   return failures ? 1 : 0;
+diff --git a/tools/build_nid_dict.py b/tools/build_nid_dict.py
+index e7c6e972243bfca1f7dcad9b1f469d58d6824bae..7a04e85d1b5b11e0103a7762f1e533b566cfeddc 100644
+--- a/tools/build_nid_dict.py
++++ b/tools/build_nid_dict.py
+@@ -13,7 +13,7 @@ shadPS4 用 `lib.Export<&sceXxx>("NID字符串")` 注册每个 HLE 函数。
+ import os, re, sys
+ 
+ EXPORT_RE = re.compile(
+-    r'Export<\s*&\s*([A-Za-z_][A-Za-z0-9_:]*)\s*>\s*\(\s*"([A-Za-z0-9+/]{11})"\s*\)'
++    r'Export<\s*&\s*([A-Za-z_][A-Za-z0-9_:]*)\s*>\s*\(\s*"([A-Za-z0-9+/-]{11})"\s*\)'
+ )
+ 
+ 
+-- 
+2.43.0
+

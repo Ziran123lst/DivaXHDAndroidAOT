@@ -13,6 +13,9 @@
 
 > **新接手 / 新 AI 请先读 [`ds/README.md`](ds/README.md)**：那里有项目背景、构建与复现、
 > 调试手册、当前卡点、逆向笔记、踩坑记录和工作协议，读完后无需回溯聊天记录即可继续。
+>
+> 若由 **Doubao** 接手，请直接读 [`doubao/README.md`](doubao/README.md) 与
+> [`doubao/PROMPT.md`](doubao/PROMPT.md)：这是一份自包含移交包（含 Gemini 最新分析与 H2 探针证据）。
 
 ---
 

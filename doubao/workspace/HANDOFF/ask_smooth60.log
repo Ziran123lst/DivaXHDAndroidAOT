@@ -1,0 +1,791 @@
+Game profile: DIVA X HD (CUSA02908)
+Display 1: screen 1920x1080 (primary) <- the game's (BB_DISPLAY)
+Vulkan: system loader libvulkan.so.1
+GPU: llvmpipe (LLVM 20.1.2, 256 bits), 126277 MiB VRAM; llvmpipe 25.2.8 (Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)), Vulkan 1.4.318
+GPU sparse features: sparseBinding=1 sparseResidencyBuffer=1
+GPU subgroup sizes 8..8, required-size stages 0x30
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_buffer_marker unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_shader_explicit_vertex_parameter unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_KHR_fragment_shader_barycentric unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_shader_image_load_store_lod unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_gcn_shader unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_shader_trinary_minmax unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_NV_framebuffer_mixed_samples unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_mixed_attachment_samples unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_EXT_image_view_min_lod unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=1, number_format=9 is not fully supported (vk_format=R8Srgb, missing features={ SampledImage | ColorAttachment | TransferSrc | TransferDst })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=3, number_format=9 is not fully supported (vk_format=R8G8Srgb, missing features={ SampledImage | ColorAttachment | TransferSrc | TransferDst })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=9, number_format=1 is not fully supported (vk_format=A2B10G10R10SnormPack32, missing features={ StorageImage | StorageReadWithoutFormat | StorageWriteWithoutFormat })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=9, number_format=5 is not fully supported (vk_format=A2B10G10R10SintPack32, missing features={ SampledImage | StorageImage | VertexBuffer | ColorAttachment | TransferSrc | TransferDst | StorageReadWithoutFormat | StorageWriteWithoutFormat })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=16, number_format=0 is not fully supported (vk_format=R5G6B5UnormPack16, missing features={ StorageImage | StorageReadWithoutFormat | StorageWriteWithoutFormat })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=17, number_format=0 is not fully supported (vk_format=A1R5G5B5UnormPack16, missing features={ StorageImage | StorageReadWithoutFormat | StorageWriteWithoutFormat })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=18, number_format=0 is not fully supported (vk_format=R5G5B5A1UnormPack16, missing features={ StorageImage | StorageReadWithoutFormat | StorageWriteWithoutFormat })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=19, number_format=0 is not fully supported (vk_format=B4G4R4A4UnormPack16, missing features={ StorageImage | StorageReadWithoutFormat | StorageWriteWithoutFormat })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:972 CollectImageFormatInfo: Depth format z_format=1, stencil_format=1 is not fully supported (vk_format=D16UnormS8Uint, missing features={ DepthStencilAttachment })
+GPU breadcrumbs: VK_AMD_buffer_marker unavailable, GPU hangs will not be located (BB_BREADCRUMBS=1: with timestamp queries)
+GPU: 3 Vulkan recording threads, segments of 64 KiB
+GPU: submissions go out from the recording threads (BB_ASYNC_SUBMIT)
+Write faults: range announce before HLE writes on (BB_FAULT_PREPARE=0 off), draw pipe drain only when queued draws may read the page (BB_FAULT_DRAIN=always), region locks spin then sleep (BB_FAULT_SPINLOCK=1 spin)
+GPU limits: sparseAddressSpaceSize=2147483648 maxStorageBufferRange=134217728 maxMemoryAllocationCount=4294967295 maxMemoryAllocationSize=2147483648 maxBufferSize=4294967295
+GPU heap 0: 126277 MiB flags=0x1
+Sparse arena probe 8192 MiB: ErrorOutOfDeviceMemory
+Sparse arena probe 4096 MiB: ErrorOutOfDeviceMemory
+Sparse arena probe 2048 MiB: Success
+Sparse arena probe 1024 MiB: Success
+Sparse arena probe 512 MiB: Success
+Sparse arena probe 256 MiB: Success
+Sparse arena probe 128 MiB: Success
+Sparse arenas: page 1024 MiB, largest buffer accepted 2048 MiB
+Shader float mode: fast (BB_FAST_MATH=0 to use strict NoContraction/Inf-NaN preserve)
+Pipeline cache: storage opened at /root/.local/share/shadPS4/cache/CUSA02908
+Pipeline cache: loaded 0.0 KiB driver cache; WarmUp preloaded 17 graphics + 1 compute pipelines in 24 ms
+GPU: draw preparation workers: 8 (+1 scanner, 32 hardware threads)
+Object motion: on (4194304 vertices per frame)
+Upscaler: FSR 3.1 available (on) on scene color before compute shader 000000009a9cf8a9
+Vulkan memory: 1 heaps, 1 types (llvmpipe (LLVM 20.1.2, 256 bits), not integrated)
+Vulkan memory type  0: { DeviceLocal | HostVisible | HostCoherent | HostCached }    heap 0 (126277 MiB, { DeviceLocal })
+Overlay: menu ready (Insert or L3+R3)
+GPU: window and Vulkan presenter ready; SDK 0x03508031, 327 HLE symbols
+VideoOut: vblank 240 Hz, frame limit 60 FPS (DIVA smooth 60)
+Mapped 12682608 bytes, 9 segments; applied 44662 relocations
+Starting linked module 0 at image offset 0x9a0000; native bindings=212
+Runtime: application heap API registered
+Runtime: direct allocation offset=0x0, size=471859200 bytes, type=0
+Runtime: mapped direct memory 0x1000000000, size=471859200, prot=0x3
+Module 0 initializer returned 0
+Starting linked module 1 at image offset 0xa90000; native bindings=212
+Module 1 initializer returned 0
+Entering original x86-64 code at guest offset 0x5463c0
+Runtime: _init_env returned (verified libc implementation: RET)
+Runtime: system module 0x83 loaded (host implementation)
+Runtime: system module 0x8f loaded (host implementation)
+Runtime: system module 0x95 loaded (host implementation)
+Runtime: system module 0x9c loaded (host implementation)
+Runtime: system module 0xd3 loaded (host implementation)
+Runtime: system module 0x85 loaded (host implementation)
+Runtime: system module 0x81 loaded (host implementation)
+Runtime: system module 0xa0 loaded (host implementation)
+Runtime: system module 0x9d loaded (host implementation)
+Runtime: system module 0x2c loaded (host implementation)
+Runtime: system module 0x96 loaded (host implementation)
+Runtime: system module 0xad loaded (host implementation)
+Runtime: AppContent host provider loaded; references=1
+Runtime: system module 0xcf loaded (host implementation)
+Runtime: system module 0xa6 loaded (host implementation)
+Runtime: system module 0x8b loaded (host implementation)
+Runtime: system module 0x8d loaded (host implementation)
+Runtime: system module 0x8a loaded (host implementation)
+Runtime: system module 0x8c loaded (host implementation)
+Runtime: system module 0xa4 loaded (host implementation)
+Runtime: system module 0xd4 loaded (host implementation)
+Runtime: system module 0xed loaded (host implementation)
+Runtime: system module 0xeb loaded (host implementation)
+Runtime: system module 0xd5 loaded (host implementation)
+Runtime: system module 0xd6 loaded (host implementation)
+Runtime: system module 0xc7 loaded (host implementation)
+Runtime: system module 0xe4 loaded (host implementation)
+Runtime: UserService initialized (user 1 logged in)
+Runtime: AppContent initialized; offline base-game profile, no mounted add-ons
+Runtime: direct allocation offset=0x1c200000, size=1423982592 bytes, type=0
+Runtime: mapped direct memory 0x101c200000, size=1423982592, prot=0x3
+Runtime: guest thread 'posix' created (stack=65536, prio=700)
+Runtime: direct allocation offset=0x71200000, size=587202560 bytes, type=0
+Runtime: mapped direct memory 0x1071200000, size=587202560, prot=0x33
+Runtime: direct allocation offset=0x94200000, size=2877292544 bytes, type=3
+Runtime: mapped direct memory 0x1094200000, size=2877292544, prot=0x33
+Shared System size    : 0x0023000000
+Shared System CPU Addr: 0x1071200000
+Shared Video size     : 0x00AB800000
+Shared Video CPU Addr : 0x1094200000
+Texture quality: full (auto; BB_TEXTURE_QUALITY=full|half|quarter|auto)
+Display Size : 1920 x 1080
+Runtime: semaphore id=1, attr=1, initial=1, max=1
+Runtime: guest thread 'KF:DeviceSubmit' created (stack=1048576, prio=700)
+Runtime: semaphore id=2, attr=1, initial=0, max=6
+Runtime: guest thread 'RenderPass CenterChar' created (stack=65536, prio=710)
+Runtime: guest thread 'RenderPass Shadow' created (stack=65536, prio=710)
+Runtime: guest thread 'RenderPass LeftEye' created (stack=65536, prio=710)
+Runtime: guest thread 'RenderPass RightEye' created (stack=65536, prio=710)
+Runtime: guest thread 'RenderPass LeftNearEye' created (stack=65536, prio=710)
+Runtime: guest thread 'RenderPass RightNearEye' created (stack=65536, prio=710)
+Runtime: semaphore id=3, attr=1, initial=0, max=64
+Runtime: semaphore id=4, attr=1, initial=0, max=64
+Runtime: guest thread 'RenderJobThread' created (stack=65536, prio=711)
+Runtime: guest thread 'RenderJobThread' created (stack=65536, prio=711)
+Runtime: guest thread 'RenderJobThread' created (stack=65536, prio=711)
+Runtime: guest thread 'RenderJobThread' created (stack=65536, prio=711)
+Runtime: guest thread 'RenderJobThread' created (stack=65536, prio=711)
+Runtime: guest thread 'RenderJobThread' created (stack=65536, prio=711)
+Runtime: guest thread 'RenderJobThread' created (stack=65536, prio=711)
+Runtime: semaphore id=5, attr=2, initial=0, max=64
+Runtime: semaphore id=6, attr=2, initial=0, max=64
+Runtime: guest thread 'diva_task_disp' created (stack=262144, prio=710)
+Runtime: guest thread 'diva_task_disp' created (stack=262144, prio=710)
+Runtime: guest thread 'diva_task_disp' created (stack=262144, prio=710)
+Runtime: guest thread 'diva_task_disp' created (stack=262144, prio=710)
+Runtime: guest thread 'diva_task_disp' created (stack=262144, prio=710)
+Runtime: guest thread 'diva_task_disp' created (stack=262144, prio=710)
+Runtime: guest thread 'diva_task_disp' created (stack=262144, prio=710)
+STUB import: j1ITE-EoJmE#R#S (name not resolved; see analysis.json import_name_hints) arg0=0x6135c0
+Runtime: pad opened for user 1 (SDL gamepad or keyboard)
+STUB import: HzC60MfjJxU#R#S (sceMoveOpen) arg0=0x1
+STUB import: ttU+JOhShl4#R#S (sceMoveReadStateLatest) arg0=0x0
+Runtime: no mount for guest path /dev/urandom
+Runtime: no mount for guest path /dev/urandom
+Runtime: no mount for guest path /dev/urandom
+FIOS2: built with SDK version 0x03508031
+Runtime: guest thread 'SceFiosCallback' created (stack=65536, prio=260)
+Runtime: guest thread 'SceFiosIO' created (stack=81920, prio=260)
+Runtime: system module 0xd7 loaded (host implementation)
+Runtime: guest thread 'SceFiosIO /' created (stack=81920, prio=260)
+Runtime: guest thread 'SceFiosZlib0' created (stack=65536, prio=700)
+Runtime: guest thread 'SceFiosZlib1' created (stack=65536, prio=700)
+Runtime: guest thread 'diva_file' created (stack=65536, prio=755)
+Runtime: PlayGo initialized; 82 chunks, all installed locally
+Runtime: guest thread 'diva_cn_gen' created (stack=65536, prio=750)
+Runtime: guest thread 'diva_batch' created (stack=65536, prio=730)
+Runtime: guest thread 'posix' created (stack=65536, prio=700)
+Runtime: guest thread 'posix' created (stack=65536, prio=700)
+Runtime: guest thread 'posix' created (stack=65536, prio=700)
+Runtime: guest thread 'posix' created (stack=65536, prio=700)
+Runtime: guest thread 'PvOsageManager' created (stack=65536, prio=731)
+Runtime: guest thread 'PvOsageManager' created (stack=65536, prio=731)
+Runtime: guest thread 'PvOsageManager' created (stack=65536, prio=731)
+Runtime: guest thread 'PvOsageManager' created (stack=65536, prio=731)
+Runtime: semaphore id=7, attr=1, initial=0, max=1
+Runtime: semaphore id=8, attr=1, initial=0, max=1
+Runtime: semaphore id=9, attr=1, initial=0, max=64
+Runtime: semaphore id=10, attr=1, initial=0, max=64
+Runtime: guest thread 'ObjectCullingThread' created (stack=65536, prio=711)
+Runtime: guest thread 'ObjectCullingThread' created (stack=65536, prio=711)
+Runtime: guest thread 'ObjectCullingThread' created (stack=65536, prio=711)
+Runtime: guest thread 'ObjectCullingThread' created (stack=65536, prio=711)
+Runtime: guest thread 'ObjectCullingThread' created (stack=65536, prio=711)
+Runtime: guest thread 'ObjectCullingThread' created (stack=65536, prio=711)
+Runtime: guest thread 'ObjectCullingThreadManager' created (stack=65536, prio=710)
+Runtime: system module 0xb loaded (host implementation)
+STUB import: mPYgU4oYpuY#F#G (sceNgs2SystemCreateWithAllocator) arg0=0x801723b40
+Runtime: system module 0xa7 loaded (host implementation)
+STUB import: UmCvjSmuZIw#M#N (sceAudio3dInitialize) arg0=0x0
+STUB import: XeDDK0xJWQA#M#N (sceAudio3dPortOpen) arg0=0xff
+STUB import: ucEsi62soTo#M#N (sceAudio3dAudioOutOpen) arg0=0xffffffff
+STUB import: U546k6orxQo#F#G (sceNgs2RackCreateWithAllocator) arg0=0x0
+Ngs2: VoiceControl ERR #1 -> 0x804a0300 (paramId=0x30000000 size=16)
+Ngs2: VoiceControl ERR #2 -> 0x804a0300 (paramId=0x30000005 size=16)
+Ngs2: VoiceControl ERR #3 -> 0x804a0300 (paramId=0x6 size=12)
+Ngs2: VoiceControl ERR #4 -> 0x804a0300 (paramId=0x30000000 size=16)
+Ngs2: VoiceControl ERR #5 -> 0x804a0300 (paramId=0x30000005 size=16)
+Ngs2: VoiceControl ERR #6 -> 0x804a0300 (paramId=0x6 size=12)
+Runtime: guest thread 'posix' created (stack=65536, prio=257)
+STUB import: 9tEwE0GV0qo#M#N (sceAudio3dBedWrite) arg0=0xffffffff
+STUB import: 7NYEzJ9SJbM#M#N (sceAudio3dAudioOutOutput) arg0=0x0
+STUB import: lw0qrdSjZt8#M#N (sceAudio3dPortAdvance) arg0=0xffffffff
+STUB import: VEVhZ9qd4ZY#M#N (sceAudio3dPortPush) arg0=0xffffffff
+Runtime: guest thread 'diva_frame_worker' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_frame_worker' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_frame_worker' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_frame_worker' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_frame_worker' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_frame_worker' created (stack=65536, prio=710)
+Runtime: AppContent parameter 1 = 3
+Runtime: AppContent parameter 1 = 3
+STUB import: BDDZwF5kuTc#o#p (sceUsbStorageInit) arg0=0x0
+STUB import: G7KlmIYFIZc#a#b (sceScreenShotSetParam) arg0=0x801723c00
+STUB import: tIYf0W5VTi8#a#b (sceScreenShotDisable) arg0=0x801723960
+STUB import: 73WQ4Jj0nJI#a#b (sceScreenShotSetOverlayImageWithOrigin) arg0=0x10216fffd0
+STUB import: 2xxUtuC-RzE#a#b (sceScreenShotEnable) arg0=0x801723960
+Runtime: sceSaveData TRACE Initialize                   -> 0x00000000
+STUB import: vFkdkzJgSpw#o#p (sceUsbStorageRegisterCallback) arg0=0x1
+Runtime: semaphore id=11, attr=1, initial=0, max=5
+Runtime: guest thread 'PrepareShadowThread' created (stack=65536, prio=710)
+Runtime: guest thread 'PrepareShadowThread' created (stack=65536, prio=710)
+Runtime: guest thread 'PrepareShadowThread' created (stack=65536, prio=710)
+Runtime: guest thread 'PrepareShadowThread' created (stack=65536, prio=710)
+Runtime: guest thread 'PrepareShadowThread' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_1st_pkgr' created (stack=65536, prio=720)
+Runtime: guest thread 'USB UpdateUsbListThread' created (stack=65536, prio=751)
+STUB import: mryrNITeYvI#o#p (sceUsbStorageGetDeviceList) arg0=0x802cdef90
+STUB import: fJgP+wqifno#libSceDiscMap (name not resolved; see analysis.json import_name_hints) arg0=0x101f203538
+Runtime: guest thread 'trophy_register_context' created (stack=65536, prio=731)
+STUB import: GNcF4oidY0Y#j#k (sceNpTrophyDestroyHandle) arg0=0x2
+Runtime: guest thread 'diva_glt_update01' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_glt_update02' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_glt_update03' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_glt_update04' created (stack=65536, prio=710)
+Runtime: guest thread 'diva_glt_update05' created (stack=65536, prio=710)
+STUB import: Nn7zKwnA5q0#N#O (scePlayGoGetToDoList) arg0=0x1
+STUB import: LHuSmO3SLd8#j#k (sceNpTrophyGetTrophyUnlockState) arg0=0x1
+Runtime: AppContent add-ons reported installed (The Old Hunters, /workspace/xhd-run/user/addcont): 1
+Runtime: AppContent add-ons reported installed (The Old Hunters, /workspace/xhd-run/user/addcont): 1
+Runtime: guest thread 'diva_1st_path' created (stack=65536, prio=720)
+Runtime: guest thread 'diva_1st_txt' created (stack=65536, prio=720)
+Runtime: guest thread 'diva_1st_prm' created (stack=65536, prio=720)
+Runtime: guest thread 'diva_1st_rob' created (stack=65536, prio=720)
+Runtime: guest thread 'diva_1st_rights' created (stack=65536, prio=720)
+Runtime: guest thread 'diva_1st_shd' created (stack=65536, prio=720)
+STUB import: hyVLT2VlOYk#F#G (sceNgs2ParseWaveformData) arg0=0x10566f5380
+Runtime: SystemService: splash screen hidden
+GPU: buffer copies inside render passes are hoisted in front of the pass when they cannot conflict (BB_HOIST_COPIES=0: off)
+GPU [Render.Vulkan] <Warning> vk_runtime.cpp:60 SanitizeCopyLayers: Coercing copy source layers 1 and destination layers 2 to minimum.
+GPU [Render.Vulkan] <Warning> vk_runtime.cpp:60 SanitizeCopyLayers: Coercing copy source layers 2 and destination layers 3 to minimum.
+GPU [Render.Vulkan] <Warning> vk_runtime.cpp:60 SanitizeCopyLayers: Coercing copy source layers 3 and destination layers 4 to minimum.
+Sampler: game uses min filter 1, mip filter 1, anisotropy 1x
+Output resolution: 1920x1080 (live)
+STOP: watchdog timeout; thread stacks:
+  tid=0000000000012ebf rdi=0000000801723a38
+  tid=0000000000012ebf rip=00007f7f23a4ad71 image-relative=00007f7723a4ad71 host-relative=00007f7f2364ad71
+  tid=0000000000012ebf rip=00007f7f23a4dc8e image-relative=00007f7723a4dc8e host-relative=00007f7f2364dc8e
+  tid=0000000000012ec6 rdi=00007f7f25137050
+  tid=0000000000012ec6 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012ec6 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012ec6 rip=00007f7f246679f5 image-relative=00007f77246679f5 host-relative=00007f7f242679f5
+  tid=0000000000012ec6 rip=00007f7f2466c110 image-relative=00007f772466c110 host-relative=00007f7f2426c110
+  tid=0000000000012ec6 rip=00007f7f23ce0db4 image-relative=00007f7723ce0db4 host-relative=00007f7f238e0db4
+  tid=0000000000012ec6 rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012ec7 rdi=0000000028e9e4e0
+  tid=0000000000012ec7 rip=00007f7f23eb8476 image-relative=00007f7723eb8476 host-relative=00007f7f23ab8476
+  tid=0000000000012ec7 rip=00007f7f246b10c8 image-relative=00007f77246b10c8 host-relative=00007f7f242b10c8
+  tid=0000000000012ec7 rip=00007f7f246683b8 image-relative=00007f77246683b8 host-relative=00007f7f242683b8
+  tid=0000000000012ec7 rip=00007f7f23ce0db4 image-relative=00007f7723ce0db4 host-relative=00007f7f238e0db4
+  tid=0000000000012ec7 rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012ed3 rdi=000000002c8d2ec0
+  tid=0000000000012ed3 rip=00007f7f23ad928b image-relative=00007f7723ad928b host-relative=00007f7f236d928b
+  tid=0000000000012ed3 rip=00007f7f24520bf9 image-relative=00007f7724520bf9 host-relative=00007f7f24120bf9
+  tid=0000000000012ed3 rip=00007f7f244ff930 image-relative=00007f77244ff930 host-relative=00007f7f240ff930
+  tid=0000000000012ed3 rip=00007f7f2438fc42 image-relative=00007f772438fc42 host-relative=00007f7f23f8fc42
+  tid=0000000000012ed3 rip=00007f7f243a1548 image-relative=00007f77243a1548 host-relative=00007f7f23fa1548
+  tid=0000000000012ed3 rip=00007f7f23ce0db4 image-relative=00007f7723ce0db4 host-relative=00007f7f238e0db4
+  tid=0000000000012ed3 rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012ed4 rdi=0000000030f62020
+  tid=0000000000012ed4 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012ed4 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012ed4 rip=00007f7f13df4bdd image-relative=00007f7713df4bdd host-relative=00007f7f139f4bdd
+  tid=0000000000012ed4 rip=00007f7f1400707b image-relative=00007f771400707b host-relative=00007f7f13c0707b
+  tid=0000000000012ed4 rip=00007f7f140022a8 image-relative=00007f77140022a8 host-relative=00007f7f13c022a8
+  tid=0000000000012ed4 rip=00007f7f13d61bd6 image-relative=00007f7713d61bd6 host-relative=00007f7f13961bd6
+  tid=0000000000012ed4 rip=00007f7f13d6acda image-relative=00007f7713d6acda host-relative=00007f7f1396acda
+  tid=0000000000012ed4 rip=00007f7f13d6e08a image-relative=00007f7713d6e08a host-relative=00007f7f1396e08a
+  tid=0000000000012ed4 rip=00007f7f13d5ac4c image-relative=00007f7713d5ac4c host-relative=00007f7f1395ac4c
+  tid=0000000000012ed4 rip=00007f7f13cfcda6 image-relative=00007f7713cfcda6 host-relative=00007f7f138fcda6
+  tid=0000000000012ed4 rip=00007f7f13cfd05e image-relative=00007f7713cfd05e host-relative=00007f7f138fd05e
+  tid=0000000000012ed4 rip=00007f7f13df4b0c image-relative=00007f7713df4b0c host-relative=00007f7f139f4b0c
+  tid=0000000000012ed4 rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012f16 rdi=000000002981783c
+  tid=0000000000012f16 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f16 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f16 rip=00007f7f2454b6d8 image-relative=00007f772454b6d8 host-relative=00007f7f2414b6d8
+  tid=0000000000012f16 rip=00007f7f2455edcb image-relative=00007f772455edcb host-relative=00007f7f2415edcb
+  tid=0000000000012f16 rip=00007f7f23ce0db4 image-relative=00007f7723ce0db4 host-relative=00007f7f238e0db4
+  tid=0000000000012f16 rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012f17 rdi=00000000298179a8
+  tid=0000000000012f17 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f17 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f17 rip=00007f7f2454b6d8 image-relative=00007f772454b6d8 host-relative=00007f7f2414b6d8
+  tid=0000000000012f17 rip=00007f7f2455edcb image-relative=00007f772455edcb host-relative=00007f7f2415edcb
+  tid=0000000000012f17 rip=00007f7f23ce0db4 image-relative=00007f7723ce0db4 host-relative=00007f7f238e0db4
+  tid=0000000000012f17 rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012f18 rdi=0000000029817b88
+  tid=0000000000012f18 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f18 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f18 rip=00007f7f2454b6d8 image-relative=00007f772454b6d8 host-relative=00007f7f2414b6d8
+  tid=0000000000012f18 rip=00007f7f2455edcb image-relative=00007f772455edcb host-relative=00007f7f2415edcb
+  tid=0000000000012f18 rip=00007f7f23ce0db4 image-relative=00007f7723ce0db4 host-relative=00007f7f238e0db4
+  tid=0000000000012f18 rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012f19 rdi=00000000297bc1f0
+  tid=0000000000012f19 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f19 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f19 rip=00007f7f2454c6e9 image-relative=00007f772454c6e9 host-relative=00007f7f2414c6e9
+  tid=0000000000012f19 rip=00007f7f2455ef98 image-relative=00007f772455ef98 host-relative=00007f7f2415ef98
+  tid=0000000000012f19 rip=00007f7f23ce0db4 image-relative=00007f7723ce0db4 host-relative=00007f7f238e0db4
+  tid=0000000000012f19 rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012f1a rdi=00000000297cccf0
+  tid=0000000000012f1a rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f1a rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f1a rip=00007f7f2454c6e9 image-relative=00007f772454c6e9 host-relative=00007f7f2414c6e9
+  tid=0000000000012f1a rip=00007f7f2455ef98 image-relative=00007f772455ef98 host-relative=00007f7f2415ef98
+  tid=0000000000012f1a rip=00007f7f23ce0db4 image-relative=00007f7723ce0db4 host-relative=00007f7f238e0db4
+  tid=0000000000012f1a rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012f1b rdi=00000000297dd770
+  tid=0000000000012f1b rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f1b rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f1b rip=00007f7f2454c6e9 image-relative=00007f772454c6e9 host-relative=00007f7f2414c6e9
+  tid=0000000000012f1b rip=00007f7f2455ef98 image-relative=00007f772455ef98 host-relative=00007f7f2415ef98
+  tid=0000000000012f1b rip=00007f7f23ce0db4 image-relative=00007f7723ce0db4 host-relative=00007f7f238e0db4
+  tid=0000000000012f1b rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012f1c rdi=0000000029826360
+  tid=0000000000012f1c rip=00007f7f23a4ad71 image-relative=00007f7723a4ad71 host-relative=00007f7f2364ad71
+  tid=0000000000012f1c rip=00007f7f23a4dc8e image-relative=00007f7723a4dc8e host-relative=00007f7f2364dc8e
+  tid=0000000000012f1c rip=00007f7f13db752d image-relative=00007f7713db752d host-relative=00007f7f139b752d
+  tid=0000000000012f1c rip=00007f7f13cdf34a image-relative=00007f7713cdf34a host-relative=00007f7f138df34a
+  tid=0000000000012f1c rip=00007f7f13df4b0c image-relative=00007f7713df4b0c host-relative=00007f7f139f4b0c
+  tid=0000000000012f1c rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012f1d rdi=0000000029826438
+  tid=0000000000012f1d rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f1d rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f1d rip=00007f7f13db755d image-relative=00007f7713db755d host-relative=00007f7f139b755d
+  tid=0000000000012f1d rip=00007f7f13cdfd79 image-relative=00007f7713cdfd79 host-relative=00007f7f138dfd79
+  tid=0000000000012f1d rip=00007f7f13df4b0c image-relative=00007f7713df4b0c host-relative=00007f7f139f4b0c
+  tid=0000000000012f1d rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012f1e rdi=00007f7f250fd328
+  tid=0000000000012f1e rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f1e rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f1e rip=00007f7f2441499a image-relative=00007f772441499a host-relative=00007f7f2401499a
+  tid=0000000000012f1e rip=00007f7f23ce0db4 image-relative=00007f7723ce0db4 host-relative=00007f7f238e0db4
+  tid=0000000000012f1e rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012f20 rdi=000000002c915728
+  tid=0000000000012f20 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f20 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f20 rip=00007f7f24468b87 image-relative=00007f7724468b87 host-relative=00007f7f24068b87
+  tid=0000000000012f20 rip=00007f7f24469a76 image-relative=00007f7724469a76 host-relative=00007f7f24069a76
+  tid=0000000000012f20 rip=00007f7f23ce0db4 image-relative=00007f7723ce0db4 host-relative=00007f7f238e0db4
+  tid=0000000000012f20 rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012f1f rdi=000000002c915728
+  tid=0000000000012f1f rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f1f rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f1f rip=00007f7f24467d6b image-relative=00007f7724467d6b host-relative=00007f7f24067d6b
+  tid=0000000000012f21 rdi=000000002c915728
+  tid=0000000000012f1f rip=00007f7f24469b80 image-relative=00007f7724469b80 host-relative=00007f7f24069b80
+  tid=0000000000012f21 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f1f rip=00007f7f23ce0db4 image-relative=00007f7723ce0db4 host-relative=00007f7f238e0db4
+  tid=0000000000012f1f rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012f21 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f21 rip=00007f7f24468b87 image-relative=00007f7724468b87 host-relative=00007f7f24068b87
+  tid=0000000000012f21 rip=00007f7f24469a76 image-relative=00007f7724469a76 host-relative=00007f7f24069a76
+  tid=0000000000012f21 rip=00007f7f23ce0db4 image-relative=00007f7723ce0db4 host-relative=00007f7f238e0db4
+  tid=0000000000012f21 rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012f22 rdi=000000002c915728
+  tid=0000000000012f22 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f22 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f22 rip=00007f7f24468b87 image-relative=00007f7724468b87 host-relative=00007f7f24068b87
+  tid=0000000000012f22 rip=00007f7f24469a76 image-relative=00007f7724469a76 host-relative=00007f7f24069a76
+  tid=0000000000012f22 rip=00007f7f23ce0db4 image-relative=00007f7723ce0db4 host-relative=00007f7f238e0db4
+  tid=0000000000012f22 rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012f23 rdi=000000002c915728
+  tid=0000000000012f23 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f23 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f23 rip=00007f7f24468b87 image-relative=00007f7724468b87 host-relative=00007f7f24068b87
+  tid=0000000000012f23 rip=00007f7f24469a76 image-relative=00007f7724469a76 host-relative=00007f7f24069a76
+  tid=0000000000012f23 rip=00007f7f23ce0db4 image-relative=00007f7723ce0db4 host-relative=00007f7f238e0db4
+  tid=0000000000012f23 rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012f24 rdi=000000002c915728
+  tid=0000000000012f24 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f24 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f24 rip=00007f7f24468b87 image-relative=00007f7724468b87 host-relative=00007f7f24068b87
+  tid=0000000000012f24 rip=00007f7f24469a76 image-relative=00007f7724469a76 host-relative=00007f7f24069a76
+  tid=0000000000012f24 rip=00007f7f23ce0db4 image-relative=00007f7723ce0db4 host-relative=00007f7f238e0db4
+  tid=0000000000012f24 rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012f26 rdi=000000002c915728
+  tid=0000000000012f26 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f26 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f26 rip=00007f7f24468b87 image-relative=00007f7724468b87 host-relative=00007f7f24068b87
+  tid=0000000000012f26 rip=00007f7f24469a76 image-relative=00007f7724469a76 host-relative=00007f7f24069a76
+  tid=0000000000012f26 rip=00007f7f23ce0db4 image-relative=00007f7723ce0db4 host-relative=00007f7f238e0db4
+  tid=0000000000012f26 rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012f25 rdi=000000002c915728
+  tid=0000000000012f25 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f25 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f25 rip=00007f7f24468b87 image-relative=00007f7724468b87 host-relative=00007f7f24068b87
+  tid=0000000000012f25 rip=00007f7f24469a76 image-relative=00007f7724469a76 host-relative=00007f7f24069a76
+  tid=0000000000012f25 rip=00007f7f23ce0db4 image-relative=00007f7723ce0db4 host-relative=00007f7f238e0db4
+  tid=0000000000012f25 rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012f27 rdi=000000002c915728
+  tid=0000000000012f27 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f27 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f27 rip=00007f7f24468b87 image-relative=00007f7724468b87 host-relative=00007f7f24068b87
+  tid=0000000000012f27 rip=00007f7f24469a76 image-relative=00007f7724469a76 host-relative=00007f7f24069a76
+  tid=0000000000012f27 rip=00007f7f23ce0db4 image-relative=00007f7723ce0db4 host-relative=00007f7f238e0db4
+  tid=0000000000012f27 rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012f28 rdi=000000002c8d2f00
+  tid=0000000000012f28 rip=00007f7f23ad928b image-relative=00007f7723ad928b host-relative=00007f7f236d928b
+  tid=0000000000012f28 rip=00007f7f24523b5b image-relative=00007f7724523b5b host-relative=00007f7f24123b5b
+  tid=0000000000012f28 rip=00007f7f245238ed image-relative=00007f77245238ed host-relative=00007f7f241238ed
+  tid=0000000000012f28 rip=00007f7f23ce0db4 image-relative=00007f7723ce0db4 host-relative=00007f7f238e0db4
+  tid=0000000000012f28 rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012f2a rdi=000000002fe6ee44
+  tid=0000000000012f2a rip=00007f7f23a4ad71 image-relative=00007f7723a4ad71 host-relative=00007f7f2364ad71
+  tid=0000000000012f2a rip=00007f7f23a4e116 image-relative=00007f7723a4e116 host-relative=00007f7f2364e116
+  tid=0000000000012f2a rip=00007f7f246cddc4 image-relative=00007f77246cddc4 host-relative=00007f7f242cddc4
+  tid=0000000000012f2a rip=00007f7f246ce440 image-relative=00007f77246ce440 host-relative=00007f7f242ce440
+  tid=0000000000012f2a rip=00007f7f23ce0db4 image-relative=00007f7723ce0db4 host-relative=00007f7f238e0db4
+  tid=0000000000012f2a rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012f2b rdi=00007f7f2513719c
+  tid=0000000000012f2b rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f2b rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f2b rip=00007f7f24670860 image-relative=00007f7724670860 host-relative=00007f7f24270860
+  tid=0000000000012f2b rip=00007f7f23ce0db4 image-relative=00007f7723ce0db4 host-relative=00007f7f238e0db4
+  tid=0000000000012f2b rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012f29 rdi=000000002fe6ed74
+  tid=0000000000012f29 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f29 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f29 rip=00007f7f246c6b72 image-relative=00007f77246c6b72 host-relative=00007f7f242c6b72
+  tid=0000000000012f29 rip=00007f7f246ce330 image-relative=00007f77246ce330 host-relative=00007f7f242ce330
+  tid=0000000000012f29 rip=00007f7f23ce0db4 image-relative=00007f7723ce0db4 host-relative=00007f7f238e0db4
+  tid=0000000000012f29 rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012f2c rdi=00007f7f2513719c
+  tid=0000000000012f2c rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f2c rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f2c rip=00007f7f24670860 image-relative=00007f7724670860 host-relative=00007f7f24270860
+  tid=0000000000012f2c rip=00007f7f23ce0db4 image-relative=00007f7723ce0db4 host-relative=00007f7f238e0db4
+  tid=0000000000012f2c rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012f2d rdi=00007f7f2513719c
+  tid=0000000000012f2d rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f2d rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f2d rip=00007f7f24670860 image-relative=00007f7724670860 host-relative=00007f7f24270860
+  tid=0000000000012f2d rip=00007f7f23ce0db4 image-relative=00007f7723ce0db4 host-relative=00007f7f238e0db4
+  tid=0000000000012f2d rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012f30 rdi=00000000307330bc
+  tid=0000000000012f30 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f30 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f30 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f30 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f2f rdi=00000000304e4748
+  tid=0000000000012f2e rdi=00007f7f2513719c
+  tid=0000000000012f2f rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f2e rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f2f rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f2e rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f2e rip=00007f7f24670860 image-relative=00007f7724670860 host-relative=00007f7f24270860
+  tid=0000000000012f2e rip=00007f7f23ce0db4 image-relative=00007f7723ce0db4 host-relative=00007f7f238e0db4
+  tid=0000000000012f2e rip=00007f7f23a4eaa4 image-relative=00007f7723a4eaa4 host-relative=00007f7f2364eaa4
+  tid=0000000000012f31 rdi=00000000304b1a38
+  tid=0000000000012f31 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f31 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f31 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f31 rip=0000000800421284 image-relative=0000000000421284 host-relative=0000000800021284
+  tid=0000000000012f31 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f31 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f32 rdi=0000000030723008
+  tid=0000000000012f32 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f32 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f32 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f32 rip=00000008004215f6 image-relative=00000000004215f6 host-relative=00000008000215f6
+  tid=0000000000012f32 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f32 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f33 rdi=000000002fea5d58
+  tid=0000000000012f33 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f33 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f33 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f33 rip=00000008004215f6 image-relative=00000000004215f6 host-relative=00000008000215f6
+  tid=0000000000012f33 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f33 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f34 rdi=000000002fdfcd98
+  tid=0000000000012f34 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f34 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f34 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f34 rip=0000000800421284 image-relative=0000000000421284 host-relative=0000000800021284
+  tid=0000000000012f34 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f34 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f35 rdi=00000000300bd768
+  tid=0000000000012f35 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f35 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f35 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f35 rip=0000000800421284 image-relative=0000000000421284 host-relative=0000000800021284
+  tid=0000000000012f35 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f35 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f36 rdi=00000000304c2ef8
+  tid=0000000000012f36 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f36 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f36 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f36 rip=0000000800421284 image-relative=0000000000421284 host-relative=0000000800021284
+  tid=0000000000012f36 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f36 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f37 rdi=0000000000619758
+  tid=0000000000012f37 rip=00007f7f23a4afd7 image-relative=00007f7723a4afd7 host-relative=00007f7f2364afd7
+  tid=0000000000012f3a rdi=0000000000619758
+  tid=0000000000012f39 rdi=0000000000619758
+  tid=0000000000012f38 rdi=0000000000619758
+  tid=0000000000012f3a rip=00007f7f23a4af70 image-relative=00007f7723a4af70 host-relative=00007f7f2364af70
+  tid=0000000000012f39 rip=00007f7f23a4af70 image-relative=00007f7723a4af70 host-relative=00007f7f2364af70
+  tid=0000000000012f38 rip=00007f7f23a4af70 image-relative=00007f7723a4af70 host-relative=00007f7f2364af70
+  tid=0000000000012f3a rip=0000000000453e03 image-relative=fffffff800453e03 host-relative=0000000000053e03
+  tid=0000000000012f39 rip=0000000000453e03 image-relative=fffffff800453e03 host-relative=0000000000053e03
+  tid=0000000000012f38 rip=0000000000453e03 image-relative=fffffff800453e03 host-relative=0000000000053e03
+  tid=0000000000012f3a rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f39 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f38 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f39 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f3a rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f38 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f3b rdi=0000000000619758
+  tid=0000000000012f3b rip=00007f7f23a4af70 image-relative=00007f7723a4af70 host-relative=00007f7f2364af70
+  tid=0000000000012f3b rip=0000000000453e03 image-relative=fffffff800453e03 host-relative=0000000000053e03
+  tid=0000000000012f3b rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f3b rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f3c rdi=0000000000619758
+  tid=0000000000012f3c rip=0000000000453e23 image-relative=fffffff800453e23 host-relative=0000000000053e23
+  tid=0000000000012f3e rdi=0000000801d9af28
+  tid=0000000000012f3e rip=00007f7f23a4ad71 image-relative=00007f7723a4ad71 host-relative=00007f7f2364ad71
+  tid=0000000000012f3e rip=00007f7f23a4dc8e image-relative=00007f7723a4dc8e host-relative=00007f7f2364dc8e
+  tid=0000000000012f3f rdi=0000000801e1ef28
+  tid=0000000000012f3f rip=00007f7f23a4ad71 image-relative=00007f7723a4ad71 host-relative=00007f7f2364ad71
+  tid=0000000000012f3f rip=00007f7f23a4dc8e image-relative=00007f7723a4dc8e host-relative=00007f7f2364dc8e
+  tid=0000000000012f3d rdi=0000000000619758
+  tid=0000000000012f3d rip=00007f7f23a4af70 image-relative=00007f7723a4af70 host-relative=00007f7f2364af70
+  tid=0000000000012f3d rip=0000000000453e03 image-relative=fffffff800453e03 host-relative=0000000000053e03
+  tid=0000000000012f3d rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f3d rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f40 rdi=0000000801ea2f28
+  tid=0000000000012f40 rip=00007f7f23a4ad71 image-relative=00007f7723a4ad71 host-relative=00007f7f2364ad71
+  tid=0000000000012f40 rip=00007f7f23a4dc8e image-relative=00007f7723a4dc8e host-relative=00007f7f2364dc8e
+  tid=0000000000012f41 rdi=0000000801f26f28
+  tid=0000000000012f41 rip=00007f7f23a4ad71 image-relative=00007f7723a4ad71 host-relative=00007f7f2364ad71
+  tid=0000000000012f41 rip=00007f7f23a4dc8e image-relative=00007f7723a4dc8e host-relative=00007f7f2364dc8e
+  tid=0000000000012f42 rdi=0000000000619758
+  tid=0000000000012f42 rip=00007f7f23a4af6e image-relative=00007f7723a4af6e host-relative=00007f7f2364af6e
+  tid=0000000000012f42 rip=00007f7f23a4db65 image-relative=00007f7723a4db65 host-relative=00007f7f2364db65
+  tid=0000000000012f43 rdi=000000080202ef28
+  tid=0000000000012f43 rip=00007f7f23a4ad71 image-relative=00007f7723a4ad71 host-relative=00007f7f2364ad71
+  tid=0000000000012f43 rip=00007f7f23a4dc8e image-relative=00007f7723a4dc8e host-relative=00007f7f2364dc8e
+  tid=0000000000012f44 rdi=00000008020b2f28
+  tid=0000000000012f44 rip=00007f7f23a4ad71 image-relative=00007f7723a4ad71 host-relative=00007f7f2364ad71
+  tid=0000000000012f44 rip=00007f7f23a4dc8e image-relative=00007f7723a4dc8e host-relative=00007f7f2364dc8e
+  tid=0000000000012f45 rdi=00000000304fe438
+  tid=0000000000012f45 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f45 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f45 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f45 rip=0000000800ac5da8 image-relative=0000000000ac5da8 host-relative=00000008006c5da8
+  tid=0000000000012f45 rip=0000000800ac921d image-relative=0000000000ac921d host-relative=00000008006c921d
+  tid=0000000000012f45 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f46 rdi=0000000030343c0c
+  tid=0000000000012f46 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f46 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f46 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f46 rip=0000000800ac5da8 image-relative=0000000000ac5da8 host-relative=00000008006c5da8
+  tid=0000000000012f46 rip=0000000800ac921d image-relative=0000000000ac921d host-relative=00000008006c921d
+  tid=0000000000012f46 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f47 rdi=000000003018a2e8
+  tid=0000000000012f47 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f47 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f47 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f47 rip=0000000800ac5da8 image-relative=0000000000ac5da8 host-relative=00000008006c5da8
+  tid=0000000000012f47 rip=0000000800ac921d image-relative=0000000000ac921d host-relative=00000008006c921d
+  tid=0000000000012f47 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f48 rdi=0000000030089598
+  tid=0000000000012f48 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f48 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f48 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f48 rip=0000000800aa2f74 image-relative=0000000000aa2f74 host-relative=00000008006a2f74
+  tid=0000000000012f48 rip=0000000800ac921d image-relative=0000000000ac921d host-relative=00000008006c921d
+  tid=0000000000012f48 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f49 rdi=000000002ffcc8d8
+  tid=0000000000012f49 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f49 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f49 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f49 rip=0000000800aa2f74 image-relative=0000000000aa2f74 host-relative=00000008006a2f74
+  tid=0000000000012f49 rip=0000000800ac921d image-relative=0000000000ac921d host-relative=00000008006c921d
+  tid=0000000000012f49 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f4a rdi=0000000000000000
+  tid=0000000000012f4a rip=00007f7f23a9eadf image-relative=00007f7723a9eadf host-relative=00007f7f2369eadf
+  tid=0000000000012f4a rip=00007f7f23aaba27 image-relative=00007f7723aaba27 host-relative=00007f7f236aba27
+  tid=0000000000012f4a rip=000000000043deab image-relative=fffffff80043deab host-relative=000000000003deab
+  tid=0000000000012f4a rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f4a rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f4b rdi=0000000000000000
+  tid=0000000000012f4b rip=00007f7f23a9eadf image-relative=00007f7723a9eadf host-relative=00007f7f2369eadf
+  tid=0000000000012f4b rip=00007f7f23aaba27 image-relative=00007f7723aaba27 host-relative=00007f7f236aba27
+  tid=0000000000012f4b rip=000000000043deab image-relative=fffffff80043deab host-relative=000000000003deab
+  tid=0000000000012f4b rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f4b rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f4c rdi=0000000000000000
+  tid=0000000000012f4c rip=00007f7f23a9eadf image-relative=00007f7723a9eadf host-relative=00007f7f2369eadf
+  tid=0000000000012f4c rip=00007f7f23aaba27 image-relative=00007f7723aaba27 host-relative=00007f7f236aba27
+  tid=0000000000012f4c rip=000000000043deab image-relative=fffffff80043deab host-relative=000000000003deab
+  tid=0000000000012f4c rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f4c rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f4e rdi=0000000030345598
+  tid=0000000000012f4e rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f4e rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f4e rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f4e rip=00000008004e66db image-relative=00000000004e66db host-relative=00000008000e66db
+  tid=0000000000012f4e rip=000000080056f6b4 image-relative=000000000056f6b4 host-relative=000000080016f6b4
+  tid=0000000000012f4e rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f4d rdi=00000000307b3028
+  tid=0000000000012f4d rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f4d rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f4d rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f4d rip=00000008004e66db image-relative=00000000004e66db host-relative=00000008000e66db
+  tid=0000000000012f4d rip=000000080056f6b4 image-relative=000000000056f6b4 host-relative=000000080016f6b4
+  tid=0000000000012f4d rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f4f rdi=0000000030718e58
+  tid=0000000000012f4f rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f4f rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f4f rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f4f rip=00000008004e66db image-relative=00000000004e66db host-relative=00000008000e66db
+  tid=0000000000012f4f rip=000000080056f6b4 image-relative=000000000056f6b4 host-relative=000000080016f6b4
+  tid=0000000000012f4f rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f50 rdi=000000002fdfb7d8
+  tid=0000000000012f50 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f50 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f50 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f50 rip=00000008004e66db image-relative=00000000004e66db host-relative=00000008000e66db
+  tid=0000000000012f50 rip=000000080056f6b4 image-relative=000000000056f6b4 host-relative=000000080016f6b4
+  tid=0000000000012f50 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f51 rdi=000000003053da58
+  tid=0000000000012f51 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f51 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f51 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f51 rip=00000008004cbbae image-relative=00000000004cbbae host-relative=00000008000cbbae
+  tid=0000000000012f51 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f51 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f52 rdi=000000002fe71268
+  tid=0000000000012f52 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f52 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f52 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f52 rip=00000008004cbbae image-relative=00000000004cbbae host-relative=00000008000cbbae
+  tid=0000000000012f52 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f52 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f53 rdi=000000002fd54198
+  tid=0000000000012f53 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f53 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f53 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f53 rip=00000008004cbbae image-relative=00000000004cbbae host-relative=00000008000cbbae
+  tid=0000000000012f53 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f53 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f54 rdi=000000002fdfb818
+  tid=0000000000012f54 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f54 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f54 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f54 rip=00000008004cbbae image-relative=00000000004cbbae host-relative=00000008000cbbae
+  tid=0000000000012f54 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f54 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f55 rdi=0000000000619758
+  tid=0000000000012f55 rip=00007f7f23a4af70 image-relative=00007f7723a4af70 host-relative=00007f7f2364af70
+  tid=0000000000012f55 rip=0000000000453e03 image-relative=fffffff800453e03 host-relative=0000000000053e03
+  tid=0000000000012f55 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f55 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f58 rdi=0000000000619758
+  tid=0000000000012f57 rdi=0000000000619758
+  tid=0000000000012f58 rip=00007f7f23a4af70 image-relative=00007f7723a4af70 host-relative=00007f7f2364af70
+  tid=0000000000012f57 rip=00007f7f23a4af70 image-relative=00007f7723a4af70 host-relative=00007f7f2364af70
+  tid=0000000000012f58 rip=0000000000453e03 image-relative=fffffff800453e03 host-relative=0000000000053e03
+  tid=0000000000012f57 rip=0000000000453e03 image-relative=fffffff800453e03 host-relative=0000000000053e03
+  tid=0000000000012f56 rdi=0000000000619758
+  tid=0000000000012f58 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f57 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f56 rip=00007f7f23a4af70 image-relative=00007f7723a4af70 host-relative=00007f7f2364af70
+  tid=0000000000012f58 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f57 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f56 rip=0000000000453e03 image-relative=fffffff800453e03 host-relative=0000000000053e03
+  tid=0000000000012f56 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f56 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f59 rdi=0000000000619758
+  tid=0000000000012f59 rip=00007f7f23a4af70 image-relative=00007f7723a4af70 host-relative=00007f7f2364af70
+  tid=0000000000012f59 rip=0000000000453e03 image-relative=fffffff800453e03 host-relative=0000000000053e03
+  tid=0000000000012f59 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f59 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f5a rdi=0000000000619758
+  tid=0000000000012f5a rip=00007f7f23a4afd7 image-relative=00007f7723a4afd7 host-relative=00007f7f2364afd7
+  tid=0000000000012f5c rdi=000000000046a142
+  tid=0000000000012f5b rdi=0000000000619758
+  tid=0000000000012f5d rdi=000000002fe1f688
+  tid=0000000000012f5c rip=00007f7f239fa809 image-relative=00007f77239fa809 host-relative=00007f7f235fa809
+  tid=0000000000012f5b rip=00007f7f23a4af70 image-relative=00007f7723a4af70 host-relative=00007f7f2364af70
+  tid=0000000000012f5d rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f5b rip=0000000000453e03 image-relative=fffffff800453e03 host-relative=0000000000053e03
+  tid=0000000000012f5d rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f5b rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f5d rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f5b rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f5d rip=0000000800527527 image-relative=0000000000527527 host-relative=0000000800127527
+  tid=0000000000012f5d rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f5d rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f5e rdi=00000000307234c8
+  tid=0000000000012f5e rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f5e rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f5e rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f5e rip=0000000800527527 image-relative=0000000000527527 host-relative=0000000800127527
+  tid=0000000000012f5e rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f5e rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f5f rdi=000000002fd513f8
+  tid=0000000000012f5f rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f5f rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f5f rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f5f rip=0000000800527527 image-relative=0000000000527527 host-relative=0000000800127527
+  tid=0000000000012f5f rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f5f rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f62 rdi=000000002ffcd2f8
+  tid=0000000000012f62 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f62 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f62 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f62 rip=0000000800527527 image-relative=0000000000527527 host-relative=0000000800127527
+  tid=0000000000012f62 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f62 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f61 rdi=0000000030751828
+  tid=0000000000012f61 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f61 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f61 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f61 rip=0000000800527527 image-relative=0000000000527527 host-relative=0000000800127527
+  tid=0000000000012f61 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f61 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f60 rdi=000000002fd51848
+  tid=0000000000012f60 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f60 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f60 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f60 rip=0000000800527527 image-relative=0000000000527527 host-relative=0000000800127527
+  tid=0000000000012f60 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f60 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f63 rdi=000000002ffced08
+  tid=0000000000012f63 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f63 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f63 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f63 rip=000000080041efbd image-relative=000000000041efbd host-relative=000000080001efbd
+  tid=0000000000012f63 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f63 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f64 rdi=000000002fe21748
+  tid=0000000000012f64 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f64 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f64 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f64 rip=000000080041ef62 image-relative=000000000041ef62 host-relative=000000080001ef62
+  tid=0000000000012f64 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f64 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f65 rdi=000000003018d5a8
+  tid=0000000000012f65 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f65 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f65 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f65 rip=000000080041ef62 image-relative=000000000041ef62 host-relative=000000080001ef62
+  tid=0000000000012f65 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f65 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f66 rdi=00000000300024d8
+  tid=0000000000012f66 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f66 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f66 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f66 rip=000000080041ef62 image-relative=000000000041ef62 host-relative=000000080001ef62
+  tid=0000000000012f66 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f66 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f67 rdi=0000000030425e98
+  tid=0000000000012f6b rdi=00000000304fd7b0
+  tid=0000000000012f67 rip=00007f7f23a4ad6f image-relative=00007f7723a4ad6f host-relative=00007f7f2364ad6f
+  tid=0000000000012f6c rdi=0000000030214660
+  tid=0000000000012f6b rip=00007f7f23a4af6e image-relative=00007f7723a4af6e host-relative=00007f7f2364af6e
+  tid=0000000000012f67 rip=00007f7f23a4d7ed image-relative=00007f7723a4d7ed host-relative=00007f7f2364d7ed
+  tid=0000000000012f6c rip=00007f7f23a4af6e image-relative=00007f7723a4af6e host-relative=00007f7f2364af6e
+  tid=0000000000012f67 rip=000000000044acbb image-relative=fffffff80044acbb host-relative=000000000004acbb
+  tid=0000000000012f6b rip=000000000044b2fb image-relative=fffffff80044b2fb host-relative=000000000004b2fb
+  tid=0000000000012f6c rip=000000000044b2fb image-relative=fffffff80044b2fb host-relative=000000000004b2fb
+  tid=0000000000012f67 rip=000000080041ef62 image-relative=000000000041ef62 host-relative=000000080001ef62
+  tid=0000000000012f6b rip=00000008003bb121 image-relative=00000000003bb121 host-relative=00000007fffbb121
+  tid=0000000000012f6c rip=00000008003bb121 image-relative=00000000003bb121 host-relative=00000007fffbb121
+  tid=0000000000012f67 rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f6b rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f6c rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f67 rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f6b rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f6c rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f6d rdi=00000000304c1230
+  tid=0000000000012f6d rip=00007f7f23a4af6e image-relative=00007f7723a4af6e host-relative=00007f7f2364af6e
+  tid=0000000000012f6d rip=000000000044b2fb image-relative=fffffff80044b2fb host-relative=000000000004b2fb
+  tid=0000000000012f6d rip=00000008003bb121 image-relative=00000000003bb121 host-relative=00000007fffbb121
+  tid=0000000000012f6d rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f6d rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f6e rdi=00000000307aa730
+  tid=0000000000012f6e rip=00007f7f23a4af6e image-relative=00007f7723a4af6e host-relative=00007f7f2364af6e
+  tid=0000000000012f6e rip=000000000044b2fb image-relative=fffffff80044b2fb host-relative=000000000004b2fb
+  tid=0000000000012f6e rip=00000008003bb121 image-relative=00000000003bb121 host-relative=00000007fffbb121
+  tid=0000000000012f6e rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f6e rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
+  tid=0000000000012f6f rdi=00000000306f4ca0
+  tid=0000000000012f6f rip=00007f7f23a4af6e image-relative=00007f7723a4af6e host-relative=00007f7f2364af6e
+  tid=0000000000012f6f rip=000000000044b2fb image-relative=fffffff80044b2fb host-relative=000000000004b2fb
+  tid=0000000000012f6f rip=00000008003bb121 image-relative=00000000003bb121 host-relative=00000007fffbb121
+  tid=0000000000012f6f rip=0000000800537947 image-relative=0000000000537947 host-relative=0000000800137947
+  tid=0000000000012f6f rip=000000000045858d image-relative=fffffff80045858d host-relative=000000000005858d
