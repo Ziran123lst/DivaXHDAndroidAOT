@@ -31,10 +31,11 @@
 | Gnm/PM4 发射闭环 | 完成 | draw 命令由 `sceGnm*` 真实写出，`Driver writes: 32 of last 58` 实测 |
 | 可运行验证引擎 | 完成 | `bb-probe` + `libbbgpu.so`：`CC=clang-18 CXX=clang++-18 BB_LTO=OFF bash build.sh` 可完整构建 |
 
-**诚实边界**：本机 x86-64 + lavapipe 软件 Vulkan 实测约 **2.7 FPS**（guest 等上一帧 335ms/frame、
-每帧 68.8 MB image upload），这是软件渲染性能，非真机表现。已确认渲染闭环和持续推进均无死锁、无已知阻塞 bug，
-但**画面正确性与帧率必须在 Adreno + Turnip 真机验证**。性能优化点（XHD 清屏 compute `0x7179c471`
-尚未走 fast_clear 快速路径）留待真机阶段。不谎报为「完全可玩」。
+**诚实边界**：本机 x86-64 + lavapipe 软件 Vulkan 实测约 **2.5 FPS**，这是软件渲染性能，非真机表现。
+已渲染出真实游戏画面（SEGA logo / NOW LOADING），渲染循环持续无死锁。
+**当前卡点**：开场 logo 序列 SEGA → CRYPTON → **白屏停住**，未能进入标题界面 "Project DIVA X HD"；
+已定位到主线程 `sceKernelWaitSema` 轮询（sema 5 高并发竞争），详见 [`HANDOFF/DIAG_SUMMARY.md`](HANDOFF/DIAG_SUMMARY.md)。
+画面正确性与帧率仍需在 Adreno + Turnip 真机验证。不谎报为「完全可玩」。
 
 ---
 

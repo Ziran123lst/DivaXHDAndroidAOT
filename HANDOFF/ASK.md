@@ -1,5 +1,15 @@
 # 求助：DIVA X HD 移植进入渲染闭环后的两个待确认问题
 
+> ## 🔴 新问题（2026-12-11，优先级最高）：标题界面卡在 CRYPTON 后的白屏
+> 用户要求推进到标题界面 "Project DIVA X HD" logo 并截图，但**卡住**：
+> logo 序列 SEGA → CRYPTON → **纯白屏**（无文字，brightness≈1），最多 900s watchdog 仍不进标题。
+> cross 键 SEGA→CRYPTON 有效、白屏阶段无效；渲染循环持续（CSV 到 t=885s，28 draws/frame，非死锁）。
+> gdb + `BB_TRACE_SEMA` 定位：主线程卡在 `sceKernelWaitSema` 4ms 轮询（guest `0x5d531e`，
+> `wait sema 5 need 1 count 0` 共 12013 次）；Thread63 卡在 `ev_wait_event_flag(want=2,mode=0x21,timeout=NULL)`；
+> 但 sema 5 **实际被 signal 198 次**（7 个 waiter 高并发竞争），疑为信号竞争/主线程抢不到。
+> **完整分析见 [`DIAG_SUMMARY.md`](DIAG_SUMMARY.md)**，证据 diag_*.log.gz。
+> 求助：确定主线程 logo 流程真正等待的信号（sema id 来源 `*r14` / ef bit2），为何长期抢不到，给出补丁。
+
 > 致协助的 AI：感谢之前的 `sceKernelCreateEventFlag` ABI 补丁（`7b9351e`）——**它成功修复了 0x610e71 fault**。
 > 本文汇报修复后的实测状态，并提出两个需要你判断/推进的问题。所有证据日志在本目录 `ask_*.log`。
 

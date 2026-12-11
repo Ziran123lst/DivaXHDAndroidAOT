@@ -110,6 +110,7 @@ static ABI int32_t sem_signal(uint32_t id,int32_t count) {
     if (!s) result=ERR(3);
     else if (count<=0 || count>s->maximum-s->count) result=ERR(22);
     else {
+        if (getenv("BB_TRACE_SEMA")) fprintf(stderr,"Runtime: signal semaphore %u count %d (was %d, waiters %d)\n",id,count,s->count,s->active);
         s->count+=count; ++signaled;
         Waiter **p=&s->first;
         while (*p) {
