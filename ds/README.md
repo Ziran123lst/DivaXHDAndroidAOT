@@ -13,7 +13,7 @@
 |---|---|
 | 这是什么项目 | 《初音未来 -Project DIVA- X HD》(PS4 CUSA02908) → Android/ARM64 的 AOT + HLE 原生移植 |
 | 现在能跑到哪 | 引擎能真实渲染出 **SEGA logo → CRYPTON → 白底**，随后进入开场影片，但**影片一帧都没解码** |
-| 卡在哪 | ① `seqOpening` 的影片状态恒为 playing、`sceVideodec2Decode` 从未被调用；② 之后的 `seqTitle` 黑屏；③ lavapipe 下只有 2.4–3.2 FPS |
+| 卡在哪 | ① 影片 HLE 只出黑帧、按帧推进 + lavapipe 2.4–3.2 FPS → 看起来停在全黑（**Decode 实际每帧都在调用**）；② 之后的 `seqTitle` 尚未验证 |
 | 最终目标 | 真机（Adreno + Turnip）跑起来；本机只是 x86-64 验证引擎，**不能**代表真机画面/帧率 |
 | 最重要的规则 | **先测量再改代码；不要为了让画面往前走而硬改 guest 状态**（已经踩过 3 次坑，见 [07](07-踩坑与误判.md)） |
 
@@ -112,7 +112,7 @@ AOT/HLE 原生移植，仓库在 /workspace/pdxhd-aot。
 - ds/07-踩坑与误判.md
 - ds/08-AI工作协议.md
 
-当前卡点：开场影片 seqOpening 停在 prepare 之后，sceVideodec2Decode 从未被调用，
+当前卡点：开场影片在正常解码但只出黑帧、2.7 FPS 下片长被拉长 20 倍（`Decode` 每帧各一次，已更正）；
 movie->state 恒为 1(playing)，序列永不结束；之后 seqTitle 仍黑屏。
 
 要求：

@@ -146,6 +146,36 @@ static void protect(void *p, size_t size, unsigned flags) {
     runtime_low_protect((uintptr_t)p, size, mode);
 #endif
 }
+/* BB_IMPORT_CALLS=<substring>: print each matching import's GOT slot and every
+ * `call/jmp [rip+disp]` in the image that goes through it. Answers "who calls X"
+ * without a running decoder. */
+static void dump_import_calls(const unsigned char *img, uint64_t size, const Reloc *relocs, uint64_t nr) {
+    const char *filter = getenv("BB_IMPORT_CALLS");
+    if (!filter || !*filter) return;
+
+    uint64_t slot[64]; const char *nm[64]; int nw = 0;
+    for (uint64_t i = 0; i < import_count && nw < 64; ++i) {
+        const char *rn = runtime_import_name(names[i]);
+        if (!rn || !strstr(rn, filter)) continue;
+        uint64_t t = 0;
+        for (uint64_t r = 0; r < nr; ++r)
+            if (relocs[r].kind == 1 && relocs[r].value == i) { t = relocs[r].target; break; }
+        fprintf(stderr,"IMPORT idx=%llu got=+0x%llx %s (%s)\n", (unsigned long long)i, (unsigned long long)t, names[i], rn);
+        if (!t) continue;
+        slot[nw] = t; nm[nw] = rn; ++nw;
+    }
+    for (uint64_t p = 0; p + 6 < size; ++p) {
+        if (img[p] != 0xFF || (img[p + 1] != 0x15 && img[p + 1] != 0x25)) continue;
+        int32_t d;
+        memcpy(&d, img + p + 2, 4);
+        uint64_t at = (uint64_t)(p + 6) + (int64_t)d;
+        for (int k = 0; k < nw; ++k)
+            if (at == slot[k])
+                fprintf(stderr,"CALLSITE +0x%llx %s %s\n", (unsigned long long)p,
+                       img[p + 1] == 0x15 ? "call" : "jmp", nm[k]);
+    }
+}
+
 static ABI uint64_t unresolved(uint32_t id, uintptr_t argument) {
     if (id >= import_count) fail("bad import trap index");
     if (getenv("BB_IMPORT_STUBS")) {
@@ -1062,6 +1092,7 @@ int main(int argc, char **argv) {
         }
         memcpy(image + relocs[i].target, &value, 8);
     }
+    dump_import_calls(image, size, relocs, nr);
     runtime_net_image_mapped(image, size); /* online modules that read the original code */
     for (int i=0;i<patch_count;++i) apply_patches(patch_files[i], segments, ns, relocs, nr);
     if (!cpu_only) {
