@@ -107,6 +107,21 @@ typedef struct {
     uint64_t frame_index;
 } Videodec2DecoderState;
 
+/* BB_VD2_MAX_FRAMES=<n>: report end-of-stream after n decoded frames (0 = never, the default).
+ * The port cannot decode AVC (black NV12 frames) and seqOpening paces the movie by frames: a
+ * whole opening.avc at the port's software-rendered frame rate keeps the title away for tens of
+ * minutes. A small limit ends the movie the way a real end of stream does (sceVideodec2Decode
+ * reports no picture, sceVideodec2Flush returns none), so seqOpening advances to seqTitle. */
+static uint32_t vd2_max_frames(void) {
+    static int value = -1;
+    if (value < 0) {
+        const char *env = getenv("BB_VD2_MAX_FRAMES");
+        value = env ? atoi(env) : 0;
+        if (value < 0) value = 0;
+    }
+    return (uint32_t)value;
+}
+
 static uint64_t align_up_u64(uint64_t v, uint64_t align) {
     return (v + align - 1) & ~(align - 1);
 }
@@ -178,6 +193,19 @@ static ABI int32_t vd2_decode(void *decoder, const Videodec2InputData *in,
     uint32_t w = (st && st->width) ? st->width : 1920u;
     uint32_t h = (st && st->height) ? st->height : 1088u;
     if (st) st->frame_index++;
+
+    /* Past the configured length: no picture, exactly like the last packet of a real stream. */
+    const uint32_t max_frames = vd2_max_frames();
+    if (max_frames != 0 && st && st->frame_index > max_frames) {
+        if (out) {
+            uint64_t saved_size = out->this_size;
+            memset(out, 0, sizeof(*out));
+            out->this_size = saved_size ? saved_size : sizeof(*out);
+            out->is_valid = 0;
+            out->picture_count = 0;
+        }
+        return 0;
+    }
 
     /* Fill NV12 buffer with neutral black (Y=0x10, UV=0x80) so YUV->RGB does
      * not show bright green garbage while skipping or playing opening.avc. */

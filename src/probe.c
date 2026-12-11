@@ -543,7 +543,7 @@ static void fault(int sig, siginfo_t *info, void *context) {
     if (sig == SIGSEGV && info->si_addr == NULL) {
         char text[1024];
         if (runtime_panic_text(text, sizeof(text))) {
-            snprintf(line, sizeof(line), "STOP: the game stopped itself after an internal error (panic): %s\n", text);
+            snprintf(line, sizeof(line), "STOP: the game stopped itself after an internal error (panic): %.440s\n", text);
             ssize_t written_=write(2, line, strlen(line)); (void)written_;
         }
     }
