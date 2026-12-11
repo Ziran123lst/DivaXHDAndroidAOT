@@ -489,6 +489,27 @@ static int movie_limit(int fd,uint64_t *size) {
     return 0;
 }
 
+/* BB_MOVIE_AUDIO_MAX_BYTES=<n>: same trick for the opening music track.
+ * Gemini's EOF analysis showed the video side drains to state 4 while
+ * opening.ogg keeps the audio channel busy, blocking movie->state 3 -> 4. */
+static int movie_audio_limit(int fd,uint64_t *size) {
+    static int enabled=-1;
+    static uint64_t limit=0, totals[4096];
+    if (enabled<0) {
+        const char *e=getenv("BB_MOVIE_AUDIO_MAX_BYTES");
+        enabled=e && *e;
+        if (enabled) limit=strtoull(e,NULL,0);
+    }
+    if (!enabled || fd<0 || fd>=4096) return 0;
+    File *f=get(fd);
+    if (!f || !strstr(f->path,".ogg")) return 0;
+    uint64_t left = totals[fd]>=limit ? 0 : limit-totals[fd];
+    if (left==0) return 1;
+    if (*size>left) *size=left;
+    totals[fd]+=*size;
+    return 0;
+}
+
 static void movie_io(int fd,const char *kind,uint64_t size,int64_t offset,ssize_t n) {
     static int enabled=-1, count=0;
     if (enabled<0) { const char *e=getenv("BB_MOVIE_IO"); enabled=e && e[0]=='1'; }
@@ -504,7 +525,7 @@ static void movie_io(int fd,const char *kind,uint64_t size,int64_t offset,ssize_
 static int64_t do_read(int fd,void *buffer,uint64_t size) {
     int h=host_fd(fd);
     if (h<0) { errno=EBADF; note_read(fd,-1,buffer,size,0,0,-1); return -EBADF; }
-    if (movie_limit(fd,&size)) return 0;
+    if (movie_limit(fd,&size) || movie_audio_limit(fd,&size)) return 0;
     runtime_memory_note_write((uintptr_t)buffer,size);
     void *guard=runtime_memory_io_begin((uintptr_t)buffer,size); /* no granule promotion freezes the pages meanwhile */
     touch_for_write(buffer,size);
@@ -520,7 +541,7 @@ static int64_t do_read(int fd,void *buffer,uint64_t size) {
 static int64_t do_pread(int fd,void *buffer,uint64_t size,int64_t offset) {
     int h=host_fd(fd);
     if (h<0) { errno=EBADF; note_read(fd,-1,buffer,size,offset,1,-1); return -EBADF; }
-    if (movie_limit(fd,&size)) return 0;
+    if (movie_limit(fd,&size) || movie_audio_limit(fd,&size)) return 0;
     runtime_memory_note_write((uintptr_t)buffer,size);
     void *guard=runtime_memory_io_begin((uintptr_t)buffer,size);
     touch_for_write(buffer,size);
