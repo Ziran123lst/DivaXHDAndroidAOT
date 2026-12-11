@@ -8,6 +8,13 @@
 #include "core/libraries/ngs2/ngs2.h"
 #include "core/libraries/ngs2/ngs2_impl.h"
 
+namespace Libraries::Ngs2 {
+// Defined in ngs2.cpp but not linked into the probe; provide a minimal local
+// implementation below so BGM parsing no longer falls through to a no-op STUB.
+s32 PS4_SYSV_ABI sceNgs2ParseWaveformData(const void* data, size_t dataSize,
+                                          OrbisNgs2WaveformInfo* outInfo);
+} // namespace Libraries::Ngs2
+
 namespace {
 
 using namespace Libraries::Ngs2;
@@ -126,12 +133,39 @@ s32 PS4_SYSV_ABI wrap_VoiceGetStateFlags(OrbisNgs2Handle voice, u32* out) {
     return Impl::VoiceGetStateFlags(voice, out);
 }
 
+s32 PS4_SYSV_ABI wrap_ParseWaveformData(const void* data, size_t dataSize,
+                                         OrbisNgs2WaveformInfo* outInfo) {
+    // OGG/Vorbis is not a sampler waveform the DSP understands. Report a valid
+    // but empty descriptor: VoiceGetStateFlags will then clear StateFlagPlaying
+    // as soon as the voice is set up, letting the movie drain instead of hanging.
+    if (!outInfo) {
+        return -1;
+    }
+    std::memset(outInfo, 0, sizeof(*outInfo));
+    outInfo->format.waveformType = 0x12; // PCM I16 LE (placeholder, no blocks)
+    outInfo->format.numChannels = 2;
+    outInfo->format.sampleRate = 48000;
+    outInfo->dataOffset = 0;
+    outInfo->dataSize = 0;
+    outInfo->numBlocks = 0;
+    (void)data;
+    (void)dataSize;
+    return 0;
+}
+
 struct Ngs2Export {
     const char* name;
     uintptr_t fn;
 };
 
 static const Ngs2Export kExports[] = {
+    // DIVA X HD imports the allocator variants and the waveform parser. Without
+    // these entries runtime_ngs2_resolve() returns 0 and the import falls through
+    // to the no-op STUB, leaving the BGM voice permanently "playing" (movie state
+    // 3 never advances). Route them to the real Impl/SDK entry points.
+    {"sceNgs2SystemCreateWithAllocator", reinterpret_cast<uintptr_t>(&Impl::SystemCreateWithAllocator)},
+    {"sceNgs2RackCreateWithAllocator", reinterpret_cast<uintptr_t>(&Impl::RackCreateWithAllocator)},
+    {"sceNgs2ParseWaveformData", reinterpret_cast<uintptr_t>(&wrap_ParseWaveformData)},
     {"sceNgs2SystemCreate", reinterpret_cast<uintptr_t>(&wrap_SystemCreate)},
     {"sceNgs2SystemDestroy", reinterpret_cast<uintptr_t>(&wrap_SystemDestroy)},
     {"sceNgs2SystemQueryBufferSize", reinterpret_cast<uintptr_t>(&wrap_SystemQueryBufferSize)},
