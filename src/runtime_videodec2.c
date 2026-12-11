@@ -112,6 +112,7 @@ static uint64_t align_up_u64(uint64_t v, uint64_t align) {
 }
 
 static ABI int32_t vd2_query_compute_memory_info(Videodec2ComputeMemoryInfo *info) {
+    fprintf(stderr, "Runtime: sceVideodec2QueryComputeMemoryInfo (info=%p)\n", (void*)info);
     if (!info) return (int32_t)0x811d0001u;
     info->cpu_memory_size = 0x40000u; /* 256 KiB, 16 KiB aligned */
     return 0;
@@ -256,5 +257,7 @@ static const RuntimeExport exports[] = {
 };
 
 uintptr_t runtime_videodec2_resolve(const char *name) {
-    return RUNTIME_LOOKUP(exports, name);
+    uintptr_t fn = RUNTIME_LOOKUP(exports, name);
+    if (fn) fprintf(stderr, "Runtime: videodec2 bound %s\n", name);
+    return fn;
 }
