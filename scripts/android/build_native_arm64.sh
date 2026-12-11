@@ -81,7 +81,7 @@ C_SRCS=(
     runtime_kernel.c runtime_memory.c runtime_mutex.c runtime_net.c
     runtime_ngs2.c runtime_pad.c runtime_patches.c runtime_rtc.c
     runtime_rwlock.c runtime_savedata.c runtime_sema.c runtime_services.c
-    runtime_thread.c runtime_time.c vulkan_smoke.c
+    runtime_thread.c runtime_time.c runtime_videodec2.c vulkan_smoke.c
 )
 C_OBJS=()
 for s in "${C_SRCS[@]}"; do

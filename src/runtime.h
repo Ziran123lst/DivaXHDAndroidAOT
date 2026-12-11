@@ -241,5 +241,6 @@ uintptr_t runtime_jpeg_resolve(const char *name);
 /* DIVA X HD (CUSA02908) HLE additions: event flags, IsNeoMode, guardsize,
  * CPU-only VideoOutOpen fallback. */
 uintptr_t runtime_events_resolve(const char *name);
+uintptr_t runtime_videodec2_resolve(const char *name);
 void runtime_thread_attach_host(const char *name);
 #endif

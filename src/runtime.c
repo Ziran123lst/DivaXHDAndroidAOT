@@ -297,6 +297,8 @@ uintptr_t runtime_resolve(const char *name, int is_data) {
     uintptr_t gpu = bbgpu_resolve(name);
     if (gpu) return gpu;
     /* DIVA X HD additions last: the real GPU backend wins for VideoOut/Gnm. */
+    uintptr_t videodec2 = runtime_videodec2_resolve(name);
+    if (videodec2) return videodec2;
     return runtime_events_resolve(name);
 }
 /* Symbol name for a scoped NID, or NULL when this eboot/libc never imports it.
