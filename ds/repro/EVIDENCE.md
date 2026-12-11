@@ -138,3 +138,32 @@ SEQ state=0x14 movie=0x10192bfd80 mstate=2 dec=0
 **当前精确卡点**：影片 EOF 后的 drain 阶段（state 3 → 5），不是解码、不是读文件、不是看门狗。
 state 3 的两个门槛在反汇编里是 `0x4476d0()` 与 `0x508690(0)`（见本文 §4）。
 EOF 后约 230 秒仍未推进到 5；`--timeout` 到期触发的是 `alarm()` 整体超时，不是掉帧检测。
+
+## 8. VAGp 波形解析修复（2026-12-11 夜）
+
+Gemini 的 H2 指向音频。实测发现：
+
+1. `src/ngs2_bridge.cpp` 的 `kExports` 缺 3 个导入
+   （`SystemCreateWithAllocator` / `RackCreateWithAllocator` / `ParseWaveformData`），
+   全部落 STUB。补齐后 STUB 消失，`SystemRender` 正常执行。
+2. `ParseWaveformData` 传入的不是 OGG 而是 **VAGp**（PS4 压缩音频），头为大端：
+   ```
+   56 41 47 70  "VAGp"
+   00 00 36 70  payload size @ +0x0c
+   00 00 ac 44  sample rate @ +0x10 (44100)
+   00 01        channels @ +0x1d
+   ```
+   实现真正的 VAG 解析后，`numBlocks=1`、`VoiceControl` 错误
+   `0x804a0151 (INVALID_NUM_WAVEFORM_BLOCKS)` 消失。
+3. 但 `movie->state` 仍停在 3，`AUD st74=1`。动态采样确认：
+   ```
+   SRC r14=2 obj=0x101ead4780 voice=0x101ead4440 holder=0x101ead4340 state=3
+   ```
+   `st74` 由 guest 函数 `0x506060` 每帧重算，读取 `holder+0x10` 的状态值；
+   值为 3（播放中）就置 1。对 `holder+0x10` 下硬件观察点，**在影片阶段无命中**，
+   说明该状态在启动阶段写成 3 后没有推进逻辑在运行。
+4. `VoiceGetState` / `VoiceGetStateFlags` 从未被调用（加了日志 0 命中），
+   确认 `st74` 不来自 NGS2 查询，而是游戏自己的音频流状态机。
+
+**当前精确卡点**：guest 音频流状态 `holder+0x10` 停在第 3 态无人推进。
+下一步应找谁负责推进这个状态（写 4/5），以及它依赖哪个 HLE 完成信号。
