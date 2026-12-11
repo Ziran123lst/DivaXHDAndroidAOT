@@ -467,14 +467,50 @@ static void note_read(int fd,int h,const void *buffer,uint64_t size,int64_t offs
     }
     errno=err;
 }
+/* BB_MOVIE_IO=1: log reads of movie files so the opening.avc feed/EOF path can
+ * be diagnosed without changing game files. Off by default. */
+/* BB_MOVIE_MAX_BYTES=<n>: make movie files hit EOF after n bytes without touching
+ * the game dump. Lets the demuxer finish the opening sequence naturally. */
+static int movie_limit(int fd,uint64_t *size) {
+    static int enabled=-1;
+    static uint64_t limit=0, totals[4096];
+    if (enabled<0) {
+        const char *e=getenv("BB_MOVIE_MAX_BYTES");
+        enabled=e && *e;
+        if (enabled) limit=strtoull(e,NULL,0);
+    }
+    if (!enabled || fd<0 || fd>=4096) return 0;
+    File *f=get(fd);
+    if (!f || (!strstr(f->path,"movie") && !strstr(f->path,".avc"))) return 0;
+    uint64_t left = totals[fd]>=limit ? 0 : limit-totals[fd];
+    if (left==0) return 1;
+    if (*size>left) *size=left;
+    totals[fd]+=*size;
+    return 0;
+}
+
+static void movie_io(int fd,const char *kind,uint64_t size,int64_t offset,ssize_t n) {
+    static int enabled=-1, count=0;
+    if (enabled<0) { const char *e=getenv("BB_MOVIE_IO"); enabled=e && e[0]=='1'; }
+    if (!enabled) return;
+    File *f=get(fd);
+    if (!f || (!strstr(f->path,"movie") && !strstr(f->path,".avc"))) return;
+    int c=++count;
+    if (c<=120 || c%1000==0)
+        fprintf(stderr,"MovieIO %s fd=%d pos=%zu size=%llu off=%lld n=%lld path=%s\n",
+                kind,fd,f->position,(unsigned long long)size,(long long)offset,(long long)n,f->path);
+}
+
 static int64_t do_read(int fd,void *buffer,uint64_t size) {
     int h=host_fd(fd);
     if (h<0) { errno=EBADF; note_read(fd,-1,buffer,size,0,0,-1); return -EBADF; }
+    if (movie_limit(fd,&size)) return 0;
     runtime_memory_note_write((uintptr_t)buffer,size);
     void *guard=runtime_memory_io_begin((uintptr_t)buffer,size); /* no granule promotion freezes the pages meanwhile */
     touch_for_write(buffer,size);
     ssize_t n=read_retrying(h,buffer,size,0,0);
     if (n<0 || (n>0 && (uint64_t)n<size)) note_read(fd,h,buffer,size,0,0,n);
+    movie_io(fd,"read",size,0,n);
     runtime_memory_io_end(guard);
     if (n<0) { if (audio_trace()) printf("Audio trace: read(fd %d, %llu) failed, errno %d\n",fd,(unsigned long long)size,errno); return -errno; }
     if (n>0) runtime_memory_note_write((uintptr_t)buffer,(uint64_t)n); /* and once the data is there */
@@ -484,11 +520,13 @@ static int64_t do_read(int fd,void *buffer,uint64_t size) {
 static int64_t do_pread(int fd,void *buffer,uint64_t size,int64_t offset) {
     int h=host_fd(fd);
     if (h<0) { errno=EBADF; note_read(fd,-1,buffer,size,offset,1,-1); return -EBADF; }
+    if (movie_limit(fd,&size)) return 0;
     runtime_memory_note_write((uintptr_t)buffer,size);
     void *guard=runtime_memory_io_begin((uintptr_t)buffer,size);
     touch_for_write(buffer,size);
     ssize_t n=read_retrying(h,buffer,size,offset,1);
     if (n<0 || (n>0 && (uint64_t)n<size)) note_read(fd,h,buffer,size,offset,1,n);
+    movie_io(fd,"pread",size,offset,n);
     runtime_memory_io_end(guard);
     if (n<0) { if (audio_trace()) printf("Audio trace: pread(fd %d, %llu @%lld) failed, errno %d\n",fd,(unsigned long long)size,(long long)offset,errno); return -errno; }
     if (n>0) runtime_memory_note_write((uintptr_t)buffer,(uint64_t)n); /* and once the data is there */

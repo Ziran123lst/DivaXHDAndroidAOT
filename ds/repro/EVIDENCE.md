@@ -110,3 +110,31 @@ CALLSITE +0x6483e0 jmp sceVideodec2Decode
 - `objdump -D -b binary` 的 `--start-address` 与它打印的地址都是**文件偏移** = `guest vaddr + 0x4000`
 - objdump 打印的 `call 0xXXXX` 目标也是**文件偏移**，别再 `+0x4000` 一次
 - 例：`TaskLogo::Update` vaddr `0x2a6850` → gdb `0x8002a6850` → objdump `0x2aa850`
+
+## 7. 影片 EOF 路径（2026-12-11 晚）
+
+新增两个默认关闭的开关（`src/runtime_file.c`）：
+- `BB_MOVIE_IO=1`：打印 `/app0/rom/movie/*.avc` 的每次 read/pread（fd、偏移、长度、实际字节）。
+- `BB_MOVIE_MAX_BYTES=<n>`：对影片文件累计读取到 n 字节后直接返回 0（EOF），**不改游戏文件**。
+
+实测（普通路径）：
+```
+MovieIO pread fd=4 pos=0 size=524288 off=0        n=524288 path=/app0/rom/movie/opening.avc
+MovieIO pread fd=4 pos=0 size=524288 off=524288   n=524288 ...
+... 每次 512 KB 顺序读
+```
+即游戏用 `pread` 顺序流式读 `opening.avc`，EOF 完全可以由 HLE 侧控制。
+
+加 `BB_MOVIE_MAX_BYTES=2097152` 后：最后一次读取被裁成 6144 字节，随后 `pread` 返回 0。
+EOF 后 gdb 采样（脚本 `gdb/e_after_eof.gdb`）：
+```
+SEQ state=0x14 movie=0x10192bfd80 mstate=1 dec=0   <- Decode 停止
+SEQ state=0x14 movie=0x10192bfd80 mstate=2 dec=0
+（稍后读对象：state=3，movie+0x10 的字节 = 1）
+```
+所以 demuxer 确实看到了 EOF、播放器也停止喂包，但影片 tick（`0x1d05e0`）停在 state 3 的
+收尾等待，始终不写 state=5，`seqOpening` 状态 0x14 就不会结束。
+
+**当前精确卡点**：影片 EOF 后的 drain 阶段（state 3 → 5），不是解码、不是读文件、不是看门狗。
+state 3 的两个门槛在反汇编里是 `0x4476d0()` 与 `0x508690(0)`（见本文 §4）。
+EOF 后约 230 秒仍未推进到 5；`--timeout` 到期触发的是 `alarm()` 整体超时，不是掉帧检测。
