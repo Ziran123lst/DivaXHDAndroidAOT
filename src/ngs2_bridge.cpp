@@ -135,21 +135,49 @@ s32 PS4_SYSV_ABI wrap_VoiceGetStateFlags(OrbisNgs2Handle voice, u32* out) {
 
 s32 PS4_SYSV_ABI wrap_ParseWaveformData(const void* data, size_t dataSize,
                                          OrbisNgs2WaveformInfo* outInfo) {
-    // OGG/Vorbis is not a sampler waveform the DSP understands. Report a valid
-    // but empty descriptor: VoiceGetStateFlags will then clear StateFlagPlaying
-    // as soon as the voice is set up, letting the movie drain instead of hanging.
     if (!outInfo) {
         return -1;
     }
     std::memset(outInfo, 0, sizeof(*outInfo));
-    outInfo->format.waveformType = 0x12; // PCM I16 LE (placeholder, no blocks)
-    outInfo->format.numChannels = 2;
-    outInfo->format.sampleRate = 48000;
-    outInfo->dataOffset = 0;
-    outInfo->dataSize = 0;
-    outInfo->numBlocks = 0;
-    (void)data;
-    (void)dataSize;
+    const auto* b = static_cast<const unsigned char*>(data);
+    if (!data || dataSize < 0x30 || std::memcmp(b, "VAGp", 4) != 0) {
+        // Unknown codec (the first parsed blob is a text file, not audio).
+        return 0;
+    }
+    // DIVA X HD VAGp header: +0x0c data bytes, +0x10 sample rate, +0x1c channels,
+    // +0x20 sample count. The DSP consumes one block covering the whole payload.
+    // VAGp header fields are big-endian in this dump.
+    auto rd32be = [&](size_t off) -> u32 {
+        return ((u32)b[off] << 24) | ((u32)b[off + 1] << 16) |
+               ((u32)b[off + 2] << 8) | (u32)b[off + 3];
+    };
+    const u32 payload = rd32be(0x0c);
+    const u32 rate = rd32be(0x10);
+    // +0x1c is 00 01 / 00 02 (interleave); channels is the high halfword at +0x1e.
+    const u32 ch = b[0x1d] ? b[0x1d] : 1;
+    const u32 samples = rd32be(0x20);
+    static std::atomic<u32> printed{0};
+    if (printed.fetch_add(1) < 8) {
+        std::printf("Ngs2: VAGp parsed rate=%u ch=%u samples=%u payload=%u total=%zu\n",
+                    rate, ch, samples, payload, dataSize);
+        std::fflush(stdout);
+    }
+    outInfo->format.waveformType = 0x1c; // VAG
+    outInfo->format.numChannels = ch;
+    outInfo->format.sampleRate = rate ? rate : 44100;
+    outInfo->dataOffset = 0x30;
+    outInfo->dataSize = payload ? payload : (u32)(dataSize - 0x30);
+    outInfo->numSamples = samples;
+    outInfo->audioUnitSize = 16;
+    outInfo->numAudioUnitSamples = 28;
+    outInfo->numAudioUnitPerFrame = 1;
+    outInfo->numBlocks = 1;
+    outInfo->aBlock[0].dataOffset = 0x30;
+    outInfo->aBlock[0].dataSize = outInfo->dataSize;
+    outInfo->aBlock[0].numRepeats = 0;
+    outInfo->aBlock[0].numSkipSamples = 0;
+    outInfo->aBlock[0].numSamples = samples;
+    outInfo->aBlock[0].userData = 0;
     return 0;
 }
 
