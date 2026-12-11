@@ -1,0 +1,37 @@
+# videodec2 追踪（2026-12-11）
+
+## 导入调用点（BB_IMPORT_CALLS=Videodec2）
+
+## 动态追踪（gdb d_vd2_trace.gdb）
+计数：ALLOC_QUEUE 1 / CREATE_DECODER 1 / DECODE 209 / PICINFO 209 / FLUSH 1
+
+=== ALLOC_QUEUE ===
+#0  vd2_allocate_compute_queue (cfg=<optimized out>, mem=<optimized out>, queue=0x10194cee88) at src/runtime_videodec2.c:142
+#1  0x00000008004456b0 in ??? ()
+#2  0x00000010194e9ed0 in ??? ()
+#3  0x0000000000614548 in capabilities ()
+[Switching to Thread 0x8023876c0 (LWP 44466)]
+
+=== CREATE_DECODER ===
+#0  vd2_create_decoder (cfg=0x10194cef18, mem=<optimized out>, decoder=0x1019520540) at src/runtime_videodec2.c:170
+#1  0x000000080044aa2a in ??? ()
+#2  0x0000000800858ff0 in ??? ()
+#3  0x00000010195204e0 in ??? ()
+#4  0x000000080235afc0 in ??? ()
+#5  0x000000080051bb73 in ??? ()
+[New Thread 0x80324b6c0 (LWP 44572)]
+[New Thread 0x80329f6c0 (LWP 44573)]
+[Switching to Thread 0x80329f6c0 (LWP 44573)]
+=== DECODE ===
+#0  vd2_decode (decoder=0x271f6640, in=0x803272e60, fb=0x803272e90, out=0x803272f20) at src/runtime_videodec2.c:196
+#1  0x0000000800449142 in ??? ()
+#2  0x0000000000000005 in ??? ()
+#3  0x0000000000000027 in ??? ()
+#4  0x00007f12208f8b20 in ??? () at /lib/x86_64-linux-gnu/libc.so.6
+#5  0x0000000000000130 in ??? ()
+=== PICINFO ===
+=== FLUSH ===
+=== DECODE ===
+#0  vd2_decode (decoder=0x271f6640, in=0x803272e60, fb=0x803272e90, out=0x803272f20) at src/runtime_videodec2.c:196
+#1  0x0000000800449142 in ??? ()
+#2  0x0000000000000005 in ??? ()
