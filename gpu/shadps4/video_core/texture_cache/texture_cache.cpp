@@ -3,6 +3,7 @@
 
 #include <string_view>
 #include <thread>
+#include <execinfo.h>
 #ifdef __ANDROID__
 #include <sys/sysinfo.h>
 #endif
@@ -259,13 +260,22 @@ void TextureCache::WatchImage(const Image& image, const char* what) {
         const char* env = std::getenv("BB_IMAGE_WATCH");
         return env ? std::strtoull(env, nullptr, 0) : 0ull;
     }();
-    if (!watched || image.info.guest_address != watched) {
+    // BB_IMAGE_WATCH_MIN_MB=<n>: watch every image of at least n MB (the same trace as
+    // BB_IMAGE_WATCH, for an address that is only known once the game has allocated it).
+    static const u64 watch_min = [] {
+        const char* env = std::getenv("BB_IMAGE_WATCH_MIN_MB");
+        return env ? std::strtoull(env, nullptr, 0) << 20 : 0ull;
+    }();
+    const bool by_size = watch_min != 0 && image.info.guest_size >= watch_min;
+    if (!by_size && (!watched || image.info.guest_address != watched)) {
         return;
     }
     static std::atomic<u32> printed{0};
     if (printed.fetch_add(1) < 300) {
-        std::printf("Image watch %#llx: %s, flags %#x\n", (unsigned long long)watched, what,
-                    u32(image.flags));
+        std::printf("Image watch %#llx (%ux%ux%u %#llx): %s, flags %#x\n",
+                    (unsigned long long)image.info.guest_address, image.info.size.width,
+                    image.info.size.height, image.info.resources.layers,
+                    (unsigned long long)image.info.guest_size, what, u32(image.flags));
     }
 }
 
@@ -1039,6 +1049,21 @@ ImageView& TextureCache::FindDepthTarget(ImageId image_id, const ImageDesc& desc
 
 void TextureCache::RefreshImage(Image& image) {
     WatchImage(image, "refresh entered");
+    // BB_IMAGE_BT=1 (diagnostics): the host call stack of the refresh of a big image (>= 32 MB),
+    // the first 3 times, to tell which guest use re-uploads it every frame.
+    if (image.info.guest_size >= (32u << 20)) {
+        static const bool want_bt = std::getenv("BB_IMAGE_BT") != nullptr;
+        static std::atomic<u32> bt_printed{0};
+        if (want_bt && bt_printed.fetch_add(1) < 3) {
+            void* frames[24];
+            const int depth = backtrace(frames, 24);
+            std::printf("Image bt %#llx (%llx bytes):\n",
+                        (unsigned long long)image.info.guest_address,
+                        (unsigned long long)image.info.guest_size);
+            backtrace_symbols_fd(frames, depth, 1);
+            std::fflush(stdout);
+        }
+    }
     if (False(image.flags & ImageFlagBits::Dirty) || image.info.num_samples > 1) {
         return;
     }
@@ -1134,10 +1159,24 @@ void TextureCache::RefreshImage(Image& image) {
         // its page) found no hash and uploaded unchanged memory over the GPU's data. The character
         // creator's exposure (1x1, written by a compute shader) went to 0: no character (upstream
         // bloodborne_pc #178).
-        if (is_gpu_modified) {
+        // bbport BB_TEX_DIRTY_HASH=1: hash an image the GPU wrote (GpuDirty) too, and skip the mips
+        // whose guest bytes are unchanged since the last upload. A GPU write that only marks the
+        // image dirty (it landed in a buffer the image already mirrors) otherwise re-uploads the
+        // whole image every time it is sampled: DIVA X HD samples a 1920x1120x4 float texture once
+        // per frame, 68.8 MB per upload, which is most of a frame at 2.5 FPS.
+        static const bool dirty_hash = [] {
+            const char* env = std::getenv("BB_TEX_DIRTY_HASH");
+            return env && env[0] == '1';
+        }();
+        const bool hash_mip = is_gpu_modified || (dirty_hash && is_gpu_dirty);
+        if (hash_mip) {
             const u8* addr = std::bit_cast<u8*>(image.info.guest_address);
             const u64 hash = XXH3_64bits(addr + mip_offset, mip_size);
-            if (!is_gpu_dirty && image.mip_hashes[m] == hash) {
+            if (image.mip_hashes[m] == hash && (dirty_hash || !is_gpu_dirty)) {
+                if (dirty_hash) {
+                    BbStats::image_upload_skipped_bytes.fetch_add(mip_size,
+                                                                 std::memory_order_relaxed);
+                }
                 continue;
             }
             image.mip_hashes[m] = hash;

@@ -699,7 +699,7 @@ void VideoOutDriver::Flip(const Request& req) {
         // emitted a multi-line block on nearly every flip, on the video-out thread.
         static const bool all_stalls = EmulatorSettingsImpl::Flag("BB_STALL_VERBOSE", false);
         static u32 slow_frames = 0, stall_samples = 0;
-        static u64 last_gpu_ns, last_images, last_image_bytes, last_buffer_bytes;
+        static u64 last_gpu_ns, last_images, last_image_bytes, last_buffer_bytes, last_skipped_bytes;
         const bool slow = frame_ms > 40.0 && last_gpu_ns != 0;
         slow_frames += slow;
         const bool report_stall = slow && (all_stalls || stall_samples < 3);
@@ -744,13 +744,15 @@ void VideoOutDriver::Flip(const Request& req) {
         const u64 images = BbStats::images_registered.load();
         const u64 image_bytes = BbStats::image_upload_bytes.load();
         const u64 buffer_bytes = BbStats::buffer_upload_bytes.load();
+        const u64 skipped_bytes = BbStats::image_upload_skipped_bytes.load();
         if (report_stall) {
             std::printf("Stall: %.1f ms frame; GPU thread on CPU %.1f ms; %llu images registered, "
-                        "%.1f MB image uploads, %.1f MB buffer uploads\n",
+                        "%.1f MB image uploads, %.1f MB buffer uploads, %.1f MB uploads skipped\n",
                         frame_ms, (gpu_ns - last_gpu_ns) / 1e6,
                         static_cast<unsigned long long>(images - last_images),
                         (image_bytes - last_image_bytes) / 1e6,
-                        (buffer_bytes - last_buffer_bytes) / 1e6);
+                        (buffer_bytes - last_buffer_bytes) / 1e6,
+                        (skipped_bytes - last_skipped_bytes) / 1e6);
             std::printf("       %llu draws, %llu dispatches, %llu submissions; GPU thread user %.1f ms, "
                         "kernel %.1f ms, %llu preempted, %llu waits\n",
                         static_cast<unsigned long long>(draws - last_draws),
@@ -884,6 +886,7 @@ void VideoOutDriver::Flip(const Request& req) {
         last_images = images;
         last_image_bytes = image_bytes;
         last_buffer_bytes = buffer_bytes;
+        last_skipped_bytes = skipped_bytes;
         ++frames;
         const double window = std::chrono::duration<double>(now - window_start).count();
         if (window >= 5.0) {

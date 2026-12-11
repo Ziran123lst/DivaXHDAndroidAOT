@@ -12,11 +12,14 @@
  * valid memory queries, black NV12 frame output, and attachedData ring-slot
  * echo so seqOpening prepares cleanly, calls white_out, accepts cross/options
  * skip, and advances to seqTitle. */
+#define _GNU_SOURCE /* syscall(SYS_gettid) in the CreateDecoder log */
 #include "runtime.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
+#include <sys/syscall.h>
 
 typedef struct {
     uint64_t this_size;
@@ -171,8 +174,8 @@ static ABI int32_t vd2_create_decoder(const Videodec2DecoderConfigInfo *cfg,
     st->width = (cfg && cfg->max_frame_width) ? cfg->max_frame_width : 1920u;
     st->height = (cfg && cfg->max_frame_height) ? cfg->max_frame_height : 1088u;
     *decoder = st;
-    fprintf(stderr, "Runtime: sceVideodec2CreateDecoder -> %ux%u (black-frame HLE)\n",
-            st->width, st->height);
+    fprintf(stderr, "Runtime: sceVideodec2CreateDecoder -> %ux%u (black-frame HLE) tid=%ld\n",
+            st->width, st->height, (long)syscall(SYS_gettid));
     return 0;
 }
 
