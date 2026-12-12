@@ -564,3 +564,34 @@ cb=0x101eade1c8 strm=0x101e5ca680 vw=0x101ead80c0 holder=0x101ead7fc0
 loop8c 来源：0x5b2091 call 0x5b6810（读 ogg_dec+0x60 >=0）→ mov %al,0x8c(rbx)。
 即 ogg_dec+0x60 >= 0 被误置。需动态确认 ogg_dec(=vw+0x78)+0x60 实际值。
 => 卡点收敛到：loop 标志被错误置1（应为0），导致循环曲分支，结束事件不触发。
+
+## 14. 突破：回调修复后完整因果链打通，movie state 3→0
+
+### 14.1 按 Gemini 纠正，测量方式修正
+- 调用方式 `guest_cpu_call(handler, 1, &arg)`（1 参数）**正确**，未改。
+- 之前"4 参数 handler"是反汇编错位：guest vaddr 0x5b5620 = file 0x5b9620，
+  我错看了 file 0x5b5620（无关函数）。
+- 正确对象链：callbackData→+0x38→streamObj→+0x10→voiceWrap→+0x70→holder。
+
+### 14.2 精确测量（/tmp/we）
+```
+CB#1000 loop=0 cur=10.7 dur=91.8 st=3 c14=0
+...
+CB#8000 loop=0 cur=85.3 dur=91.8 st=3 c14=0
+SET14_2#1 HIT    <- 0x8005ae6f8 写入 holder+0x14=2！
+```
+cur 稳定增长到 dur，loop=0（非循环），结束事件成功写入。
+（注：opening.ogg Vorbis comment 只有 ENCODER 标签，无 loop_end，
+所以 loop8c 正确为 0；此前一次测到 loop8c=1 是看了不同对象/时机。）
+
+### 14.3 最终验证（/tmp/fv）：movie 状态推进
+```
+SET14_2#1 HIT at frame
+MOVIE_TICK mstate=0   (全部 16 次采样均为 0)
+```
+**movie->state 从长期卡住的 3 变成了 0** —— seqOpening 影片阶段结束，
+完整因果链打通：NGS2 回调→拉块→时间累加→写+0x14=2→tick 完成态→movie 推进。
+
+### 14.4 待最终确认
+mstate=0 后是否进入 seqTitle / 标题界面有实际 draw（本轮截图是进程退出后的空屏）。
+下一步：开 BB_FILE_TRACE 重跑，确认 mstate=0 后有 title 资源加载与画面。
