@@ -167,3 +167,27 @@ Gemini 的 H2 指向音频。实测发现：
 
 **当前精确卡点**：guest 音频流状态 `holder+0x10` 停在第 3 态无人推进。
 下一步应找谁负责推进这个状态（写 4/5），以及它依赖哪个 HLE 完成信号。
+
+## 9. Audio3d HLE 补齐（2026-12-12）
+
+又发现一类真实缺陷：probe 此前不链接 `port/runtime/hle_audio_divax.cpp`，
+导致 8 个 `sceAudio3d*` 导入全部落 STUB：
+Initialize / Terminate / PortOpen / PortClose / PortAdvance / PortPush /
+ObjectReserve / ObjectSetAttributes / BedWrite / AudioOutOpen / AudioOutClose / AudioOutOutput。
+
+按 shadPS4 头文件签名移植到 `src/runtime_audio.c`（提交 41313d9 / c67beb1）：
+- `sceAudio3dAudioOutOutput(handle, void* ptr)` 返回 256 帧
+- `sceAudio3dBedWrite(port, ch, format, buf, frames)` 5 参数
+- `sceAudio3dPortPush(port, blocking)` 2 参数
+- `AudioOutOpen` 不写调用方参数（第一版错误写 a[0] 导致 Host fault，已修）
+
+实测：无 Guest fault，Audio3d STUB 全部消失。
+
+**但影片卡点不变**：三点探针仍是 `AUD st70=0 st74=1`、`movie->state=3`、
+`VID state40=4 q330=0 eof3da=1`。NGS2 `SystemRender` 仍 `nonzero=0`。
+说明 BGM 的 Audio3d 通道虽然打通，但没有实际音频数据被消费，
+音频流状态 `holder+0x10=3` 仍无人推进。
+
+当前最窄卡点未变：guest 音频流状态停在第 3 态；已排除 NGS2 VoiceGetState、
+Audio3d 缺失、波形块设置错误。下一步应查 `SystemRender nonzero=0`——
+即 sampler voice 为什么没有渲染出非静音样本。
