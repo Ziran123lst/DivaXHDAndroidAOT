@@ -316,3 +316,22 @@ holder+0x10 停在 3 -> st74=1 -> movie 停在 state 3。
 **下一步**：定位影片 BGM 音轨（opening.ogg，走 Audio3d/NGS2）播放结束时
 应触发的那个 guest 回调/事件，补上对应的 HLE 完成通知。
 不要再补通用导入（NGS2/Audio3d 已齐）。
+
+### 10.8 三条写完成计数器=2 的路径整场零命中
+
+把三条能把 holder+0x14 置 2 的 guest 路径全部下断点（进程跑到影片 EOF）：
+```
+W2A 0x8005addbd (file 0x5b1dbd, CAS 成功路径)   命中 0
+W2B 0x8005ae0d1 (file 0x5b20d1, 直接置2函数)    命中 0
+W2C 0x8005ae6f8 (file 0x5b26f8)                 命中 0
+```
+注意：此前曾因心算 hex 加法错误把地址写成 0x8005bdbd（多 0x1000），
+无法插入断点；正确 delta=0x7ffffc000，用脚本换算后地址如上。
+
+结合 §10.7（holder+0x14 硬件观察点零写入）可最终确认：
+影片 BGM 结束时，guest 侧没有任何"标记音轨完成"的代码执行。
+根因在最上游：**应由 HLE 触发的音轨播放结束事件/回调从未送达 guest**。
+
+下一步方向：找 guest 里注册"播放结束回调"的导入桩/orbis 事件，
+确认哪个 HLE（Audio3d/NGS2/sceKernelEvent）负责在 BGM 流耗尽时回调 guest。
+不要再在 guest 状态机内部打转——它本身没坏，是缺一个外部完成信号。
