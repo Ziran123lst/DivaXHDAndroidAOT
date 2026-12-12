@@ -266,6 +266,7 @@ static SDL_Gamepad *current_gamepad(void) {
  * in use now and at most, and what it took from the system. A heap that keeps growing is a leak. */
 typedef struct { uint16_t size, version; uint32_t reserved; uint64_t max_system, system, max_in_use, in_use; } MallocManagedSize;
 static void report_guest_heap(void) {
+#ifndef __ANDROID__
     static int enabled=-1; static uint64_t last;
     if (enabled<0) enabled=getenv("BB_FRAME_STATS")!=NULL;
     const uint64_t now=now_us();
@@ -289,6 +290,7 @@ static void report_guest_heap(void) {
         printf("Guest heap: %.1f MB in use (most %.1f), %.1f MB from the system (most %.1f)\n",
                m.in_use/1048576.0,m.max_in_use/1048576.0,m.system/1048576.0,m.max_system/1048576.0);
     }
+#endif // !__ANDROID__
 }
 static float mouse_sensitivity=0.10f;
 static int mouse_invert_y;

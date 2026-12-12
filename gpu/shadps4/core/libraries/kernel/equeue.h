@@ -7,6 +7,10 @@
 #include <mutex>
 #include <string>
 #include <vector>
+// Boost.Asio standalone (1.83) relies on <exception> being included transitively;
+// libc++ (Android NDK) does not provide it via <condition_variable>. Include it
+// explicitly so std::nested_exception / make_exception_ptr are declared.
+#include <exception>
 #include <boost/asio/steady_timer.hpp>
 
 #include <unordered_map>

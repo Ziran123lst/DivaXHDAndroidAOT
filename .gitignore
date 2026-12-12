@@ -118,3 +118,11 @@ data/frame_render/*.ppm
 # SEGA logo: C# sprite_probe 构建产物不入库
 tools/sprite_probe/bin/
 tools/sprite_probe/obj/
+
+# Android build dependencies (NDK + third-party cross-build, multi-GB)
+/.local-deps/
+out/
+# APKs: keep only releases/, ignore signing side-files
+*.apk
+!releases/*.apk
+*.apk.idsig

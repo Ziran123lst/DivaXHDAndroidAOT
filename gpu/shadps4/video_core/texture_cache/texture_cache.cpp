@@ -3,7 +3,7 @@
 
 #include <string_view>
 #include <thread>
-#include <execinfo.h>
+#include "bbport_backtrace.h"
 #ifdef __ANDROID__
 #include <sys/sysinfo.h>
 #endif
@@ -1056,11 +1056,11 @@ void TextureCache::RefreshImage(Image& image) {
         static std::atomic<u32> bt_printed{0};
         if (want_bt && bt_printed.fetch_add(1) < 3) {
             void* frames[24];
-            const int depth = backtrace(frames, 24);
+            const int depth = bb_backtrace(frames, 24);
             std::printf("Image bt %#llx (%llx bytes):\n",
                         (unsigned long long)image.info.guest_address,
                         (unsigned long long)image.info.guest_size);
-            backtrace_symbols_fd(frames, depth, 1);
+            bb_backtrace_symbols_fd(frames, depth, 1);
             std::fflush(stdout);
         }
     }

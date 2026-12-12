@@ -36,7 +36,13 @@ javac --release 11 -d "$OUT_DIR/stub_cls" "${STUB_FILES[@]}"
 
 echo "=== [3/4] Compiling MainActivit2.java & merging into classes.dex via d8 ==="
 javac --release 11 -cp "$OUT_DIR/stub_cls" -d "$OUT_DIR/app_cls" "$SRC_JAVA"
-"$D8_CMD" --min-api 26 --output "$OUT_DIR/out" \
+# The base APK may ship a recent classes.dex (e.g. dex 039). d8 refuses to merge
+# a newer dex with a low --min-api ("Dex file with version '39' cannot be used
+# with min sdk level 'O'"). Default to a level that accepts modern dex and allow
+# overriding via MIN_API for older base APKs.
+MIN_API="${MIN_API:-35}"
+echo "d8 min-api=$MIN_API"
+"$D8_CMD" --min-api "$MIN_API" --output "$OUT_DIR/out" \
     "$OUT_DIR/orig.dex" "$OUT_DIR"/app_cls/com/divaft/launcher/*.class
 
 echo "=== [4/4] Patching AndroidManifest.xml (MainActivity -> MainActivit2, exact 12-char UTF-16LE) ==="

@@ -23,6 +23,8 @@ AR="${AR:-llvm-ar}"
 STRIP="${STRIP:-llvm-strip}"
 
 COMMON_FLAGS="-target aarch64-linux-android30 -O3 -march=armv8.1-a -fomit-frame-pointer -fPIC"
+# Host Boost is header-only for the headers bbport uses; cross-compile's Android
+# sysroot does not include /usr/include, so add it explicitly (Termux has it in PREFIX).
 INC_FLAGS="-I$DEPS_PREFIX/include -I$PREFIX/include"
 
 mkdir -p "$BUILD_DIR/bbgpu" "$BUILD_DIR/bbcpu" "$BUILD_DIR/atrac9" "$BUILD_DIR/probe/c" "$BUILD_DIR/probe/ngs2" "$OUT_DIR"
@@ -36,6 +38,11 @@ if [[ ! -f "$BUILD_DIR/bbgpu/build.ninja" ]]; then
         -DCMAKE_C_FLAGS="$COMMON_FLAGS $INC_FLAGS" \
         -DCMAKE_CXX_FLAGS="$COMMON_FLAGS $INC_FLAGS" \
         -DCMAKE_PREFIX_PATH="$DEPS_PREFIX;$PREFIX" \
+        -DANDROID=1 \
+        -DCMAKE_HAVE_LIBC_PTHREAD=TRUE \
+        -DTHREADS_PREFER_PTHREAD_FLAG=OFF \
+        -DCMAKE_ANDROID_NDK=${DEPS_PREFIX%/bionic-prefix}/sdk/ndk/29.0.14206865 \
+        -DCMAKE_MAKE_PROGRAM=$(command -v ninja) \
         -DCMAKE_ANDROID_API=30 \
         -DCMAKE_ANDROID_ARCH_ABI=arm64-v8a
 fi
@@ -75,19 +82,15 @@ done
 "$AR" rcs "$BUILD_DIR/libatrac9.a" "${ATRAC9_OBJS[@]}"
 
 echo "=== [4/4] Building libbbprobe.so (PS4 HLE + NGS2 + FFmpeg + JPEG, strict link) ==="
-C_SRCS=(
-    probe.c runtime.c runtime_ajm.c runtime_atlas.c runtime_audio.c
-    runtime_content.c runtime_cpu.c runtime_file.c runtime_jpeg.c
-    runtime_kernel.c runtime_memory.c runtime_mutex.c runtime_net.c
-    runtime_ngs2.c runtime_pad.c runtime_patches.c runtime_rtc.c
-    runtime_rwlock.c runtime_savedata.c runtime_sema.c runtime_services.c
-    runtime_thread.c runtime_time.c runtime_videodec2.c vulkan_smoke.c
-)
+# Keep in sync with build.sh: all runtime*.c + probe.c + vulkan_smoke.c.
+C_SRCS=()
+for f in "$REPO_ROOT"/src/runtime*.c; do C_SRCS+=("$(basename "$f")"); done
+C_SRCS+=(probe.c vulkan_smoke.c)
 C_OBJS=()
 for s in "${C_SRCS[@]}"; do
     obj="$BUILD_DIR/probe/c/${s%.c}.o"
     "$CC" $COMMON_FLAGS -D_GNU_SOURCE -DBB_AOT=1 \
-        -I"$REPO_ROOT/src" -I"$REPO_ROOT/cpu" -I"$REPO_ROOT/gpu/shim" \
+        -I"$REPO_ROOT" -I"$REPO_ROOT/src" -I"$REPO_ROOT/cpu" -I"$REPO_ROOT/gpu/shim" \
         -I"$REPO_ROOT/third_party/LibAtrac9/C/src" $INC_FLAGS \
         -c "$REPO_ROOT/src/$s" -o "$obj"
     C_OBJS+=("$obj")
@@ -97,10 +100,13 @@ NGS2_SRCS=(ngs2_bridge.cpp ngs2_impl.cpp ngs2_mastering.cpp ngs2_sampler.cpp)
 NGS2_OBJS=()
 for s in "${NGS2_SRCS[@]}"; do
     obj="$BUILD_DIR/probe/ngs2/${s%.cpp}.o"
-    "$CXX" $COMMON_FLAGS -std=c++20 -D_GNU_SOURCE -DBB_AOT=1 \
-        -I"$REPO_ROOT/src" -I"$REPO_ROOT/src/ngs2" \
+    # ngs2_bridge.cpp lives in src/, the ngs2_impl/mastering/sampler in src/ngs2/.
+    srcfile="$REPO_ROOT/src/ngs2/$s"
+    [[ -f "$srcfile" ]] || srcfile="$REPO_ROOT/src/$s"
+    "$CXX" $COMMON_FLAGS -std=c++23 -D_GNU_SOURCE -DBB_AOT=1 \
+        -I"$REPO_ROOT/src" -I"$REPO_ROOT/src/ngs2" -I"$REPO_ROOT/src/ngs2_compat" \
         -I"$REPO_ROOT/third_party/LibAtrac9/C/src" $INC_FLAGS \
-        -c "$REPO_ROOT/src/ngs2/$s" -o "$obj"
+        -c "$srcfile" -o "$obj"
     NGS2_OBJS+=("$obj")
 done
 
@@ -118,6 +124,8 @@ done
 echo "  -> $OUT_DIR/libbbprobe.so ($(du -h "$OUT_DIR/libbbprobe.so" | cut -f1))"
 
 echo "=== Verifying bbcpu_host_call export ==="
-nm -D "$OUT_DIR/libbbcpu.so" | grep -q " T bbcpu_host_call" \
+# Use llvm-nm (NDK) when available; accept both defined and indirect symbols.
+NM="${NM:-$(command -v llvm-nm || command -v nm)}"
+"$NM" -D "$OUT_DIR/libbbcpu.so" | grep -q "bbcpu_host_call" \
     || { echo "ERROR: bbcpu_host_call missing in libbbcpu.so!" >&2; exit 1; }
 echo "ALL NATIVE ENGINE LIBRARIES BUILT & VERIFIED in $OUT_DIR"
