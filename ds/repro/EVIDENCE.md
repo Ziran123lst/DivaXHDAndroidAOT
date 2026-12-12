@@ -384,3 +384,33 @@ MOVIECUT enabled=1 limit=65536 fd=3 totals=0/2048/4096/... left 递减（开关�
 结论：ogg 循环读取是游戏设计（BGM loop），截断开关这条路线不能验证完成信号，
 终止该方向。核心问题仍是"片头结束时谁主动 stop 音频通道"，
 而非等待 ogg 自然 EOF。
+
+### 10.12 决定性：+0x14 事件计数器只收到"开始"从未收到"结束"
+
+在全部 7 个写 +0x14 的位置下断点，跑完整影片阶段，音轨对象 0x101ead7fc0 轨迹：
+```
+W0A (file 0x5b1bc0)  x1   +0x14=0   初始化
+W0B (file 0x5b1c03)  x1   +0x14=0   初始化
+W1A (file 0x5b1e98)  x1   +0x14=1, +0x10=1   "开始播放"事件
+W0C (file 0x5b24a8)  x546 读计数并清零        DISPATCH tick
+W2A/W2B/W2C (写 +0x14=2)  x0  "结束"事件从未写入
+```
+
+tick 0x5b2470 状态机：
+```
+r15d = holder+0x14; holder+0x14 = 0
+if r15d==2: call 0x5b1f00 -> holder+0x10=4 (Normal Finished)
+if r15d==1: holder+0x10=1, call 0x5b1ff0, holder+0x10=2 (准备)
+if r15d==0: 无动作
+```
+
+**根因确凿**：影片 BGM 音轨只收到"开始"事件（+0x14=1），
+从未收到"结束"事件（+0x14=2）。因为 ogg 被无限循环读取（§10.9），
+guest 的 ogg 解码器认为音轨还在播放，不发出"结束"事件。
+=> tick 每次读到 0，状态机停在 holder+0x10=3，st74=1，movie 卡 state 3。
+
+正常 PS4 上，片头视频结束时上层应主动 stop BGM 音轨（写结束事件），
+这个动作在当前移植里没发生。
+
+下一步：找"主动 stop 音轨"的触发者（写 +0x14=2 的函数 0x5b20b0 的调用链），
+或确认应由视频结束/seqOpening 阶段切换驱动。
