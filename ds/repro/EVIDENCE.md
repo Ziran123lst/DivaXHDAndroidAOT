@@ -371,3 +371,16 @@ SET14_FN   0x5b20b0: 0 命中
 下一步：在 DISPATCH 内部（0x5add67 / 0x5addb8 的 `call *0x18(%rax)`）
 下断点，打印每个 listener 的 vtable 与目标地址，确认为什么 set14 listener
 不在其中 / 未被调用。
+
+### 10.11 截断开关无法可靠截断循环 ogg（诊断路线终止）
+
+`BB_MOVIE_AUDIO_MAX_BYTES=65536` 实测：
+```
+MOVIECUT enabled=1 limit=65536 fd=3 totals=0/2048/4096/... left 递减（开关本身正确）
+但 ogg 仍读到 off=2272141，未见 got=0
+```
+原因：ogg 被游戏**打开两次 + 循环 seek**（读到末尾回绕到 off≈3885），
+`movie_audio_limit` 按累计字节截断，游戏反复 open/seek 使其无法命中 EOF。
+结论：ogg 循环读取是游戏设计（BGM loop），截断开关这条路线不能验证完成信号，
+终止该方向。核心问题仍是"片头结束时谁主动 stop 音频通道"，
+而非等待 ogg 自然 EOF。
