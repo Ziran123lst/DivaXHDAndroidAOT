@@ -460,11 +460,57 @@ static ABI int32_t audio_last_time(int32_t handle, uint64_t *time) {
     *time=p->last_output_us; return 0;
 }
 
+/* libSceAudio3d: DIVA X HD feeds BGM through Audio3d ports. The Android AOT
+ * target has its own binding in port/runtime/hle_audio_divax.cpp; bb-probe needs
+ * the same minimal contract. Returning success with a valid handle and positive
+ * frame counts keeps the game's audio stream state machine advancing. */
+static int32_t a3d_out_handle = 1;
+static int32_t a3d_port_handle = 1;
+static ABI int32_t a3d_initialize(void) { return 0; }
+static ABI int32_t a3d_terminate(void) { return 0; }
+static ABI int32_t a3d_port_open(const void *user, const void *params, int32_t *out) {
+    (void)user; (void)params;
+    if (out) *out = a3d_port_handle;
+    return 0;
+}
+static ABI int32_t a3d_port_close(int32_t port) { (void)port; return 0; }
+static ABI int32_t a3d_port_advance(int32_t port) { (void)port; return 0; }
+static ABI int32_t a3d_port_push(int32_t port, const void *buf) { (void)port; (void)buf; return 0; }
+static ABI int32_t a3d_object_reserve(const void *param, int32_t *out) {
+    (void)param; if (out) *out = 1; return 0;
+}
+static ABI int32_t a3d_object_set_attrs(int32_t obj, const void *attrs) { (void)obj; (void)attrs; return 0; }
+static ABI int32_t a3d_bed_write(int32_t port, uint32_t ch, uint32_t format,
+                                  const void *buf, uint32_t frames, uint32_t flags) {
+    (void)port; (void)ch; (void)format; (void)buf; (void)flags;
+    return (int32_t)frames; /* frames consumed */
+}
+static ABI int32_t a3d_audioout_open(int32_t *out, const void *param) {
+    (void)param; if (out) *out = a3d_out_handle; return 0;
+}
+static ABI int32_t a3d_audioout_close(int32_t handle) { (void)handle; return 0; }
+/* (handle, buffer): the buffer's first u32 is the frame count. */
+static ABI int32_t a3d_audioout_output(int32_t handle, const void *buf) {
+    (void)handle;
+    if (!buf) return 0;
+    uint32_t frames = 0;
+    memcpy(&frames, buf, sizeof(frames));
+    return (int32_t)frames;
+}
+
 static const RuntimeExport exports[]={
     {"sceAudioOutInit",audio_init}, {"sceAudioOutOpen",audio_open}, {"sceAudioOutClose",audio_close},
     {"sceAudioOutOutput",audio_output}, {"sceAudioOutOutputs",audio_outputs},
     {"sceAudioOutSetVolume",audio_volume}, {"sceAudioOutGetPortState",audio_state},
     {"sceAudioOutGetLastOutputTime",audio_last_time},
+    {"sceAudio3dInitialize",a3d_initialize}, {"sceAudio3dTerminate",a3d_terminate},
+    {"sceAudio3dPortOpen",a3d_port_open}, {"sceAudio3dPortClose",a3d_port_close},
+    {"sceAudio3dPortAdvance",a3d_port_advance}, {"sceAudio3dPortPush",a3d_port_push},
+    {"sceAudio3dObjectReserve",a3d_object_reserve},
+    {"sceAudio3dObjectSetAttributes",a3d_object_set_attrs},
+    {"sceAudio3dBedWrite",a3d_bed_write},
+    {"sceAudio3dAudioOutOpen",a3d_audioout_open}, {"sceAudio3dAudioOutClose",a3d_audioout_close},
+    {"sceAudio3dAudioOutOutput",a3d_audioout_output},
 };
 uintptr_t runtime_audio_resolve(const char *name) { return RUNTIME_LOOKUP(exports,name); }
 void runtime_audio_report(void) { printf("Runtime: audio ports opened=%zu, buffers output=%zu\n",ports_opened,buffers_out); }
