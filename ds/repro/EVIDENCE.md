@@ -480,3 +480,35 @@ BBPATCH2 写的是 `image+offset`（另一处），二者不是同一份代码�
   holder=*(ch0+0x30)→+0x10→+0x70；guest 对象地址在原生执行下 host 可读写
   （gdb 已验证 0x101ead7fc0 可读），但需用 runtime 提供的 guest 内存接口，
   且要还原完整结束事件语义（单写 +0x14=2 曾触发后续卡死）。
+
+## 13. 根因确认与修复：NGS2 VoiceParamId::Callback 空桩（Gemini 分析）
+
+Gemini 定位：root cause 在 host 侧 NGS2 HLE，不是 seqOpening 漏调 stop，也不是 ogg 自身循环。
+
+### 13.1 根因
+`src/ngs2/ngs2_impl.cpp` 的 `VoiceParamId::Callback`(id=7) 是空桩
+（"Voice callbacks are not implemented"），游戏在 `0x5b5580` 注册的
+块完成回调 `0x5b5620`（flags=1，waveform block 完成通知）从未保存/触发。
+流式 BGM 靠该回调拉取下一块 PCM：`0x5b5620→0x5b4600→0x5aedf0→0x5ae720→0x5ae600`，
+推进 holder+0x50（已播时间）；到 >= holder+0x48（总时长）时 `0x5ae600`
+在 `0x5b26f8` 写 holder+0x14=2（"结束"事件）。回调不触发=>拉块链停摆=>
+时间停在首块=>结束事件永不产生=>movie 卡 state3。
+（ogg 读到尾部回绕 3885 是 ov_time_total 扫尾后 seek 回首音频页，属正常。）
+
+### 13.2 修复（提交 df07d2a）
+- `ngs2_runtime.h`: VoiceRuntime 加 callbackHandler/callbackData/callbackFlags/
+  voiceHandle；SamplerVoice 加完成块队列 FinishedBlock{data,dataSize}
+- `ngs2_impl.cpp`: Callback case 保存回调（允许 null 覆盖=注销）；
+  RenderSystem 在 rack 遍历结束后派发块完成事件
+- `ngs2_sampler.cpp`: Render 的 pop_front（非循环块播完）记录完成事件；
+  AddBlocks 填 dataSize
+
+**关键坑**：必须用 `guest_cpu_call` 而非直接调用 guest 函数指针。
+实测直接 `pc.handler(&info)` 时 0x8005b5620 断点零命中；
+改用 `guest_cpu_call((uintptr_t)handler,1,&arg)` 后 0x8005b5620 命中 6000+ 次
+（回调链真正活了）。原因：guest 回调需 guest 栈/TCB，且内部重入 VoiceControl。
+
+### 13.3 验证状态
+- 已确认：`0x8005b5620` 从 0 命中变为持续命中（6000+），回调机制打通。
+- 待确认：holder+0x50 是否推进到 +0x48、holder+0x14 是否写 2、st74 是否归零、是否进 title
+  （最后一轮长跑采样中）。
