@@ -595,3 +595,20 @@ MOVIE_TICK mstate=0   (全部 16 次采样均为 0)
 ### 14.4 待最终确认
 mstate=0 后是否进入 seqTitle / 标题界面有实际 draw（本轮截图是进程退出后的空屏）。
 下一步：开 BB_FILE_TRACE 重跑，确认 mstate=0 后有 title 资源加载与画面。
+
+### 14.5 最终确认（/tmp/ft）：片头结束，进入加载/通知阶段
+
+开 BB_FILE_TRACE + 断点 SET14_2，命中后截图：
+```
+SET14_2 HIT
+加载资源: aet_cmn_loadsc.farc / aet_vr_loadsc.farc / aet_vr_notice.farc /
+          spr_cmn_loadsc.farc / spr_vr_loadsc.farc / spr_vr_notice.farc
+命中后截图: mean RGB=(110,110,110) stddev=0.4  <- 纯灰加载画面（非原先的全黑 0,0,0）
+```
+结论：片头影片已结束（ movie state 3→0），游戏进入 loadsc/notice（加载/通知）
+阶段。此前卡在 state3 时这些资源从未加载、画面全黑。
+
+**P0（片头卡死）已解决**：根因是 NGS2 VoiceParamId::Callback 空桩，
+修复见 df07d2a（实现回调保存 + guest_cpu_call 派发块完成事件）。
+灰色加载画面为何不再继续（是否等待输入/网络/下一序列）属于新的后续阶段，
+不再是本 P0 的影片卡死问题。
