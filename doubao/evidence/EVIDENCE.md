@@ -450,3 +450,33 @@ guest 的 ogg 解码器认为音轨还在播放，不发出"结束"事件。
 片头无法跳过；以上补丁均未合入（工作区保持干净）。
 next: 定位 holder guest 地址的可达路径（全局表 0x98e6d0 属 guest 段，
 gdb 直读失败；对象在 mmap 高地址可直读），在 ogg 回绕时定点写结束事件。
+
+## 12. 关键纠正：watchdog 假象与 BBPATCH2 在 NAT 模式无效（2026-12-12）
+
+### 12.1 之前的"watchdog 死锁"多数是 `--timeout` 到期假象
+probe.c: `alarm(timeout_seconds)`，watchdog 就是 `--timeout N` 的闹钟；
+`--timeout 0` 禁用。之前用 `--timeout 300/470` 跑，到点就打印
+"STOP: watchdog timeout" —— 这不是死锁，只是运行时间上限到了。
+用 `--timeout 0` + 外部 `timeout` 后，补丁版能连续跑 76 帧无 STOP。
+=> §11 里"三个补丁 watchdog 死锁"的结论需修正：其中相当一部分只是超时。
+
+### 12.2 BBPATCH2 补丁在 NAT 执行模式下写不到实际运行的代码（决定性）
+用 `--patches` 应用精准补丁（file offset 0x1d46d6，把 movie 音频判定
+`call 0x508690` 换成 `xor eax,eax;nop*3`），日志显示
+"1 writes, 5 bytes applied, 0 pointers rebased"，但 gdb 读执行地址
+`0x8001d06d6` 仍是原始字节 `e8 b5 3f 33 00`（未修改）。
+三点探针确认补丁版 300s 后仍是 `mstate=3 st74=1`，画面全黑。
+原因：NAT 模式下 guest 从 `image` 的镜像副本执行（`0x800xxxxx` 地址），
+BBPATCH2 写的是 `image+offset`（另一处），二者不是同一份代码。
+=> 本环境的 `--patches` 对 movie 代码不生效；只有 gdb 运行时写内存能改执行代码，
+   但那不是可交付的修复。
+
+### 12.3 结论与唯一可行路径
+- 片头仍未过（画面全黑，mstate=3）。
+- 可交付修复不能靠 `--patches`（NAT 模式无效），必须落在能被真实执行的
+  地方：即 **host 侧 HLE 代码**（src/*.c），在 ogg 回绕时通过正确接口
+  向 guest 发完整"音轨结束"事件。
+- 需解决 host 定位音轨对象：ch0 可从 0x509e40 的 rdi 捕获，
+  holder=*(ch0+0x30)→+0x10→+0x70；guest 对象地址在原生执行下 host 可读写
+  （gdb 已验证 0x101ead7fc0 可读），但需用 runtime 提供的 guest 内存接口，
+  且要还原完整结束事件语义（单写 +0x14=2 曾触发后续卡死）。
