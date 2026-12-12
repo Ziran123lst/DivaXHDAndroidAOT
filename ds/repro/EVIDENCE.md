@@ -191,3 +191,72 @@ ObjectReserve / ObjectSetAttributes / BedWrite / AudioOutOpen / AudioOutClose / 
 当前最窄卡点未变：guest 音频流状态停在第 3 态；已排除 NGS2 VoiceGetState、
 Audio3d 缺失、波形块设置错误。下一步应查 `SystemRender nonzero=0`——
 即 sampler voice 为什么没有渲染出非静音样本。
+
+## 10. 精确定位 movie 卡点的状态机（2026-12-12 续）
+
+本轮用 gdb 断点 + 静态反汇编，把卡点从"NGS2/Audio3d 导入缺失"
+推进到一个**具体的、可判定的函数级根因**。地址换算：guest = file + 0x7ffffc000。
+
+### 10.1 movie 状态机的真实门控（file 0x1d45e0 / guest 0x8001d05e0）
+
+movie->state=3 时每帧执行：
+```
+1d46c5: call 0x4476d0        ; 视频结束检查 -> 实测 al=0（视频已结束，通过）
+1d46d6: call 0x508690        ; 音频结束检查
+1d46dd: jne 1d46f8           ; 返回非0 => 不推进
+1d46df: movl $0x4,0xc(%rbx)   ; 两者都为0才写 state=4
+```
+在两个判定点下断点的实测（每帧）：
+```
+VCHK al=0 mstate=3        <- 视频侧 OK
+ACHK al=1 st70=0 st74=1   <- 音频侧 al=1 挡住 3->4
+```
+
+### 10.2 音频判定 0x509e40 的语义
+
+```
+0x508690(idx=0):
+  obj = 0x5093e0(0) = 全局表 0x98e6d0[0]
+  return 0x509e40(obj)
+0x509e40(obj):
+  return (obj->st70 == 1) || (obj->st74 == 1)   ; 仍在播放返回 1
+```
+即 movie 认为"音频还在播"当且仅当 st70 或 st74 为 1。实测 st74=1。
+
+### 10.3 st74 的来源链
+
+```
+ch0(0x101cd300a0)+0x74 = st74
+  <- guest 0x800506060 (file 0x50a060) 每帧重算
+     <- call 0x5b15a0 (guest 0x8005ad5a0) 读 holder+0x10 状态
+        状态 ∈ {1,2,3,4} => st74=1
+holder = voiceWrap(ch0+0x30) -> +0x10 -> +0x70
+实测 holder=0x101ead7fc0, holder+0x10 = 3（播放中）
+```
+
+### 10.4 根因：状态 3 无人推进到 4
+
+- 对 holder+0x10 下硬件观察点：**影片阶段零命中**。
+  状态 3 是启动早期写入的，之后没有任何逻辑推进它。
+- 全模块静态扫描找到唯一能把 holder+0x10 写成 **4（完成）** 的位置：
+  ```
+  file 0x5b1f2a: movl $0x4,0x10(%rax)   ; 函数 0x5b1f00, guest 0x8005adf00
+  5b1f00: test %sil,%sil; je 0x5b1fc6    ; 第二参数 bool 为 true 才写完成态
+  ```
+  写成 5（错误/停止）的是 0x5b1f50 / guest 0x8005adf50。
+- `0x5b1f00` 全局只有一个直接调用者（file 0x5ae4c2 / guest 0x8005aa4c2），
+  位于一个遍历对象链表并按 `+0x58` 的 id 匹配的回调分发函数中。
+
+**结论**：音频流"完成"回调（写状态 4/5 的函数）从未被触发，
+holder 状态永久停在 3，st74 永久为 1，movie 永久停在 state 3。
+
+此前补齐的 NGS2(3) + Audio3d(8) 导入消除了 STUB 与 fault，
+SystemRender 也已输出 non-silent 样本，但**这些都没能触发完成回调**。
+
+### 10.5 下一步（最窄卡点）
+
+验证 `0x8005adf00`（写完成态 4）与 `0x8005adf50`（写错误态 5）
+在运行期间是否被调用（本轮已挂断点 /tmp/done/watch.log 待结果）。
+- 若两者都不调用：查唯一调用者 0x8005aa4c2 的链表匹配条件，
+  为什么找不到匹配对象 / 为什么分发不到完成回调。
+- 若调用但 sil=0：查传入的 bool 完成标志由哪个 HLE 事件置位。
