@@ -543,3 +543,24 @@ Gemini 定位：root cause 在 host 侧 NGS2 HLE，不是 seqOpening 漏调 stop
 **下一步**：确认 handler 的 4 个参数真实含义（可能是 SDK 回调经包装后的
 voiceHandle/flag/data/size，或需要按 shadPS4 的 VoiceCallbackInfo 全字段填充
 让 SDK thunk 正确解包）。这是当前最窄卡点。
+
+### 13.5 精确对象链测量（按 Gemini 指出的正确层级）
+
+在 0x8005b5620 回调断点，沿正确链 callbackData→+0x38→+0x10→+0x70→holder：
+```
+CB#10:   state=3 pause=0 loop8c=1 sr=48000 cur=26.861 dur=58.182
+CB#2000: state=3 pause=0 loop8c=1 sr=48000 cur=48.087 dur=58.182
+cb=0x101eade1c8 strm=0x101e5ca680 vw=0x101ead80c0 holder=0x101ead7fc0
+```
+结论：
+- cur 在涨（26.8→48.1），拉块与时间累加链**正常**（回调修复生效）
+- state=3 pause=0，播放状态正常
+- **loop8c=1** ← voiceWrap+0x8c 循环标志为1，
+  使 0x5ae6b1 的 je 不跳到 0x5ae6f8，结束事件永久不写
+- 但 opening.ogg 的 Vorbis comment **只有 ENCODER 标签，无 loop_end**！
+  ffprobe: duration=91.835s；文件无 loop 标签。
+
+矛盾：文件无 loop 标签，但 loop8c=1。
+loop8c 来源：0x5b2091 call 0x5b6810（读 ogg_dec+0x60 >=0）→ mov %al,0x8c(rbx)。
+即 ogg_dec+0x60 >= 0 被误置。需动态确认 ogg_dec(=vw+0x78)+0x60 实际值。
+=> 卡点收敛到：loop 标志被错误置1（应为0），导致循环曲分支，结束事件不触发。
