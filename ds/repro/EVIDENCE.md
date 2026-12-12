@@ -512,3 +512,34 @@ Gemini 定位：root cause 在 host 侧 NGS2 HLE，不是 seqOpening 漏调 stop
 - 已确认：`0x8005b5620` 从 0 命中变为持续命中（6000+），回调机制打通。
 - 待确认：holder+0x50 是否推进到 +0x48、holder+0x14 是否写 2、st74 是否归零、是否进 title
   （最后一轮长跑采样中）。
+
+### 13.4 后续验证：回调命中但播放时间未推进（新卡点）
+
+用 `guest_cpu_call` 后实测（/tmp/vcb2）：
+```
+0x8005b5620 命中 CB#1..CB#6100（持续触发，回调链活了）
+```
+但 `holder+0x14=2`（0x8005ae6f8）仍 0 命中，st74 未归零。
+
+追踪 callbackData 对象 0x101eadcec8（CB#1/#2000/#5000 三次内容完全相同，未推进）：
+```
++0x08 voiceHandle=0x208, +0x48=0x485d4200, +0x50=0x4861a790
+```
+
+反汇编真正的回调 handler body（注意 0x5b5620 是乱字节，函数体在 0x5b5630）：
+```
+5b5641: mov %rcx,%r12      (第4参数)
+5b564b: mov %rdx,%r14      (第3参数)
+5b564e: mov %rsi,%r15      (第2参数)
+5b5654: mov %rdi,%rbx      (第1参数)
+5b5657: test %r15,%r15; je 早退
+5b5667: test %r14,%r14; je 早退
+```
+**handler 期待 4 个参数**（rdi/rsi/rdx/rcx），而 NGS2 SDK 的
+`OrbisNgs2VoiceCallbackHandler` 类型是单参数 `void(*)(const Info*)`。
+我目前只传 1 个参数（guest_cpu_call count=1），rsi/rdx 为垃圾/0 →
+`test r15/r14` 早退 → 不推进播放时间 → holder+0x14 写不到 2。
+
+**下一步**：确认 handler 的 4 个参数真实含义（可能是 SDK 回调经包装后的
+voiceHandle/flag/data/size，或需要按 shadPS4 的 VoiceCallbackInfo 全字段填充
+让 SDK thunk 正确解包）。这是当前最窄卡点。
