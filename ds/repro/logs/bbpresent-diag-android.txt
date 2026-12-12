@@ -1,0 +1,22 @@
+nativeStart socket=/data/user/0/com.divaft.launcher/files/bbpresent.sock
+load_api ok=1 set_on_commit=0x76eb53b094
+setSurface: window=0x765b932010
+make_sc: created sc=0x765b8dea00 window=0x765b932010
+setSurface: window=0x765b932010
+make_sc: created sc=0x765b8dea00 window=0x765b932010
+setSurface: null surface
+setSurface: window=0x765b932010
+make_sc: created sc=0x76d92b2380 window=0x765b932010
+frame 1 SHOW idx=0
+frame 2 SHOW idx=1
+on_complete #1 (release idx=4294967295)
+on_complete #2 (release idx=0)
+frame 3 SHOW idx=2
+frame 4 SHOW idx=0
+on_complete #3 (release idx=1)
+on_complete #4 (release idx=2)
+frame 5 SHOW idx=1
+on_complete #5 (release idx=0)
+setSurface: null surface
+setSurface: null surface
+setSurface: null surface

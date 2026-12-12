@@ -1,0 +1,225 @@
+Guest CPU: ahead-of-time units only, TSC x64
+AOT: patch variants off (0 in the .so); native hook slots off (0 sites)
+AOT: /data/user/0/com.divaft.launcher/files/payload/libbbaot.so: 57134 units; unit entry check on, exact unit ranges yes; 0 units with unsupported ops have no native code
+AOT: native code only: a miss is logged to logs/aot-misses.log and stops the game
+Settings: /storage/emulated/0/C-初音未来 歌姬计划 未来音符DX中文5.05CUSA08053（加修复档）/bbport.ini
+Game profile: DIVA X HD (CUSA02908)
+Output size 1920x1080 (default, BB_SCREEN_W/BB_SCREEN_H unset)
+Vulkan: Turnip default TU_DEBUG=sysmem (override via TU_DEBUG)
+Vulkan: direct driver /data/user/0/com.divaft.launcher/files/vulkan/libvulkan_freedreno.so via vk_icdGetInstanceProcAddr
+GPU [Render.Vulkan] <Error> vk_platform.cpp:250 GetInstanceLayers: Failed to query layer properties: Success
+Threads: the GPU command processor auto-pinned to 5 big/prime CPUs (nice -8)
+GPU: Turnip Adreno (TM) 735 (integrated), 8481 MiB VRAM; turnip Mesa driver 26.2.99 (Mesa 26.3.0-devel (git-35b085c4c0)), Vulkan 1.4.363
+GPU sparse features: sparseBinding=1 sparseResidencyBuffer=1
+GPU subgroup sizes 64..128, required-size stages 0x30
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_KHR_maintenance5 unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_KHR_maintenance8 unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_EXT_depth_range_unrestricted unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_shader_explicit_vertex_parameter unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_KHR_fragment_shader_barycentric unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_shader_image_load_store_lod unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_gcn_shader unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_shader_trinary_minmax unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_NV_framebuffer_mixed_samples unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_AMD_mixed_attachment_samples unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_EXT_shader_atomic_float2 unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_KHR_workgroup_memory_explicit_layout unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_EXT_external_memory_host unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:276 operator(): Extension VK_KHR_compute_shader_derivatives unavailable.
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=9, number_format=1 is not fully supported (vk_format=A2B10G10R10SnormPack32, missing features={ SampledImage | StorageImage | ColorAttachment | TransferSrc | TransferDst | StorageReadWithoutFormat | StorageWriteWithoutFormat })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=9, number_format=5 is not fully supported (vk_format=A2B10G10R10SintPack32, missing features={ SampledImage | StorageImage | ColorAttachment | TransferSrc | TransferDst | StorageReadWithoutFormat | StorageWriteWithoutFormat })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=13, number_format=4 is not fully supported (vk_format=R32G32B32Uint, missing features={ SampledImage | TransferSrc | TransferDst })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=13, number_format=5 is not fully supported (vk_format=R32G32B32Sint, missing features={ SampledImage | TransferSrc | TransferDst })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=13, number_format=7 is not fully supported (vk_format=R32G32B32Sfloat, missing features={ SampledImage | TransferSrc | TransferDst })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=16, number_format=0 is not fully supported (vk_format=R5G6B5UnormPack16, missing features={ StorageImage })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=17, number_format=0 is not fully supported (vk_format=A1R5G5B5UnormPack16, missing features={ StorageImage })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=18, number_format=0 is not fully supported (vk_format=R5G5B5A1UnormPack16, missing features={ StorageImage })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:962 CollectImageFormatInfo: Surface format data_format=19, number_format=0 is not fully supported (vk_format=B4G4R4A4UnormPack16, missing features={ StorageImage })
+GPU [Render.Vulkan] <Warning> vk_instance.cpp:972 CollectImageFormatInfo: Depth format z_format=1, stencil_format=1 is not fully supported (vk_format=D16UnormS8Uint, missing features={ DepthStencilAttachment })
+GPU: 2 Vulkan recording threads, segments of 64 KiB
+GPU: submissions go out from the recording threads (BB_ASYNC_SUBMIT)
+Present: connected to the app (protocol 3), 3 buffers 1920x1080, VSync off (newest frame shown)
+AHB swapchain [0]: using RGBA8 color+sampled+overlay -> VkFormat R8G8B8A8Unorm (external 0x25)
+AHB swapchain [1]: using RGBA8 color+sampled+overlay -> VkFormat R8G8B8A8Unorm (external 0x25)
+AHB swapchain [2]: using RGBA8 color+sampled+overlay -> VkFormat R8G8B8A8Unorm (external 0x25)
+Write faults: range announce before HLE writes on (BB_FAULT_PREPARE=0 off), draw pipe drain only when queued draws may read the page (BB_FAULT_DRAIN=always), region locks spin then sleep (BB_FAULT_SPINLOCK=1 spin)
+GPU limits: sparseAddressSpaceSize=274877906944 maxStorageBufferRange=134217728 maxMemoryAllocationCount=4294967295 maxMemoryAllocationSize=4294967295 maxBufferSize=4294967296
+GPU heap 0: 8481 MiB flags=0x1
+Sparse arena probe 8192 MiB: Success
+Sparse arena probe 4096 MiB: Success
+Sparse arena probe 2048 MiB: Success
+Sparse arena probe 1024 MiB: Success
+Sparse arena probe 512 MiB: Success
+Sparse arena probe 256 MiB: Success
+Sparse arena probe 128 MiB: Success
+Sparse arenas: page 4096 MiB, largest buffer accepted 8192 MiB
+Shader float mode: fast (BB_FAST_MATH=0 to use strict NoContraction/Inf-NaN preserve)
+Pipeline cache: storage opened at /storage/emulated/0/C-初音未来 歌姬计划 未来音符DX中文5.05CUSA08053（加修复档）/user/cache/CUSA02908-arm64
+GPU [Common.Filesystem] <Error> io_file.cpp:202 Open: Failed to open the file at path=/storage/emulated/0/C-初音未来 歌姬计划 未来音符DX中文5.05CUSA08053（加修复档）/user/cache/CUSA02908-arm64/driver.vkcache, error_message=No such file or directory
+GPU [Common.Filesystem] <Error> io_file.cpp:202 Open: Failed to open the file at path=/storage/emulated/0/C-初音未来 歌姬计划 未来音符DX中文5.05CUSA08053（加修复档）/user/cache/CUSA02908-arm64/profile.bin, error_message=No such file or directory
+GPU [Render] <Warning> cache_storage.cpp:345 Clear: Pipeline cache cleared (0 files): it is rebuilt for this build
+Pipeline cache: loaded 0.0 KiB driver cache; WarmUp preloaded 0 graphics + 0 compute pipelines in 0 ms
+GPU: draw preparation workers: 3 (+1 scanner, 8 hardware threads)
+Object motion: on (4194304 vertices per frame)
+Upscaler: FSR 3.1 available (on) on scene color before compute shader 0000000000000000
+Vulkan memory: 1 heaps, 4 types (Turnip Adreno (TM) 735, integrated)
+Vulkan memory type  0: { DeviceLocal | HostVisible | HostCoherent }                 heap 0 (8481 MiB, { DeviceLocal })
+Vulkan memory type  1: { DeviceLocal | HostVisible | HostCoherent | HostCached }    heap 0 (8481 MiB, { DeviceLocal })
+Vulkan memory type  2: { DeviceLocal | HostVisible | HostCached }                   heap 0 (8481 MiB, { DeviceLocal })
+Vulkan memory type  3: { DeviceLocal | LazilyAllocated }                            heap 0 (8481 MiB, { DeviceLocal })
+Threads: the draw recording thread auto-pinned to 5 big/prime CPUs (nice -6)
+Overlay: menu ready (Insert or L3+R3)
+GPU: window and Vulkan presenter ready; SDK 0x04508001, 327 HLE symbols
+VideoOut: vblank 240 Hz, frame limit 60 FPS (DIVA smooth 60)
+Game menu: the port's pages need an x86-64 CPU; settings are in the app's menu
+Frame rate: hooks off (the pacer's mode (0x203493d) is not the expected code)
+Guest guards: blur-kernel sample clamp not installed: +0xbbc3e0 is not the expected code (00 00 00 00 00 00 )
+Guest guards: GX command node guard not installed: +0x2199310 is not the expected code (00 00 00 00 00 00 00 00 00 )
+Guest guards: effect initialization not installed: +0xebbc86 is not the expected code (00 00 00 00 00 )
+Guest guards: GX occlusion query guard not installed: +0xe2f134 is not the expected code (00 00 00 00 00 00 )
+Engine fixes: high frame rate play time not installed (other code there), hit collector cap not installed (other code there), save character id guard not installed (other code there)
+Mapped 211125548 bytes, 9 segments; applied 21091 relocations
+Starting linked module 0 at image offset 0xc6d0000; native bindings=297
+AOT: 0 functions run as patch variants, 0 patched without a variant (the game stops if one is entered)
+AOT: image checked in 36 ms: 57134 units; 0 differ (patched or hooked), 0 units with their functions' other units have no native code
+Runtime: application heap API registered
+Runtime: direct allocation offset=0x0, size=2684354560 bytes, type=0
+Runtime: mapped direct memory 0x1000000000, size=2684354560, prot=0x3
+Module 0 initializer returned 0
+Starting linked module 1 at image offset 0xc7d0000; native bindings=297
+Module 1 initializer returned 0
+Entering original x86-64 code at guest offset 0x779500
+Runtime: _init_env returned (verified libc implementation: RET)
+Thermal: status none (0), headroom 0.29
+STUB import: 0NTHN1NKONI#m#I (name not resolved; see analysis.json import_name_hints) arg0=0x4d1e6e80
+STUB import: -o5uEDpN+oY#m#I (name not resolved; see analysis.json import_name_hints) arg0=0x6050658488
+Runtime: direct allocation offset=0xa0000000, size=268435456 bytes, type=0
+Runtime: mapped direct memory 0x10a0000000, size=268435456, prot=0x33
+Runtime: direct allocation offset=0xb0000000, size=2281701376 bytes, type=3
+Runtime: mapped direct memory 0x10b0000000, size=2281701376, prot=0x33
+Runtime: open(/app0/ram/MiscData) -> not found
+Runtime: open(/app0/ram/CalibData) -> not found
+Runtime: open(/app0/ram/CloseData) -> not found
+Runtime: open(/app0/ram/PrimaryData) -> not found
+Runtime: system module 0xac loaded (host implementation)
+Runtime: system module 0xa4 loaded (host implementation)
+Runtime: system module 0x9c loaded (host implementation)
+Runtime: system module 0x85 loaded (host implementation)
+Runtime: system module 0x95 loaded (host implementation)
+Runtime: system module 0xa9 loaded (host implementation)
+Runtime: UserService initialized (user 1 logged in)
+Runtime: AppContent host provider loaded; references=1
+Runtime: AppContent initialized; offline base-game profile, no mounted add-ons
+Runtime: AppContent add-ons reported installed (The Old Hunters, user/addcont): 1
+Runtime: AppContent add-ons reported installed (The Old Hunters, user/addcont): 1
+STUB import: XTWR0UXvcgs#L#M (sceAppContentGetEntitlementKey) arg0=0x0
+Runtime: AppContent parameter 1 = 1
+Runtime: AppContent parameter 2 = 1
+Runtime: system module 0xb2 loaded (host implementation)
+Runtime: system module 0xab loaded (host implementation)
+Runtime: system module 0xa8 loaded (host implementation)
+Runtime: system module 0x96 loaded (host implementation)
+Runtime: system module 0x81 loaded (host implementation)
+Runtime: system module 0xd3 loaded (host implementation)
+Runtime: system module 0xb6 loaded (host implementation)
+STUB import: kvYEw2lBndk#Y#Z (sceGameLiveStreamingInitialize) arg0=0x4000
+STUB import: isruqthpYcw#N#O (sceSharePlayInitialize) arg0=0x0
+STUB import: k1SwgkMSOM8#j#k (sceRemoteplayInitialize) arg0=0x10001d4ec0
+Runtime: system module 0xad loaded (host implementation)
+Runtime: guest thread 'TrophyControlThread' created (stack=1048576, prio=700, tid=30550, entry=0x8002aa8a0)
+Runtime: sceSaveData TRACE Initialize                   -> 0x00000000
+Runtime: system module 0xa0 loaded (host implementation)
+STUB import: LHuSmO3SLd8#g#h (sceNpTrophyGetTrophyUnlockState) arg0=0x1
+Texture quality: quarter (set; BB_TEXTURE_QUALITY=full|half|quarter|auto)
+Runtime: pad opened for user 1 (the app's pad file)
+Runtime: open(user.properties) -> not found
+FIOS2: built with SDK version 0x04508001
+Runtime: guest thread 'SceFiosCallback' created (stack=65536, prio=260, tid=30550, entry=0x80c90d960)
+Runtime: guest thread 'SceFiosIO' created (stack=81920, prio=260, tid=30550, entry=0x80c90d960)
+STUB import: hHrGoGoNf+s#p#F (name not resolved; see analysis.json import_name_hints) arg0=0xd7
+Runtime: guest thread 'SceFiosIO /' created (stack=81920, prio=260, tid=30550, entry=0x80c90d960)
+Runtime: guest thread 'SceFiosZlib0' created (stack=65536, prio=700, tid=30550, entry=0x80c90d960)
+Runtime: guest thread 'SceFiosZlib1' created (stack=65536, prio=700, tid=30550, entry=0x80c90d960)
+Runtime: guest thread '' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+STUB import: tIYf0W5VTi8#K#L (sceScreenShotDisable) arg0=0x1000000398
+STUB import: Fc8qxlKINYQ#X#Y (sceVideoRecordingSetInfo) arg0=0xd
+STUB import: x1UB9bwDSOw#J#K (sceSystemServiceDisableMusicPlayer) arg0=0x800d55918
+Runtime: system module 0xb loaded (host implementation)
+Ngs2: SystemQueryBufferSize -> 0x0 size=65682
+Ngs2: SystemCreate(sr=48000, grain=512, maxGrain=512) -> 0x0 handle=0x1
+Ngs2: RackQueryBufferSize(rackId=0x3000) -> 0x0 size=230
+Ngs2: RackCreate(rackId=0x3000, maxVoices=3, maxPorts=0) -> 0x0 handle=0x2
+Ngs2: RackQueryBufferSize(rackId=0x1000) -> 0x0 size=758
+Ngs2: RackCreate(rackId=0x1000, maxVoices=36, maxPorts=10) -> 0x0 handle=0x6
+Runtime: audio backend fifo (s16 stereo 48 kHz, low-latency) (pipe_sz=8192)
+Runtime: audio port 0 opened (type 0, 2 ch, s16, 512 frames)
+Runtime: audio port 17 opened (type 4, 1 ch, s16, 512 frames)
+Runtime: audio port 1 opened (type 0, 2 ch, s16, 512 frames)
+Runtime: guest thread 'sound::ps4::update_thread' created (stack=1048576, prio=700, tid=30550, entry=0x80029b100)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Ngs2: SystemRender #1 r=0x0 n=3 wf=0x12 ch=2 sz=2048 nonzero=0 ctrl=108 errs=0
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'SoundCue' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread 'renderer_worker' created (stack=1048576, prio=700, tid=30550, entry=0x800657650)
+Runtime: guest thread 'renderer_worker' created (stack=1048576, prio=700, tid=30550, entry=0x800657650)
+Runtime: guest thread 'renderer_worker' created (stack=1048576, prio=700, tid=30550, entry=0x800657650)
+Runtime: guest thread 'renderer_worker' created (stack=1048576, prio=700, tid=30550, entry=0x800657650)
+Runtime: guest thread 'renderer_worker' created (stack=1048576, prio=700, tid=30550, entry=0x800657650)
+Runtime: guest thread '' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread '' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread '' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread '' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread '' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Runtime: guest thread '' created (stack=1048576, prio=700, tid=30550, entry=0x800167bc0)
+Guest fault (signal 11) at guest offset 0x555370, address 0x4
+  GPR rax=0 rcx=0 rdx=0x7fd3bf2a80 rbx=0x10045c15c0 rsp=0x80d50ea70 rbp=0x80d517c40 rsi=0x10045be300 rdi=0x10045c15c0
+  GPR r8=0x10046093f0 r9=0x100460940c r10=0x1 r11=0x80127e648 r12=0 r13=0 r14=0 r15=0x6050658488
+  frame[0] pc=guest+0x555370 ret=guest+0x551e80 (fp=0x80d517c40)
+  frame[1] pc=guest+0x551e80 ret=guest+0x55811d (fp=0x80d517c60)
+  frame[2] pc=guest+0x55811d ret=guest+0x1f24c0 (fp=0x80d517d70)
+  frame[3] pc=guest+0x1f24c0 ret=guest+0x1f2e89 (fp=0x80d517e00)
+  frame[4] pc=guest+0x1f2e89 ret=guest+0x1f97f7 (fp=0x80d517e20)
+  frame[5] pc=guest+0x1f97f7 ret=guest+0x77953f (fp=0x80d567e80)
+  frame[6] pc=guest+0x77953f ret=guest+0xffffffffffefc000 (fp=0x80d567eb0)
+AOT: fault at host pc 0x7ba1199000 (in a unit), guest rsp 0x80d50ea70, rip 0x8006593bf, depth 1
+AOT: unit +0x555370, offset 0x1dc in it
+Driver write: 0x10a0001f70 (+0x10a0001f70) 6 dwords, first c0041000, tid 30550 (libbbprobe.so), 0.000 s ago; callers +0 +0 +0 +0 +0 +0 +0 +0 +0 +0
+Driver write: 0x10a0001f10 (+0x10a0001f10) 14 dwords, first c00c1000, tid 30550 (libbbprobe.so), 0.000 s ago; callers +0 +0 +0 +0 +0 +0 +0 +0 +0 +0
+Driver write: 0x10a0000fd8 (+0x10a0000fd8) 40 dwords, first c0027600, tid 30550 (libbbprobe.so), 0.033 s ago; callers +0 +0 +0 +0 +0 +0 +0 +0 +0 +0
+Driver write: 0x10a0000ea8 (+0x10a0000ea8) 6 dwords, first c0041000, tid 30550 (libbbprobe.so), 0.033 s ago; callers +0 +0 +0 +0 +0 +0 +0 +0 +0 +0
+Driver write: 0x10a0000cbc (+0x10a0000cbc) 25 dwords, first c0171000, tid 30550 (libbbprobe.so), 0.033 s ago; callers +0 +0 +0 +0 +0 +0 +0 +0 +0 +0
+Driver write: 0x10a00008d0 (+0x10a00008d0) 40 dwords, first c0027600, tid 30550 (libbbprobe.so), 0.033 s ago; callers +0 +0 +0 +0 +0 +0 +0 +0 +0 +0
+Driver write: 0x10a00007a0 (+0x10a00007a0) 6 dwords, first c0041000, tid 30550 (libbbprobe.so), 0.033 s ago; callers +0 +0 +0 +0 +0 +0 +0 +0 +0 +0
+Driver write: 0x10a00005b4 (+0x10a00005b4) 25 dwords, first c0171000, tid 30550 (libbbprobe.so), 0.033 s ago; callers +0 +0 +0 +0 +0 +0 +0 +0 +0 +0
+Driver write: 0x10a0000494 (+0x10a0000494) 25 dwords, first c0027600, tid 30550 (libbbprobe.so), 0.033 s ago; callers +0 +0 +0 +0 +0 +0 +0 +0 +0 +0
+Driver writes: 9 of the last 9 into 0 +0x7fffffffffffffff
+  #4 [vdso]+0x860 (__kernel_rt_sigreturn)
