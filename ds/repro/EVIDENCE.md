@@ -335,3 +335,24 @@ W2C 0x8005ae6f8 (file 0x5b26f8)                 命中 0
 下一步方向：找 guest 里注册"播放结束回调"的导入桩/orbis 事件，
 确认哪个 HLE（Audio3d/NGS2/sceKernelEvent）负责在 BGM 流耗尽时回调 guest。
 不要再在 guest 状态机内部打转——它本身没坏，是缺一个外部完成信号。
+
+### 10.9 重大发现：opening.ogg 走 pread 且被无限循环读取
+
+加 `BB_AUDIO_TRACE` + OggIO 日志（read/pread 都加）实测：
+```
+Audio trace: open(/app0/rom/sound/bgm/opening.ogg) -> fd 3, 2284429 bytes  (打开两次)
+OggIO pread fd=3 req=2048 ... off=0,2048,...,2280333,2282381  (读到接近 EOF)
+OggIO pread fd=3 req=2048 ... off=3885,5933,24576,...        (回绕，从头重读)
+OggIO read: 0 命中；OggIO pread: 大量
+```
+结论：
+1. ogg 数据走 **pread**（不是 read），所以此前 `BB_MOVIE_AUDIO_MAX_BYTES`
+   虽在 do_pread 里有拦截，但游戏读法特殊，截断开关观察不到效果。
+2. **ogg 被 guest 无限循环读取**（读到 EOF 前回绕），BGM 永不自然结束。
+   这解释了为什么完成计数器 holder+0x14 永远停在 0（§10.7/10.8）。
+
+**根因重新定位**：正常流程下，片头视频结束时 seqOpening 应**主动停止**
+BGM 音轨（调用音轨停止/写完成信号），而不是等 ogg 自然 EOF。
+当前 video 侧已 EOF（eof3da=1），但"停止 BGM 音轨"的动作没发生。
+下一步：查 movie state 4 之后 / 视频 EOF 时，谁负责停止音频通道，
+以及它依赖的 HLE 通知。

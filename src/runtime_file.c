@@ -532,6 +532,16 @@ static int64_t do_read(int fd,void *buffer,uint64_t size) {
     ssize_t n=read_retrying(h,buffer,size,0,0);
     if (n<0 || (n>0 && (uint64_t)n<size)) note_read(fd,h,buffer,size,0,0,n);
     movie_io(fd,"read",size,0,n);
+    if (audio_trace()) {
+        File *af=get(fd);
+        if (af && strstr(af->path,".ogg")) {
+            static long ogg_cnt;
+            long c=__atomic_add_fetch(&ogg_cnt,1,__ATOMIC_RELAXED);
+            if (c<40 || (c%100)==0)
+                printf("OggIO read fd=%d req=%llu got=%lld pos=%zu path=%s\n",
+                       fd,(unsigned long long)size,(long long)n,(size_t)af->position,af->path);
+        }
+    }
     runtime_memory_io_end(guard);
     if (n<0) { if (audio_trace()) printf("Audio trace: read(fd %d, %llu) failed, errno %d\n",fd,(unsigned long long)size,errno); return -errno; }
     if (n>0) runtime_memory_note_write((uintptr_t)buffer,(uint64_t)n); /* and once the data is there */
@@ -548,6 +558,16 @@ static int64_t do_pread(int fd,void *buffer,uint64_t size,int64_t offset) {
     ssize_t n=read_retrying(h,buffer,size,offset,1);
     if (n<0 || (n>0 && (uint64_t)n<size)) note_read(fd,h,buffer,size,offset,1,n);
     movie_io(fd,"pread",size,offset,n);
+    if (audio_trace()) {
+        File *af=get(fd);
+        if (af && strstr(af->path,".ogg")) {
+            static long oggp_cnt;
+            long c=__atomic_add_fetch(&oggp_cnt,1,__ATOMIC_RELAXED);
+            if (c<40 || (c%100)==0)
+                printf("OggIO pread fd=%d req=%llu got=%lld off=%lld path=%s\n",
+                       fd,(unsigned long long)size,(long long)n,(long long)offset,af->path);
+        }
+    }
     runtime_memory_io_end(guard);
     if (n<0) { if (audio_trace()) printf("Audio trace: pread(fd %d, %llu @%lld) failed, errno %d\n",fd,(unsigned long long)size,(long long)offset,errno); return -errno; }
     if (n>0) runtime_memory_note_write((uintptr_t)buffer,(uint64_t)n); /* and once the data is there */
