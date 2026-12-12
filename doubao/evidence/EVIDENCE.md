@@ -138,3 +138,315 @@ SEQ state=0x14 movie=0x10192bfd80 mstate=2 dec=0
 **当前精确卡点**：影片 EOF 后的 drain 阶段（state 3 → 5），不是解码、不是读文件、不是看门狗。
 state 3 的两个门槛在反汇编里是 `0x4476d0()` 与 `0x508690(0)`（见本文 §4）。
 EOF 后约 230 秒仍未推进到 5；`--timeout` 到期触发的是 `alarm()` 整体超时，不是掉帧检测。
+
+## 8. VAGp 波形解析修复（2026-12-11 夜）
+
+Gemini 的 H2 指向音频。实测发现：
+
+1. `src/ngs2_bridge.cpp` 的 `kExports` 缺 3 个导入
+   （`SystemCreateWithAllocator` / `RackCreateWithAllocator` / `ParseWaveformData`），
+   全部落 STUB。补齐后 STUB 消失，`SystemRender` 正常执行。
+2. `ParseWaveformData` 传入的不是 OGG 而是 **VAGp**（PS4 压缩音频），头为大端：
+   ```
+   56 41 47 70  "VAGp"
+   00 00 36 70  payload size @ +0x0c
+   00 00 ac 44  sample rate @ +0x10 (44100)
+   00 01        channels @ +0x1d
+   ```
+   实现真正的 VAG 解析后，`numBlocks=1`、`VoiceControl` 错误
+   `0x804a0151 (INVALID_NUM_WAVEFORM_BLOCKS)` 消失。
+3. 但 `movie->state` 仍停在 3，`AUD st74=1`。动态采样确认：
+   ```
+   SRC r14=2 obj=0x101ead4780 voice=0x101ead4440 holder=0x101ead4340 state=3
+   ```
+   `st74` 由 guest 函数 `0x506060` 每帧重算，读取 `holder+0x10` 的状态值；
+   值为 3（播放中）就置 1。对 `holder+0x10` 下硬件观察点，**在影片阶段无命中**，
+   说明该状态在启动阶段写成 3 后没有推进逻辑在运行。
+4. `VoiceGetState` / `VoiceGetStateFlags` 从未被调用（加了日志 0 命中），
+   确认 `st74` 不来自 NGS2 查询，而是游戏自己的音频流状态机。
+
+**当前精确卡点**：guest 音频流状态 `holder+0x10` 停在第 3 态无人推进。
+下一步应找谁负责推进这个状态（写 4/5），以及它依赖哪个 HLE 完成信号。
+
+## 9. Audio3d HLE 补齐（2026-12-12）
+
+又发现一类真实缺陷：probe 此前不链接 `port/runtime/hle_audio_divax.cpp`，
+导致 8 个 `sceAudio3d*` 导入全部落 STUB：
+Initialize / Terminate / PortOpen / PortClose / PortAdvance / PortPush /
+ObjectReserve / ObjectSetAttributes / BedWrite / AudioOutOpen / AudioOutClose / AudioOutOutput。
+
+按 shadPS4 头文件签名移植到 `src/runtime_audio.c`（提交 41313d9 / c67beb1）：
+- `sceAudio3dAudioOutOutput(handle, void* ptr)` 返回 256 帧
+- `sceAudio3dBedWrite(port, ch, format, buf, frames)` 5 参数
+- `sceAudio3dPortPush(port, blocking)` 2 参数
+- `AudioOutOpen` 不写调用方参数（第一版错误写 a[0] 导致 Host fault，已修）
+
+实测：无 Guest fault，Audio3d STUB 全部消失。
+
+**但影片卡点不变**：三点探针仍是 `AUD st70=0 st74=1`、`movie->state=3`、
+`VID state40=4 q330=0 eof3da=1`。NGS2 `SystemRender` 仍 `nonzero=0`。
+说明 BGM 的 Audio3d 通道虽然打通，但没有实际音频数据被消费，
+音频流状态 `holder+0x10=3` 仍无人推进。
+
+当前最窄卡点未变：guest 音频流状态停在第 3 态；已排除 NGS2 VoiceGetState、
+Audio3d 缺失、波形块设置错误。下一步应查 `SystemRender nonzero=0`——
+即 sampler voice 为什么没有渲染出非静音样本。
+
+## 10. 精确定位 movie 卡点的状态机（2026-12-12 续）
+
+本轮用 gdb 断点 + 静态反汇编，把卡点从"NGS2/Audio3d 导入缺失"
+推进到一个**具体的、可判定的函数级根因**。地址换算：guest = file + 0x7ffffc000。
+
+### 10.1 movie 状态机的真实门控（file 0x1d45e0 / guest 0x8001d05e0）
+
+movie->state=3 时每帧执行：
+```
+1d46c5: call 0x4476d0        ; 视频结束检查 -> 实测 al=0（视频已结束，通过）
+1d46d6: call 0x508690        ; 音频结束检查
+1d46dd: jne 1d46f8           ; 返回非0 => 不推进
+1d46df: movl $0x4,0xc(%rbx)   ; 两者都为0才写 state=4
+```
+在两个判定点下断点的实测（每帧）：
+```
+VCHK al=0 mstate=3        <- 视频侧 OK
+ACHK al=1 st70=0 st74=1   <- 音频侧 al=1 挡住 3->4
+```
+
+### 10.2 音频判定 0x509e40 的语义
+
+```
+0x508690(idx=0):
+  obj = 0x5093e0(0) = 全局表 0x98e6d0[0]
+  return 0x509e40(obj)
+0x509e40(obj):
+  return (obj->st70 == 1) || (obj->st74 == 1)   ; 仍在播放返回 1
+```
+即 movie 认为"音频还在播"当且仅当 st70 或 st74 为 1。实测 st74=1。
+
+### 10.3 st74 的来源链
+
+```
+ch0(0x101cd300a0)+0x74 = st74
+  <- guest 0x800506060 (file 0x50a060) 每帧重算
+     <- call 0x5b15a0 (guest 0x8005ad5a0) 读 holder+0x10 状态
+        状态 ∈ {1,2,3,4} => st74=1
+holder = voiceWrap(ch0+0x30) -> +0x10 -> +0x70
+实测 holder=0x101ead7fc0, holder+0x10 = 3（播放中）
+```
+
+### 10.4 根因：状态 3 无人推进到 4
+
+- 对 holder+0x10 下硬件观察点：**影片阶段零命中**。
+  状态 3 是启动早期写入的，之后没有任何逻辑推进它。
+- 全模块静态扫描找到唯一能把 holder+0x10 写成 **4（完成）** 的位置：
+  ```
+  file 0x5b1f2a: movl $0x4,0x10(%rax)   ; 函数 0x5b1f00, guest 0x8005adf00
+  5b1f00: test %sil,%sil; je 0x5b1fc6    ; 第二参数 bool 为 true 才写完成态
+  ```
+  写成 5（错误/停止）的是 0x5b1f50 / guest 0x8005adf50。
+- `0x5b1f00` 全局只有一个直接调用者（file 0x5ae4c2 / guest 0x8005aa4c2），
+  位于一个遍历对象链表并按 `+0x58` 的 id 匹配的回调分发函数中。
+
+**结论**：音频流"完成"回调（写状态 4/5 的函数）从未被触发，
+holder 状态永久停在 3，st74 永久为 1，movie 永久停在 state 3。
+
+此前补齐的 NGS2(3) + Audio3d(8) 导入消除了 STUB 与 fault，
+SystemRender 也已输出 non-silent 样本，但**这些都没能触发完成回调**。
+
+### 10.5 下一步（最窄卡点）
+
+验证 `0x8005adf00`（写完成态 4）与 `0x8005adf50`（写错误态 5）
+在运行期间是否被调用（本轮已挂断点 /tmp/done/watch.log 待结果）。
+- 若两者都不调用：查唯一调用者 0x8005aa4c2 的链表匹配条件，
+  为什么找不到匹配对象 / 为什么分发不到完成回调。
+- 若调用但 sil=0：查传入的 bool 完成标志由哪个 HLE 事件置位。
+
+### 10.6 因果链闭合：完成计数器 holder+0x14 卡在 0
+
+动态实测（进程已过 EOF，影片阶段）：
+```
+holder=0x101ead7fc0  state(+0x10)=3  c14(+0x14)=0
+完成回调 0x8005adf00（写4）、0x8005adf50（写5）：整个生命周期 0 命中
+```
+
+反汇编完成回调的**唯一调用点**（真实 file 0x5b24c2 / guest 0x8005b4c2，
+修正 §10.4 中误写的 0x5ae4c2）：
+```
+5b24a4: r15d = holder->+0x14      ; 取出完成计数器
+5b24a8: holder->+0x14 = 0         ; 清零
+5b24b4: cmp $0x2, r15d
+5b24b8: jne skip                  ; 只有 ==2 才继续
+5b24ba: mov $1, esi               ; 完成标志 true
+5b24c2: call 0x5b1f00             ; -> 写 holder+0x10 = 4（Normal Finished）
+5b24c9: cmp $0x1, r15d            ; ==1 走错误/停止路径 -> 写 5
+```
+
+**完整因果链**：
+1. movie state=3 音频门控 0x509e40 = (st70==1)||(st74==1)，实测 st74=1 -> 卡住
+2. st74 来自 holder+0x10 = 3（播放中）
+3. 唯一把 +0x10 写成 4（完成）的回调 0x5b1f00，要求调用前 holder+0x14 == 2
+4. 实测 holder+0x14 = 0，完成回调零命中
+5. => 完成计数器 +0x14 从未被加到 2 => 完成回调不触发 => 状态永久 3 => 标题不出现
+
+**下一步最窄卡点**：找谁对 holder+0x14 做 +1（应由音轨播放结束事件驱动）。
+这是纯 guest 状态机/HLE 事件契约问题。补齐 NGS2/Audio3d 导入虽让
+SystemRender 输出 non-silent，但没有产生把 +0x14 加到 2 的完成事件。
+
+### 10.7 排除"写错值"：holder+0x14 影片期间零写入
+
+对 `holder+0x14`（动态地址 0x101ead7fd4）下硬件写观察点，从影片阶段
+持续到进程 EOF（`n=6144` 命中）：
+
+```
+HOLDER=0x101ead7fc0 c14=0 state=3
+W14# 零命中
+```
+
+即完成计数器 `+0x14` 不是"被写成错值"，而是**根本没有任何写入事件**。
+驱动它递增的 HLE 回调（音轨播放进度/结束通知）从未到达 guest。
+
+补充：`incl 0x14(%rbx)` 的静态点（0x505e43/0x505e6d）属于另一个
+"音轨加载器"对象（该段先写 +0x14=0xa 再判定增减），并非这个 holder；
+对 0x505e3b/0x505e65 下断点整场零命中，确认影片 BGM 不走那条路径。
+
+**结论（最终）**：片头卡死 = 影片 BGM 音轨的播放进度/结束 HLE 通知
+从未触发 -> holder+0x14 停在 0 -> 完成回调 0x5b1f00 不执行 ->
+holder+0x10 停在 3 -> st74=1 -> movie 停在 state 3。
+
+**下一步**：定位影片 BGM 音轨（opening.ogg，走 Audio3d/NGS2）播放结束时
+应触发的那个 guest 回调/事件，补上对应的 HLE 完成通知。
+不要再补通用导入（NGS2/Audio3d 已齐）。
+
+### 10.8 三条写完成计数器=2 的路径整场零命中
+
+把三条能把 holder+0x14 置 2 的 guest 路径全部下断点（进程跑到影片 EOF）：
+```
+W2A 0x8005addbd (file 0x5b1dbd, CAS 成功路径)   命中 0
+W2B 0x8005ae0d1 (file 0x5b20d1, 直接置2函数)    命中 0
+W2C 0x8005ae6f8 (file 0x5b26f8)                 命中 0
+```
+注意：此前曾因心算 hex 加法错误把地址写成 0x8005bdbd（多 0x1000），
+无法插入断点；正确 delta=0x7ffffc000，用脚本换算后地址如上。
+
+结合 §10.7（holder+0x14 硬件观察点零写入）可最终确认：
+影片 BGM 结束时，guest 侧没有任何"标记音轨完成"的代码执行。
+根因在最上游：**应由 HLE 触发的音轨播放结束事件/回调从未送达 guest**。
+
+下一步方向：找 guest 里注册"播放结束回调"的导入桩/orbis 事件，
+确认哪个 HLE（Audio3d/NGS2/sceKernelEvent）负责在 BGM 流耗尽时回调 guest。
+不要再在 guest 状态机内部打转——它本身没坏，是缺一个外部完成信号。
+
+### 10.9 重大发现：opening.ogg 走 pread 且被无限循环读取
+
+加 `BB_AUDIO_TRACE` + OggIO 日志（read/pread 都加）实测：
+```
+Audio trace: open(/app0/rom/sound/bgm/opening.ogg) -> fd 3, 2284429 bytes  (打开两次)
+OggIO pread fd=3 req=2048 ... off=0,2048,...,2280333,2282381  (读到接近 EOF)
+OggIO pread fd=3 req=2048 ... off=3885,5933,24576,...        (回绕，从头重读)
+OggIO read: 0 命中；OggIO pread: 大量
+```
+结论：
+1. ogg 数据走 **pread**（不是 read），所以此前 `BB_MOVIE_AUDIO_MAX_BYTES`
+   虽在 do_pread 里有拦截，但游戏读法特殊，截断开关观察不到效果。
+2. **ogg 被 guest 无限循环读取**（读到 EOF 前回绕），BGM 永不自然结束。
+   这解释了为什么完成计数器 holder+0x14 永远停在 0（§10.7/10.8）。
+
+**根因重新定位**：正常流程下，片头视频结束时 seqOpening 应**主动停止**
+BGM 音轨（调用音轨停止/写完成信号），而不是等 ogg 自然 EOF。
+当前 video 侧已 EOF（eof3da=1），但"停止 BGM 音轨"的动作没发生。
+下一步：查 movie state 4 之后 / 视频 EOF 时，谁负责停止音频通道，
+以及它依赖的 HLE 通知。
+
+### 10.10 停止通知到达 guest，但分发器未触发完成
+
+函数入口断点（完整流程）：
+```
+DISPATCH#1 rdi=0x101ead80c0   <- 0x5b2470 分发函数被调用一次（holderWrap）
+TRACK_STOP 0x5b1d30: 0 命中
+SET14_FN   0x5b20b0: 0 命中
+```
+即"停止/完成通知"确实到达了 guest 并进入分发器（rdi=holderWrap），
+但分发器遍历 listener、调 `vtable+0x18` 时，没有走到写 +0x14=2 的路径。
+
+下一步：在 DISPATCH 内部（0x5add67 / 0x5addb8 的 `call *0x18(%rax)`）
+下断点，打印每个 listener 的 vtable 与目标地址，确认为什么 set14 listener
+不在其中 / 未被调用。
+
+### 10.11 截断开关无法可靠截断循环 ogg（诊断路线终止）
+
+`BB_MOVIE_AUDIO_MAX_BYTES=65536` 实测：
+```
+MOVIECUT enabled=1 limit=65536 fd=3 totals=0/2048/4096/... left 递减（开关本身正确）
+但 ogg 仍读到 off=2272141，未见 got=0
+```
+原因：ogg 被游戏**打开两次 + 循环 seek**（读到末尾回绕到 off≈3885），
+`movie_audio_limit` 按累计字节截断，游戏反复 open/seek 使其无法命中 EOF。
+结论：ogg 循环读取是游戏设计（BGM loop），截断开关这条路线不能验证完成信号，
+终止该方向。核心问题仍是"片头结束时谁主动 stop 音频通道"，
+而非等待 ogg 自然 EOF。
+
+### 10.12 决定性：+0x14 事件计数器只收到"开始"从未收到"结束"
+
+在全部 7 个写 +0x14 的位置下断点，跑完整影片阶段，音轨对象 0x101ead7fc0 轨迹：
+```
+W0A (file 0x5b1bc0)  x1   +0x14=0   初始化
+W0B (file 0x5b1c03)  x1   +0x14=0   初始化
+W1A (file 0x5b1e98)  x1   +0x14=1, +0x10=1   "开始播放"事件
+W0C (file 0x5b24a8)  x546 读计数并清零        DISPATCH tick
+W2A/W2B/W2C (写 +0x14=2)  x0  "结束"事件从未写入
+```
+
+tick 0x5b2470 状态机：
+```
+r15d = holder+0x14; holder+0x14 = 0
+if r15d==2: call 0x5b1f00 -> holder+0x10=4 (Normal Finished)
+if r15d==1: holder+0x10=1, call 0x5b1ff0, holder+0x10=2 (准备)
+if r15d==0: 无动作
+```
+
+**根因确凿**：影片 BGM 音轨只收到"开始"事件（+0x14=1），
+从未收到"结束"事件（+0x14=2）。因为 ogg 被无限循环读取（§10.9），
+guest 的 ogg 解码器认为音轨还在播放，不发出"结束"事件。
+=> tick 每次读到 0，状态机停在 holder+0x10=3，st74=1，movie 卡 state 3。
+
+正常 PS4 上，片头视频结束时上层应主动 stop BGM 音轨（写结束事件），
+这个动作在当前移植里没发生。
+
+下一步：找"主动 stop 音轨"的触发者（写 +0x14=2 的函数 0x5b20b0 的调用链），
+或确认应由视频结束/seqOpening 阶段切换驱动。
+
+## 11. 快速修复尝试与排除（2026-12-12）
+
+用户要求快速修复。基于 §10 的根因（音轨只收到开始事件、无结束事件），
+尝试了三个二进制补丁，全部失败并记录了原因：
+
+### 11.1 patch tick 判定 cmp $2 -> cmp $0（file 0x5b24b4）
+改 `0x5b24b4` 末字节 02->00，让 tick 读到计数0也走完成路径。
+结果：watchdog timeout，主线程卡 `0x5b1a6f`（音轨对象初始化）。
+原因：全局影响所有音轨，启动时系统音轨被误判完成，破坏音频初始化。
+结论：不可行（副作用太大）。
+
+### 11.2 patch 音频判定函数 0x509e40 -> xor eax,eax;ret
+结果：0 帧统计，启动阶段就卡死。
+原因：该函数在启动阶段就被调用，恒返回0破坏早期音频流程。
+结论：不可行。
+
+### 11.3 精准 patch movie 状态机调用点 file 0x1d46d6
+`call 0x508690` -> `xor eax,eax;nop*3`，只在 movie 判定处返回"音频已停"。
+分别用 gdb 运行时改字节、BBPATCH2 启动补丁两种方式验证。
+结果：两者都 watchdog timeout、0 帧统计。
+原因：该调用在启动阶段也走到，恒返回0仍破坏早期流程。
+结论：不可行。
+
+### 11.4 关键教训
+片头音频判定函数/调用点在启动阶段就被复用，任何"恒返回已停"的
+全局/半全局 patch 都会破坏启动。真正可行的修复必须是**只在影片音轨
+循环时、针对该音轨对象**发结束事件，即：
+- 在 do_pread 检测 ogg offset 回绕（影片 BGM 循环点）
+- 在该时刻仅对该音轨 holder 写 +0x14=2（需解决 holder guest 地址定位）
+而不是改任何全局判定分支。
+
+### 11.5 仍未解决
+片头无法跳过；以上补丁均未合入（工作区保持干净）。
+next: 定位 holder guest 地址的可达路径（全局表 0x98e6d0 属 guest 段，
+gdb 直读失败；对象在 mmap 高地址可直读），在 ogg 回绕时定点写结束事件。
