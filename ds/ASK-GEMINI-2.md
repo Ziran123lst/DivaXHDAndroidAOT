@@ -126,3 +126,43 @@ ogg 被打开两次。截断开关 `BB_MOVIE_AUDIO_MAX_BYTES` 因反复 open/see
 - 当前状态与卡点：`ds/05-当前状态与卡点.md`
 - 踩坑与误判（20+ 条）：`ds/07-踩坑与误判.md`
 - 移交包：`doubao/README.md` §0（最新进展）、`doubao/evidence/EVIDENCE.md`
+
+---
+
+## 8. 追问：你给的方案已实现，回调触发了但播放时间不推进（2026-12-12 晚）
+
+按你的方案实现了 3 处改动（提交 `df07d2a`）：Callback case 保存回调、Render 记录完成块、
+SystemRender 用 `guest_cpu_call` 派发。
+
+**一个关键坑（已解决）**：直接调用 `pc.handler(&info)` 时 `0x8005b5620` 断点**零命中**；
+改用 `guest_cpu_call((uintptr_t)handler, 1, &arg)` 后 `0x8005b5620` **命中 6000+ 次**。
+所以 guest 回调必须通过 guest_cpu_call 进入（guest 栈/TCB）。
+
+**新卡点**：回调虽然命中，但 `holder+0x14=2`（`0x8005ae6f8`）仍 0 命中，st74 未归零。
+追踪 callbackData 对象 `0x101eadcec8`（CB#1/#2000/#5000 三次内容完全相同）：
+```
++0x08 voiceHandle=0x208, +0x48=0x485d4200, +0x50=0x4861a790
+```
+反汇编回调 handler body（注意 `0x5b5620` 处字节是乱的，函数体实际在 `0x5b5630`）：
+```
+5b5641: mov %rcx,%r12      (第4参数)
+5b564b: mov %rdx,%r14      (第3参数)
+5b564e: mov %rsi,%r15      (第2参数)
+5b5654: mov %rdi,%rbx      (第1参数)
+5b5657: test %r15,%r15; je 0x5b571d (早退)
+5b5667: test %r14,%r14; je 0x5b571d (早退)
+5b5670: mov 0x48(%rbx),%r13
+5b569c: call 0x5b6d10       (传 rdi=&local, rsi=r15, rdx=r14)
+```
+
+**问题**：这个 handler 期待 **4 个参数**（rdi/rsi/rdx/rcx 都非0才走完整路径），
+但 NGS2 SDK 的 `OrbisNgs2VoiceCallbackHandler` 是单参数 `void(*)(const Info*)`。
+我只用 guest_cpu_call 传了 1 个参数 → rsi/rdx=0 → handler 早退 → 时间不推进。
+
+**请明确**：
+1. `0x5b5620`（或实际 body `0x5b5630`）这个 handler 的 4 个参数**分别是什么**？
+   是 SDK thunk 解包后的 (voiceHandle, flag, data, dataSize)，还是别的？
+2. 正确的派发方式：应该给 guest_cpu_call 传几个参数、每个参数填什么？
+   （我猜可能是 `guest_cpu_call(handler, 4, {info_ptr, cbData, flag, ...})`，但不确定顺序）
+3. 或者：这个 handler 根本不是标准 NGS2 回调入口，注册时传的 function pointer
+   需要经 `guest_cpu_host_function` 转换？我是否调用错了地址？
