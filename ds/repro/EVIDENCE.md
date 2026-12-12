@@ -356,3 +356,18 @@ BGM 音轨（调用音轨停止/写完成信号），而不是等 ogg 自然 EOF
 当前 video 侧已 EOF（eof3da=1），但"停止 BGM 音轨"的动作没发生。
 下一步：查 movie state 4 之后 / 视频 EOF 时，谁负责停止音频通道，
 以及它依赖的 HLE 通知。
+
+### 10.10 停止通知到达 guest，但分发器未触发完成
+
+函数入口断点（完整流程）：
+```
+DISPATCH#1 rdi=0x101ead80c0   <- 0x5b2470 分发函数被调用一次（holderWrap）
+TRACK_STOP 0x5b1d30: 0 命中
+SET14_FN   0x5b20b0: 0 命中
+```
+即"停止/完成通知"确实到达了 guest 并进入分发器（rdi=holderWrap），
+但分发器遍历 listener、调 `vtable+0x18` 时，没有走到写 +0x14=2 的路径。
+
+下一步：在 DISPATCH 内部（0x5add67 / 0x5addb8 的 `call *0x18(%rax)`）
+下断点，打印每个 listener 的 vtable 与目标地址，确认为什么 set14 listener
+不在其中 / 未被调用。
