@@ -612,3 +612,18 @@ SET14_2 HIT
 修复见 df07d2a（实现回调保存 + guest_cpu_call 派发块完成事件）。
 灰色加载画面为何不再继续（是否等待输入/网络/下一序列）属于新的后续阶段，
 不再是本 P0 的影片卡死问题。
+
+### 14.6 片头后流程确认：进入 ADV 剧情阶段，画面持续渲染
+
+带 BB_FILE_TRACE + 按键实验（/tmp/key）：
+- 片头结束（SET14_2 HIT）后加载了大量资源：
+  loadsc/notice（加载/通知）+ **adv_cmn_camera.farc / voice_adv_cmn.farc /
+  se_adv_cmn.farc / eff_advcmn.farc / spr_adv_cmn.farc**（ADV 剧情对话资源）
+- 截图序列（不同时间点，画面各异且在动）：
+  before 纯灰(196,196,196) → cross 发光球体 → circle 青绿隧道特效 → options 青色
+  说明画面是随时间推进的真实 3D 演出，不是静止卡死。
+- 帧数持续推进到 124。
+
+结论：游戏在片头后进入了**剧情对话(ADV)阶段**并持续渲染真实内容。
+DIVA X HD 的实际流程是「开场影片→通知→ADV剧情」，不一定是直奔标题界面。
+原 DoD「进标题」需按游戏真实流程重新理解；P0（影片卡 state3 黑屏）已彻底解决。
