@@ -65,6 +65,7 @@ struct VoicePort {
 
 struct SamplerBlock {
     const u8* data{};
+    u32 dataSize{};
     std::vector<float> decodedPcm;
     u32 numFrames{};
     u32 numRepeats{};
@@ -111,6 +112,18 @@ public:
         pitch = ratio > 0.0f ? ratio : 1.0f;
     }
 
+    // A waveform block that finished during Render(), waiting to be reported
+    // through the game's VoiceParamId::Callback handler.
+    struct FinishedBlock {
+        const void* data{};
+        u32 dataSize{};
+    };
+    std::vector<FinishedBlock> TakeFinishedBlocks() {
+        std::vector<FinishedBlock> out;
+        out.swap(finishedBlocks);
+        return out;
+    }
+
     bool playing{};
     bool paused{};
 
@@ -124,6 +137,7 @@ private:
     u64 numDecodedSamples{};
     const void* waveformData{};
     std::deque<SamplerBlock> blocks;
+    std::vector<FinishedBlock> finishedBlocks;
 };
 
 class MasteringVoice {
@@ -154,6 +168,13 @@ struct VoiceRuntime {
     std::vector<std::vector<float>> matrices;
     SamplerVoice sampler;
     MasteringVoice mastering;
+    // VoiceParamId::Callback (id=7): the game registers a block-completion
+    // handler that pulls the next PCM block. Without dispatching it the stream
+    // stalls after the first block and opening.ogg never reaches its end event.
+    OrbisNgs2VoiceCallbackHandler callbackHandler{};
+    uintptr_t callbackData{};
+    u32 callbackFlags{};
+    OrbisNgs2Handle voiceHandle{};
 };
 
 u32 WaveformSampleBytes(WaveformType type);

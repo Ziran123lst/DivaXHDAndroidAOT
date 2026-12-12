@@ -390,6 +390,8 @@ s32 SamplerVoice::AddBlocks(const void* data, u32 blockFlags, u32 numBlocks,
                                       : std::min(block.numSamples, decodedFrames);
             const u32 skipFrames = std::min(block.numSkipSamples, numFrames);
             SamplerBlock sb{};
+            sb.data = src;
+            sb.dataSize = block.dataSize;
             sb.decodedPcm = std::move(pcm);
             sb.numFrames = numFrames;
             sb.numRepeats = block.numRepeats;
@@ -406,6 +408,7 @@ s32 SamplerVoice::AddBlocks(const void* data, u32 blockFlags, u32 numBlocks,
             const u32 skipFrames = std::min(block.numSkipSamples, numFrames);
             SamplerBlock sb{};
             sb.data = src;
+            sb.dataSize = block.dataSize;
             sb.numFrames = numFrames;
             sb.numRepeats = block.numRepeats;
             sb.position = static_cast<double>(skipFrames);
@@ -474,6 +477,11 @@ void SamplerVoice::Render(std::span<float> out, u32 numFrames, u32 systemSampleR
                     start + (loopLen > 0 ? std::fmod(carry, static_cast<double>(loopLen)) : 0.0);
                 finished.countedFrames = start;
             } else {
+                // Non-looping block exhausted: remember it so SystemRender can
+                // report a waveform-block-complete callback (the game uses this
+                // to feed the next PCM block of the streaming BGM).
+                finishedBlocks.push_back(
+                    FinishedBlock{finished.data, finished.dataSize});
                 blocks.pop_front();
                 if (!blocks.empty()) {
                     blocks.front().position += carry;

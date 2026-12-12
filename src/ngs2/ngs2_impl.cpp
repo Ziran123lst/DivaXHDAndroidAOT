@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include <algorithm>
+#include <atomic>
 #include <array>
 #include <cstring>
 #include <memory>
@@ -9,6 +10,8 @@
 #include <span>
 #include <unordered_map>
 #include <vector>
+
+#include "guest_cpu.h"
 
 #include "common/logging/log.h"
 #include "core/libraries/error_codes.h"
@@ -725,7 +728,13 @@ s32 ApplyVoiceParam(const HandleEntry& entry, const OrbisNgs2VoiceParamHeader& h
         if (!sizeIs(sizeof(OrbisNgs2VoiceCallbackParam))) {
             return ORBIS_NGS2_ERROR_INVALID_VOICE_CONTROL_SIZE;
         }
-        LOG_WARNING(Lib_Ngs2, "Voice callbacks are not implemented");
+        const auto& cb = ParamAs<OrbisNgs2VoiceCallbackParam>(header);
+        // The game may clear the handler (callbackHandler == nullptr, flags == 0)
+        // when it is done with the stream; allow overwriting with null.
+        runtime.callbackHandler = cb.callbackHandler;
+        runtime.callbackData = cb.callbackData;
+        runtime.callbackFlags = cb.flags;
+        runtime.voiceHandle = entry.rack->voices[entry.voiceIndex].handle;
         return ORBIS_OK;
     }
     case VoiceParamId::SamplerSetup: {
@@ -850,6 +859,17 @@ void RenderSystem(System& system, std::span<const OrbisNgs2RenderBufferInfo> buf
     }
 
     std::vector<float> voiceOutput;
+    // Waveform-block-complete callbacks are deferred until after all racks have
+    // been rendered: the game's handler re-enters VoiceControl to submit the next
+    // block, which must not happen while iterating rack->runtime.
+    struct PendingCallback {
+        OrbisNgs2VoiceCallbackHandler handler;
+        uintptr_t data;
+        u32 flags;
+        OrbisNgs2Handle voice;
+        SamplerVoice::FinishedBlock block;
+    };
+    std::vector<PendingCallback> pending;
     for (const auto& rack : samplerRacks) {
         for (auto& runtime : rack->runtime) {
             auto& sampler = runtime.sampler;
@@ -860,6 +880,15 @@ void RenderSystem(System& system, std::span<const OrbisNgs2RenderBufferInfo> buf
             const u32 channels = sampler.NumChannels();
             voiceOutput.resize(static_cast<size_t>(grain) * channels);
             sampler.Render(voiceOutput, grain, system.info->sampleRate);
+
+            if (runtime.callbackHandler && (runtime.callbackFlags & 0x1u)) {
+                for (const auto& fb : sampler.TakeFinishedBlocks()) {
+                    pending.push_back({runtime.callbackHandler, runtime.callbackData,
+                                       runtime.callbackFlags, runtime.voiceHandle, fb});
+                }
+            } else {
+                sampler.TakeFinishedBlocks(); // drain, no handler registered
+            }
 
             for (auto& port : runtime.ports) {
                 if (!port.destHandle) {
@@ -913,6 +942,23 @@ void RenderSystem(System& system, std::span<const OrbisNgs2RenderBufferInfo> buf
             ConvertRenderOutput(output[i], buffers[i].buffer, buffers[i].waveformType,
                                 static_cast<u32>(output[i].size()));
         }
+    }
+
+    // Dispatch after all rendering/iteration is finished. The game's handler
+    // (e.g. 0x5b5620) re-enters VoiceControl to push the next PCM block; system
+    // mutex is recursive so this is safe on the same thread, and no rack/runtime
+    // iterator is live at this point.
+    for (const auto& pc : pending) {
+        OrbisNgs2VoiceCallbackInfo info{};
+        info.callbackData = pc.data;
+        info.voiceHandle = pc.voice;
+        info.flag = 0x1u; // ORBIS_NGS2_VOICE_CALLBACK_FLAG_WAVEFORM_BLOCK
+        info.param.waveformBlock.data = pc.block.data;
+        info.param.waveformBlock.dataSize = pc.block.dataSize;
+        // Enter the guest handler through guest_cpu_call so it runs on a guest
+        // stack/TCB; the handler re-enters VoiceControl to submit the next block.
+        const uint64_t arg = (uint64_t)(uintptr_t)&info;
+        guest_cpu_call((uintptr_t)pc.handler, 1, &arg);
     }
 }
 
