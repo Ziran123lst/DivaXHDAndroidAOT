@@ -647,3 +647,48 @@ DIVA X HD 的实际流程是「开场影片→通知→ADV剧情」，不一定�
 若用户要求"视频画面正常播放"，这是下一个待查问题：
 - 查影片解码出的 picture 是否被送到渲染/合成
 - 或确认该白屏阶段其实是设计中的白底 logo（需比对 std 与帧号）
+
+## 16. Android 真机 0x555370 崩溃 = 误跑 FTDX payload（非 HLE bug，已修打包层）
+
+用户上传两份真机日志（`ds/repro/logs/diva-boot-android-fault.txt`、
+`bbpresent-diag-android.txt`）。`bbpresent` 前 5 帧正常 SHOW 后连续
+`setSurface: null`（native fault → Activity 销毁）；`diva-boot` 在启动早期
+`guest fault at 0x555370, address 0x4, rax=0`。
+
+初次反汇编 `0x555370`（文件 `0x559370`）见 `mov %rax,0x8(%rax)`（红黑树节点
+self-link 空指针），一度怀疑 HLE/静态构造。交叉验证后**定性为配置错误**：
+
+| 指标 | 真 CUSA02908 | 本次崩溃日志 | FTDX CUSA08053 |
+|---|---|---|---|
+| AOT units | 无专属 ARM64 AOT | 57,134 | 57,134（FTDX 全量） |
+| 镜像映射 | ~12 MB / 44,662 reloc | 211,125,548 B / 21,091 reloc | FTDX 211,904,412 B |
+| Guest 入口 | 0x5463c0 / 0x3e2ff0 | **0x779500** | FTDX 入口 |
+| 首个 DMEM | 450 MB | 2.5 GB | FTDX 分配 |
+| 配置目录 | XHD 数据目录 | `...未来音符DX中文5.05CUSA08053...` | CUSA08053 |
+
+根因：`DIVA-Launcher-XHD-custom.apk` 从 base APK 继承 `assets/payload/*`，而它们是
+**FTDX (CUSA08053)** 的 `boot-linked.bin`(211.9 MB) / `libbbaot.so`(46.7 MB)。
+`MainActivity.requirePayload()` 在数据/游戏目录找不到 XHD payload 时静默回退解压这份
+FTDX payload，用 FTDX 代码跑 XHD 数据，启动早期空指针崩溃。
+
+疑点全部解释：
+- 反汇编 `0x555370` 用的是 CUSA02908 的 eboot，真机跑的是 CUSA08053，**对错了文件**；
+  `AOT: unit +0x555370 offset 0x1dc` 是 AOT 函数体内 ARM64 偏移，非 x86 指令。
+- 三个多出的 STUB（ConvertLocaltimeToUtc/ConvertUtcToLocaltime/
+  SysmoduleLoadModuleInternalWithArg）是 FTDX 启动导入，XHD 不触发，非根因。
+- guard 读到全 0 是因那些偏移（0xbbc3e0 等）是 Bloodborne 的硬编码，落在 DIVA 的
+  `.bss`/空白区；`AOT: image checked 0 differ` 已证明原始 x86 代码段完整映射。
+
+修复（已落地）：
+- `scripts/android/package_apk.sh`：打包默认删除继承的 `assets/payload/*`
+  （`KEEP_BUNDLED_PAYLOAD=1` 可覆盖）。
+- `MainActivity.java` 源码：去掉静默回退、加 CUSA08053 路径校验（源码真相；
+  当前 dex 由 base 提供该类，实际防呆由"删 payload 后明确报错"实现）。
+- `stubs/android/view/SurfaceView.java`：补编译期 stub。
+- 产物 `releases/DIVA-Launcher-XHD-clean.apk`（33 MB，v3 签名，无 payload），
+  SHA-256 `4b92049650fbb4c83e3c0c6f8eb035e29d38b89389803e90dbd4f40c9cb3495b`。
+
+真机仍需放置**真正的 CUSA02908 payload**（本机已有 XHD `libbbaot.so` 30.7 MB、
+`boot-linked.bin` 14.2 MB、`content.bin` 28 B）并清除旧 FTDX 私有缓存。
+轰击标准：日志 `Mapped ~14 MB`、入口非 `0x779500`、无 `0x555370` fault。
+求助材料：`ds/ASK-GEMINI-3.md`。

@@ -193,7 +193,14 @@ public class MainActivity extends Activity {
         File selected = new File(explicitDir, name);
         if (selected.isFile() && selected.canRead() && selected.length() > 0) return selected;
         if (gameFile.isFile() && gameFile.canRead() && gameFile.length() > 0) return gameFile;
-        return extractAsset(assetName, new File(getFilesDir(), "payload/" + name));
+        // DIVA X HD (CUSA02908) must never fall back to a bundled payload: older base APKs
+        // ship FTDX (CUSA08053) boot-linked.bin/libbbaot.so in assets/payload, and silently
+        // running those against XHD game data faults early in boot (guest+0x555370).
+        // The XHD launcher ships no payload; require the user to place the real CUSA02908
+        // AOT artifacts explicitly, and fail loudly instead of using the wrong game's code.
+        throw new Exception("缺少 CUSA02908 的 payload 文件 " + name
+                + "。请把正版 DIVA X HD 的 boot-linked.bin / content.bin / libbbaot.so "
+                + "放到数据目录或游戏目录（切勿使用 Future Tone DX / CUSA08053 的文件）。");
     }
 
     private static void copyFile(File src, File dst) throws Exception {
@@ -221,6 +228,15 @@ public class MainActivity extends Activity {
             try {
                 if (!new File(game, "eboot.bin").canRead()) {
                     throw new Exception("找不到或不能读取 eboot.bin。请选择 CUSA02908 根目录并确认存储权限。");
+                }
+                // Guard against the exact misconfiguration that causes guest+0x555370:
+                // pointing this XHD launcher at Future Tone DX (CUSA08053) data/assets.
+                String gamePathS = game.getAbsolutePath();
+                String dataPathS = work.getAbsolutePath();
+                if (gamePathS.contains("CUSA08053") || dataPathS.contains("CUSA08053")
+                        || gamePathS.contains("未来音符DX") || dataPathS.contains("未来音符DX")) {
+                    throw new Exception("检测到 Future Tone DX / CUSA08053 路径，但这是 DIVA X HD "
+                            + "(CUSA02908) 专用启动器。请改用 CUSA02908 的游戏目录与数据目录。");
                 }
                 if ((!work.isDirectory() && !work.mkdirs()) || !work.canWrite()) {
                     throw new Exception("数据目录不可写：" + work + "。请授权存储或选择其他目录。");

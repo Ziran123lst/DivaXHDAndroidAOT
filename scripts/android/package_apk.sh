@@ -37,6 +37,21 @@ fi
 echo "=== [2/4] Updating APK archive (store .so uncompressed for Android mmap) ==="
 # Remove old signature files
 zip -q -d "$WORK_DIR/unsigned.apk" "META-INF/*" 2>/dev/null || true
+
+# DIVA X HD (CUSA02908) must never inherit the base APK's bundled payload: the
+# v19 base ships FTDX (CUSA08053) boot-linked.bin (211,904,412 B) and libbbaot.so
+# (46,672,288 B). If the user's data/game dir has no XHD payload, MainActivity's
+# requirePayload() silently extracted these and booted FTDX code against XHD data,
+# faulting early at guest+0x555370. Strip them so a missing payload fails loudly
+# instead of running the wrong game. Set KEEP_BUNDLED_PAYLOAD=1 to override.
+if [[ "${KEEP_BUNDLED_PAYLOAD:-0}" != "1" ]]; then
+    echo "Removing inherited assets/payload/* (FTDX/CUSA08053) from APK"
+    for a in boot-linked.bin libbbaot.so content.bin; do
+        zip -q -d "$WORK_DIR/unsigned.apk" "assets/payload/$a" 2>/dev/null || true
+    done
+    # Drop the now-empty payload dir entry if present.
+    zip -q -d "$WORK_DIR/unsigned.apk" "assets/payload/" 2>/dev/null || true
+fi
 (
     cd "$WORK_DIR/stage"
     if [[ -d lib ]]; then
