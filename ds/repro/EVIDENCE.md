@@ -679,16 +679,23 @@ FTDX payload，用 FTDX 代码跑 XHD 数据，启动早期空指针崩溃。
 - guard 读到全 0 是因那些偏移（0xbbc3e0 等）是 Bloodborne 的硬编码，落在 DIVA 的
   `.bss`/空白区；`AOT: image checked 0 differ` 已证明原始 x86 代码段完整映射。
 
-修复（已落地）：
-- `scripts/android/package_apk.sh`：打包默认删除继承的 `assets/payload/*`
-  （`KEEP_BUNDLED_PAYLOAD=1` 可覆盖）。
-- `MainActivity.java` 源码：去掉静默回退、加 CUSA08053 路径校验（源码真相；
-  当前 dex 由 base 提供该类，实际防呆由"删 payload 后明确报错"实现）。
+修复（已落地，两版）：
+- `scripts/android/package_apk.sh`：默认剥离 base 继承的 FTDX payload，并把仓库内
+  `divaft-port/aot/launcher/assets/payload/` 的真 CUSA02908 三件套注入 `assets/payload/`；
+  `KEEP_BUNDLED_PAYLOAD=1` 可保留 base 自带 payload（勿用）。
+- 真 XHD 三件套随源码入库（`libbbaot.json`: game_id=CUSA02908, image_size=12682608,
+  unit_count=34526, so_sha256 与 .so 一致）：boot-linked.bin 80f2d6b6…,
+  libbbaot.so 51ee200a…, content.bin cdf64cc6…。
 - `stubs/android/view/SurfaceView.java`：补编译期 stub。
-- 产物 `releases/DIVA-Launcher-XHD-clean.apk`（33 MB，v3 签名，无 payload），
-  SHA-256 `4b92049650fbb4c83e3c0c6f8eb035e29d38b89389803e90dbd4f40c9cb3495b`。
+- 产物：
+  - `DIVA-Launcher-XHD-embedded.apk`（49 MB，内置真 XHD payload，推荐），
+    SHA-256 `69fb7f455a6ff0788c032d065be167ccf0e79dba57417b166a59f3a66fd222f2`。
+    启动器 `requirePayload()` 直接从 APK assets 解压正确的 XHD 程序代码，无需手动放置。
+  - `DIVA-Launcher-XHD-clean.apk`（33 MB，无 payload，备选），
+    SHA-256 `4b92049650fbb4c83e3c0c6f8eb035e29d38b89389803e90dbd4f40c9cb3495b`。
 
-真机仍需放置**真正的 CUSA02908 payload**（本机已有 XHD `libbbaot.so` 30.7 MB、
-`boot-linked.bin` 14.2 MB、`content.bin` 28 B）并清除旧 FTDX 私有缓存。
-轰击标准：日志 `Mapped ~14 MB`、入口非 `0x779500`、无 `0x555370` fault。
+真机用 embedded 版时仍需**清除旧 FTDX 私有缓存**（files/payload/ 与 files/libbbaot.so），
+否则其优先级高于 APK 内置文件。
+验证标准：日志 `Game profile: DIVA X HD (CUSA02908)`、`Mapped 12682608 bytes`、
+`34526 units`、入口非 `0x779500`、无 `0x555370` fault。
 求助材料：`ds/ASK-GEMINI-3.md`。

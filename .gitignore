@@ -126,3 +126,7 @@ out/
 *.apk
 !releases/*.apk
 *.apk.idsig
+
+# DIVA X HD (CUSA02908) AOT payload shipped inside the Android launcher APK.
+# The *.so rule above is generic build output; this one is a required source asset.
+!divaft-port/aot/launcher/assets/payload/libbbaot.so
