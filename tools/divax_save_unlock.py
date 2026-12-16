@@ -26,52 +26,50 @@ from pathlib import Path
 # NOTE: Inverted flags (getter uses `xorb $1, %al`, such as NEW badges at 8841/9041/21259/23259/
 # 24459/24658/25008/25948/29952/46436/20258) are intentionally NOT touched so UI badges stay sane.
 UNLOCK_RANGES: list[tuple[str, int, int]] = [
-    # Song charts: EASY / NORMAL / HARD / EXTREME for all 30 songs (+ extra/DLC slots)
-    ("song_charts_unlocked", 256, 1106),      # FLAG[255 + 1..850]  (0x47390b)
-    ("song_charts_seen", 1106, 1956),         # FLAG[1105 + 1..850] (0x47396b)
+    # All Clouds / Areas (Neutral, Cute, Cool, Beauty, Chaos, Final, 1..8)
+    ("clouds_unlocked", 21, 29),              # FLAG[20 + 1..8]      (0x485e90)
+    ("clouds_opened", 29482, 29490),          # FLAG[29481 + 1..8]   (0x485ef0, AET_AREA_OPEN)
 
-    # All 30 songs (24 regular + 6 medleys + DLC slots, 1..99)
-    ("songs_unlocked", 8642, 8741),           # FLAG[8641 + 1..99]  (0x46ef0b)
-    ("songs_available", 8742, 8841),          # FLAG[8741 + 1..99]  (0x46ef6b)
-    ("songs_seen", 8942, 9041),               # FLAG[8941 + 1..99]  (0x46f18b)
-    ("songs_freeplay", 46336, 46435),         # FLAG[46335 + 1..99] (0x46efcb)
+    # All Quests: Area Quests, Special Quests, Medley Quests, Event Quests (1..850)
+    ("quests_unlocked", 256, 1106),           # FLAG[255 + 1..850]   (0x4738f0)
+    ("quests_selectable", 1106, 1956),        # FLAG[1105 + 1..850]  (0x473950, AET_QUEST_LIST01)
+
+    # All 30 Songs (24 regular + 6 medleys + DLC slots, 1..99) & All 4 Difficulties (EASY..EXTREME)
+    ("songs_unlocked", 8642, 8741),           # FLAG[8641 + 1..99]   (0x46eef0)
+    ("songs_available", 8742, 8841),          # FLAG[8741 + 1..99]   (0x46ef50, SPR_AREA_SONG)
+    ("songs_seen", 8942, 9041),               # FLAG[8941 + 1..99]   (0x46f170)
+    ("songs_freeplay", 46336, 46435),         # FLAG[46335 + 1..99]  (0x46efb0)
+    ("songs_all_diffs", 11542, 11902),        # FLAG[11538 + s*4+d]  (0x46f870, EASY/NORM/HARD/EXT)
 
     # All Modules / Costumes (衣服/模组, 500 slots: 0..499)
-    ("modules_owned", 20259, 20759),          # FLAG[20259 + 0..499] (0x4818ef)
-    ("modules_seen", 20759, 21259),           # FLAG[20759 + 0..499] (0x48194a)
+    ("modules_owned", 20259, 20759),          # FLAG[20259 + 0..499] (0x4818d0)
+    ("modules_seen", 20759, 21259),           # FLAG[20759 + 0..499] (0x481920)
 
     # All Accessories (饰品, 500 slots: 0..499)
-    ("accessories_owned", 22259, 22759),      # FLAG[22259 + 0..499] (0x48271f)
-    ("accessories_seen", 22759, 23259),       # FLAG[22759 + 0..499] (0x482777)
+    ("accessories_owned", 22259, 22759),      # FLAG[22259 + 0..499] (0x482700)
+    ("accessories_seen", 22759, 23259),       # FLAG[22759 + 0..499] (0x482750, SPR_DRITM_THMB)
 
-    # Stage / Concert items & room gifts (non-inverted owned/seen pairs)
-    ("stages_unlocked", 24259, 24359),        # FLAG[24259 + 0..99]  (0x471360)
-    ("stages_seen", 24359, 24459),            # FLAG[24359 + 0..99]  (0x4713c0)
-    ("room_themes_owned", 24560, 24608),      # FLAG[24559 + 1..48]  (0x483543)
-    ("room_themes_seen", 24609, 24658),       # FLAG[24608 + 1..49]  (0x4835a3)
-    ("concert_effects_owned", 25259, 25408),  # FLAG[25258 + 1..149] (0x483fc5)
-    ("concert_effects_seen", 25409, 25558),   # FLAG[25408 + 1..149] (0x4840f5)
+    # All Stages / Home Room Themes / Presents / Album Illustrations / Titles
+    ("stages_unlocked", 24259, 24359),        # FLAG[24259 + 0..99]  (0x471340)
+    ("stages_seen", 24359, 24459),            # FLAG[24359 + 0..99]  (0x4713a0)
+    ("room_themes_owned", 24560, 24608),      # FLAG[24559 + 1..48]  (0x483520, AET_HOME_THM)
+    ("room_themes_seen", 24609, 24658),       # FLAG[24608 + 1..49]  (0x483580)
+    ("presents_unlocked", 24758, 25008),      # FLAG[24758 + 0..249] (0x4838f0, AET_HOME_PRS_MAIN)
+    ("illust_owned", 25259, 25408),           # FLAG[25258 + 1..149] (0x483f40, SPR_ILLUST_FULL)
+    ("illust_seen", 25409, 25558),            # FLAG[25408 + 1..149] (0x484070)
+    ("titles_unlocked", 25709, 25829),        # FLAG[25708 + 1..120] (0x464d90, AET_SEL_RECORD)
+    ("titles_seen", 25829, 25949),            # FLAG[25828 + 1..120] (0x464df0)
 
-    # All Areas / Clouds (Neutral, Cute, Cool, Beauty, Chaos, Final, 1..120)
-    ("areas_unlocked", 25709, 25829),         # FLAG[25708 + 1..120] (0x464db3)
-    ("areas_available", 25829, 25949),        # FLAG[25828 + 1..120] (0x464e13)
-
-    # All Quests (地区任务 / 特殊任务 / 进阶任务, 1..1024)
-    ("quests_unlocked", 26069, 27093),        # FLAG[26068 + 1..1024] (0x465bbe)
-    ("quests_selectable", 27093, 28117),      # FLAG[27092 + 1..1024] (0x465cde)
-
-    # All Events & Live/Festival Quests (事件任务)
-    ("events_unlocked", 29490, 29540),        # FLAG[29489 + 1..50]  (0x46b9e3)
-    ("events_seen", 29540, 29590),            # FLAG[29539 + 1..50]  (0x46ba43)
-    ("festival_unlocked", 29590, 29670),      # FLAG[29589 + 1..80]  (0x46712d)
-    ("festival_seen", 29670, 29750),          # FLAG[29669 + 1..80]  (0x46725d)
+    # NOTE: FLAG[26069..29140] (AET_HOME_ALBM_MAIN), FLAG[29490..29589], and FLAG[29590..29749]
+    # control pending Home Room auto-play cutscenes (e.g., Happy Birthday) and MUST NOT be set
+    # to pending, otherwise entering Home Room triggers an unskippable cutscene marathon.
 
     # All 7 Home Room Menu items (地區任務/事件任務/禮物/更換樣式/後台準備/確認親密度/相簿)
-    ("home_menu_unlocked", 29830, 29837),     # FLAG[29830 + 0..6]   (0x46a913)
-    ("home_menu_seen", 29837, 29844),         # FLAG[29837 + 0..6]   (0x46a953)
+    ("home_menu_unlocked", 29830, 29837),     # FLAG[29830 + 0..6]   (0x46a900)
+    ("home_menu_seen", 29837, 29844),         # FLAG[29837 + 0..6]   (0x46a940)
 
     # Free Play / Concert Editor global mode unlock
-    ("freeplay_mode_flag", 29954, 29955),     # FLAG[29954]          (0x46dffd)
+    ("freeplay_mode_flag", 29954, 29955),     # FLAG[29954]          (0x46df60)
 ]
 
 
@@ -111,7 +109,7 @@ def unlock_save(
 
     ranges = list(UNLOCK_RANGES)
     if mark_quests_cleared:
-        ranges.append(("quests_cleared", 28117, 29141))
+        ranges.append(("quests_cleared", 1956, 2806))
 
     before_bits = sum(bin(b).count("1") for b in raw[data_off : data_off + data_sz])
     stats: dict[str, int] = {}

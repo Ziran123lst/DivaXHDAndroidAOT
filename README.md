@@ -110,14 +110,15 @@ apksigner sign --ks debug.keystore --ks-pass pass:android \
   DIVA-Launcher-XHD-aligned.apk
 ```
 
-### 2. 存档全解锁工具 (`tools/divax_save_unlock.py`)
-基于对 CUSA02908 `eboot.bin`（`GetFlag=0x460ee0` / `SetFlag=0x460f20`）的直接逆向分析，安全修改未加密 `LGM0`/`PRM0`/`FLAG` 位图（自动跳过反转语义的 `xorb $1` 标志位，不破坏存档结构），一键解锁全部服装模组、饰品、全 30 首歌曲及全 4 难度（含 EXTREME）、全部云区、全部地区任务/事件任务、主房间全部 7 项菜单及自由模式：
+### 2. 存档解锁工具 (`tools/divax_save_unlock.py`)
+基于对 CUSA02908 `eboot.bin`（`GetFlag=0x460ee0` / `SetFlag=0x460f20`，ID = 1,000,000 + bit）的逆向分析，直接修改未加密 `LGM0`/`PRM0`/`FLAG` 位图，批量写入：全部服装模组与饰品（拥有/已见）、全部歌曲及四难度、全部云区标志、舞台/房间主题/礼物/插画、主房间 7 项菜单与自由模式标志。
+
+> **已知限制（实测）**：主房间菜单（更换样式/礼物等）与云区是否显示，还受**教程进度**控制（提示"完成地區任務「最初的聲音」來獲得服裝模組"），该进度并不只由 FLAG 位决定。
+> 建议流程：先在游戏里正常通关第一个地区任务「最初的聲音」，再运行本工具补全其余内容。
+> 工具**有意不写** `FLAG[26068..29830)`（相册/房间事件区）：全部置 1 会触发连续生日/角色介绍过场。
 
 ```bash
-# 先预览改动（不写入）
 python3 tools/divax_save_unlock.py /path/to/savedata0/savefile01 --dry-run
-
-# 自动备份原存档（建议备份在 savedata0 目录之外）并应用解锁
 python3 tools/divax_save_unlock.py \
   /storage/emulated/0/Xhdproject/user/savedata/1/CUSA02908/savedata0/savefile01 \
   --backup /storage/emulated/0/Xhdproject/savefile01.bak
