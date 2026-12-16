@@ -73,6 +73,12 @@ UNLOCK_RANGES: list[tuple[str, int, int]] = [
 ]
 
 
+# Default (safe) groups, verified in-game: quest entry / area flow still works.
+# All other groups are EXPERIMENTAL (--full): the quest/song-chart groups were observed to
+# break entering the first area quest ("最初的聲音"), so they are off by default.
+SAFE_GROUPS = {"modules_owned", "modules_seen", "accessories_owned", "accessories_seen"}
+
+
 def find_flag_chunk(buf: bytes) -> tuple[int, int]:
     """Locate the `FLAG` section payload inside an `LGM0`/`PRM0` DIVA X HD savefile."""
     if len(buf) < 0x60 or buf[0:4] != b"LGM0":
@@ -102,12 +108,13 @@ def unlock_save(
     *,
     mark_quests_cleared: bool = False,
     dry_run: bool = False,
+    full: bool = False,
 ) -> dict[str, int]:
     raw = bytearray(save_path.read_bytes())
     data_off, data_sz = find_flag_chunk(raw)
     max_bits = data_sz * 8
 
-    ranges = list(UNLOCK_RANGES)
+    ranges = [r for r in UNLOCK_RANGES if full or r[0] in SAFE_GROUPS]
     if mark_quests_cleared:
         ranges.append(("quests_cleared", 1956, 2806))
 
@@ -158,6 +165,7 @@ def main() -> int:
         action="store_true",
         help="Also mark all quests as cleared (default: keep uncleared so they remain playable)",
     )
+    parser.add_argument("--full", action="store_true", help="EXPERIMENTAL: also write quest/song/cloud/menu flags (can break quest entry)")
     parser.add_argument("--dry-run", action="store_true", help="Inspect changes without writing")
     args = parser.parse_args()
 
@@ -170,6 +178,7 @@ def main() -> int:
         args.backup,
         mark_quests_cleared=args.mark_quests_cleared,
         dry_run=args.dry_run,
+        full=args.full,
     )
     before = stats.pop("_before_total_bits")
     after = stats.pop("_after_total_bits")
