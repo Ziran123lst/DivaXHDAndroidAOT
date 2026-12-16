@@ -21,6 +21,9 @@
 #include <fcntl.h>
 #include <errno.h>
 #include <math.h>
+#include <signal.h>
+#include <sys/resource.h>
+#include <sys/syscall.h>
 #ifndef BB_NO_SDL
 #include <SDL3/SDL.h>
 #endif
@@ -101,30 +104,61 @@ static int sink_queued(Port *p) { return SDL_GetAudioStreamQueued(p->stream); }
 static void sink_put(Port *p, const void *data, int bytes) { SDL_PutAudioStreamData(p->stream,data,bytes); }
 #else
 #define MIX_FRAMES 512
-#define FIFO_TARGET_BYTES 8192
+#define FIFO_TARGET_BYTES 16384
 static int fifo_fd=-1;
+static int fifo_mode_enabled=-1;
+static int fifo_prefilled=0;
+static char fifo_path[512];
+static uint64_t fifo_last_try_ns=0;
 static pthread_mutex_t fifo_write_lock=PTHREAD_MUTEX_INITIALIZER;
+
+static void elevate_audio_thread_once(void) {
+    static __thread int elevated = 0;
+    if (!elevated) {
+        elevated = 1;
+        pid_t tid = (pid_t)syscall(SYS_gettid);
+        (void)setpriority(PRIO_PROCESS, (id_t)tid, -16);
+    }
+}
+
+static void fifo_try_open_locked(void) {
+    if (fifo_fd >= 0 || fifo_mode_enabled != 1 || !fifo_path[0]) return;
+    /* Open O_WRONLY|O_NONBLOCK first so we never hang if the Android AudioBridge reader
+     * hasn't attached yet; once attached, switch to blocking writes so AudioTrack's 48 kHz
+     * DAC clock naturally paces the stream with zero dropped samples and zero read() races. */
+    int fd = open(fifo_path, O_WRONLY | O_CLOEXEC | O_NONBLOCK);
+    if (fd < 0) return;
+#ifdef F_SETPIPE_SZ
+    (void)fcntl(fd, F_SETPIPE_SZ, FIFO_TARGET_BYTES);
+#endif
+    int fl = fcntl(fd, F_GETFL, 0);
+    if (fl >= 0) (void)fcntl(fd, F_SETFL, fl & ~O_NONBLOCK);
+    fifo_fd = fd;
+    fifo_prefilled = 0;
+}
+
 static int audio_backend(void) {
     if (sdl_ready<0) {
         const char *mode=getenv("BB_AUDIO"), *path=getenv("BB_AUDIO_FIFO");
         sdl_ready=0;
+        fifo_mode_enabled=0;
         if ((!mode || strcmp(mode,"none")) && path && *path) {
-            /* Non-blocking O_RDWR: never blocks if reader pauses, and lets us cap pipe backlog. */
-            fifo_fd=open(path,O_RDWR|O_CLOEXEC|O_NONBLOCK);
-            if (fifo_fd<0) fprintf(stderr,"Runtime: audio FIFO %s failed (%s)\n",path,strerror(errno));
-            else {
-#ifdef F_SETPIPE_SZ
-                (void)fcntl(fifo_fd,F_SETPIPE_SZ,FIFO_TARGET_BYTES);
-#endif
-                sdl_ready=1;
-            }
+            signal(SIGPIPE, SIG_IGN);
+            snprintf(fifo_path, sizeof(fifo_path), "%s", path);
+            fifo_mode_enabled=1;
+            pthread_mutex_lock(&fifo_write_lock);
+            fifo_try_open_locked();
+            pthread_mutex_unlock(&fifo_write_lock);
+            sdl_ready=1;
         }
 #ifdef F_GETPIPE_SZ
-        int psz = (sdl_ready && fifo_fd>=0) ? fcntl(fifo_fd,F_GETPIPE_SZ) : 0;
+        int psz = (fifo_fd>=0) ? fcntl(fifo_fd,F_GETPIPE_SZ) : 0;
 #else
         int psz = 0;
 #endif
-        printf("Runtime: audio backend %s (pipe_sz=%d)\n",sdl_ready ? "fifo (s16 stereo 48 kHz, low-latency)" : "timer (silent)", psz);
+        printf("Runtime: audio backend %s (fd=%d pipe_sz=%d)\n",
+               sdl_ready ? "fifo (s16 stereo 48 kHz, blocking DAC-paced)" : "timer (silent)",
+               fifo_fd, psz);
     }
     return sdl_ready;
 }
@@ -139,34 +173,69 @@ static void frame_to_stereo(const Port *p, const unsigned char *in, int *l, int 
     if (p->channels==1) fl=fr=v[0];
     else if (p->channels==2) { fl=v[0]; fr=v[1]; }
     else {
-        /* 7.1 down to stereo: centre and surrounds at -3 / -6 dB, normalised so the sum cannot clip. */
-        const float n=1.0f/2.7071f;
-        fl=(v[0]+0.7071f*v[2]+0.5f*v[4]+0.5f*v[6])*n; fr=(v[1]+0.7071f*v[2]+0.5f*v[5]+0.5f*v[7])*n;
+        fl=v[0]+0.7071f*v[2]+0.5f*v[4]+0.5f*v[6];
+        fr=v[1]+0.7071f*v[2]+0.5f*v[5]+0.5f*v[7];
     }
     *l=(int)fl; *r=(int)fr;
 }
-static void fifo_write_bounded(const int16_t *samples, size_t byte_len) {
-    if (fifo_fd<0 || !byte_len) return;
+static int fifo_write_blocking(const int16_t *samples, size_t byte_len, uint64_t *write_dur_ns_out) {
+    if (write_dur_ns_out) *write_dur_ns_out = 0;
+    if (!byte_len || fifo_mode_enabled != 1) return 0;
+    elevate_audio_thread_once();
     pthread_mutex_lock(&fifo_write_lock);
-    const unsigned char *at=(const unsigned char *)samples;
-    size_t left=byte_len;
-    int retries=0;
-    while (left>0) {
-        ssize_t n=write(fifo_fd,at,left);
-        if (n>0) { at+=n; left-=(size_t)n; continue; }
-        if (n<0 && errno==EINTR) continue;
-        if (n<0 && (errno==EAGAIN || errno==EWOULDBLOCK) && retries<2) {
-            /* Pipe reached its 4 KiB (~21 ms) cap because the reader fell behind: evict stale bytes
-             * so audio stays locked to real time and latency can never accumulate. */
-            unsigned char discard[FIFO_TARGET_BYTES];
-            ssize_t d=read(fifo_fd,discard,left<sizeof(discard) ? left : sizeof(discard));
-            (void)d;
-            ++retries;
-            continue;
+    if (fifo_fd < 0) {
+        uint64_t now = now_ns();
+        if (now - fifo_last_try_ns >= 100000000ULL) {
+            fifo_last_try_ns = now;
+            fifo_try_open_locked();
+        }
+        if (fifo_fd < 0) {
+            pthread_mutex_unlock(&fifo_write_lock);
+            return 0;
+        }
+    }
+    if (!fifo_prefilled) {
+        /* Prime AudioTrack with 21.3 ms (4096 B) of silence so playback starts glitch-free. */
+        static const unsigned char silence[4096];
+        const unsigned char *sp = silence;
+        size_t sleft = sizeof(silence);
+        while (sleft > 0) {
+            ssize_t n = write(fifo_fd, sp, sleft);
+            if (n > 0) { sp += n; sleft -= (size_t)n; continue; }
+            if (n < 0 && errno == EINTR) continue;
+            if (n < 0 && errno == EPIPE) {
+                close(fifo_fd);
+                fifo_fd = -1;
+                pthread_mutex_unlock(&fifo_write_lock);
+                return 0;
+            }
+            break;
+        }
+        fifo_prefilled = 1;
+    }
+    uint64_t t0 = now_ns();
+    const unsigned char *at = (const unsigned char *)samples;
+    size_t left = byte_len;
+    while (left > 0) {
+        ssize_t n = write(fifo_fd, at, left);
+        if (n > 0) { at += n; left -= (size_t)n; continue; }
+        if (n < 0 && errno == EINTR) continue;
+        if (n < 0 && errno == EPIPE) {
+            close(fifo_fd);
+            fifo_fd = -1;
+            fifo_prefilled = 0;
+            pthread_mutex_unlock(&fifo_write_lock);
+            return 0;
         }
         break;
     }
+    uint64_t t1 = now_ns();
+    if (write_dur_ns_out) *write_dur_ns_out = (t1 > t0) ? (t1 - t0) : 0;
     pthread_mutex_unlock(&fifo_write_lock);
+    return (left == 0);
+}
+static void fifo_write_bounded(const int16_t *samples, size_t byte_len) {
+    (void)fifo_write_blocking(samples, byte_len, NULL);
 }
 /* Event-driven mix pump: mixes only when the primary active port actually submits audio frames,
  * eliminating the 64 KiB (~341 ms) boot zero-stuffing backlog. */
@@ -460,38 +529,135 @@ static ABI int32_t audio_last_time(int32_t handle, uint64_t *time) {
     *time=p->last_output_us; return 0;
 }
 
-/* libSceAudio3d: DIVA X HD feeds BGM through Audio3d ports. The Android AOT
- * target has its own binding in port/runtime/hle_audio_divax.cpp; bb-probe needs
- * the same minimal contract. Returning success with a valid handle and positive
- * frame counts keeps the game's audio stream state machine advancing. */
+/* libSceAudio3d: DIVA X HD feeds BGM/SE through Audio3d ports (sceAudio3dBedWrite +
+ * sceAudio3dPortPush). Downmix to s16 stereo 48 kHz and write to BB_AUDIO_FIFO, and pace
+ * on a steady 48 kHz clock so audio plays in real time without spinning NGS2 at 50x speed. */
 static int32_t a3d_port_handle = 1;
-static ABI int32_t a3d_initialize(void) { return 0; }
+static uint32_t a3d_last_frames = 256;
+static uint64_t a3d_next_deadline_ns = 0;
+static int a3d_logged = 0;
+
+static void a3d_pace(uint32_t frames) {
+    if (!frames || frames > 4096) frames = 256;
+    uint64_t period_ns = (uint64_t)frames * 1000000000ULL / 48000ULL;
+    uint64_t now = now_ns();
+    if (!a3d_next_deadline_ns || now > a3d_next_deadline_ns + period_ns * 4ULL) {
+        a3d_next_deadline_ns = now + period_ns;
+    } else {
+        a3d_next_deadline_ns += period_ns;
+    }
+    if (a3d_next_deadline_ns > now) {
+        sleep_until(a3d_next_deadline_ns);
+    }
+}
+
+static ABI int32_t a3d_initialize(void) {
+    audio_backend();
+    return 0;
+}
 static ABI int32_t a3d_terminate(void) { return 0; }
 static ABI int32_t a3d_port_open(const void *user, const void *params, int32_t *out) {
     (void)user; (void)params;
+    audio_backend();
     if (out) *out = a3d_port_handle;
     return 0;
 }
 static ABI int32_t a3d_port_close(int32_t port) { (void)port; return 0; }
 static ABI int32_t a3d_port_advance(int32_t port) { (void)port; return 0; }
-static ABI int32_t a3d_port_push(int32_t port, uint32_t blocking) { (void)port; (void)blocking; return 0; }
+static ABI int32_t a3d_port_push(int32_t port, uint32_t blocking) {
+    (void)port; (void)blocking;
+    return 0; /* paced once per block inside a3d_bed_write */
+}
 static ABI int32_t a3d_object_reserve(const void *param, int32_t *out) {
     (void)param; if (out) *out = 1; return 0;
 }
 static ABI int32_t a3d_object_set_attrs(int32_t obj, const void *attrs) { (void)obj; (void)attrs; return 0; }
+static inline float soft_limit(float x) {
+    float a = x < 0.0f ? -x : x;
+    if (a > 0.85f) {
+        float k = 0.85f + 0.149f * tanhf((a - 0.85f) / 0.149f);
+        return x < 0.0f ? -k : k;
+    }
+    return x;
+}
+
 static ABI int32_t a3d_bed_write(int32_t port, uint32_t ch, uint32_t format,
                                   void *buf, uint32_t frames) {
-    (void)port; (void)ch; (void)format; (void)buf;
+    (void)port;
+    if (!a3d_logged) {
+        a3d_logged = 1;
+        printf("Runtime: Audio3d BedWrite port=%d ch=%u fmt=%u frames=%u backend=%d\n",
+               port, ch, format, frames, audio_backend());
+    }
+    if (frames > 0 && frames <= 4096) a3d_last_frames = frames;
+#ifdef BB_NO_SDL
+    int wrote_fifo = 0;
+    uint64_t write_dur_ns = 0;
+    if (buf && frames > 0 && frames <= 4096 && ch > 0 && ch <= 8 && audio_backend()) {
+        int16_t stereo[4096 * 2];
+        const int is_float = (format == 1); /* SCE_AUDIO3D_FORMAT_FLOAT=1, S16=0 */
+        const float *fp = (const float *)buf;
+        const int16_t *sp = (const int16_t *)buf;
+        for (uint32_t i = 0; i < frames; ++i) {
+            float v[8] = {0};
+            for (uint32_t c = 0; c < ch; ++c) {
+                v[c] = is_float ? fp[i * ch + c] : ((float)sp[i * ch + c] / 32768.0f);
+            }
+            float fl, fr;
+            if (ch == 1) { fl = fr = v[0]; }
+            else if (ch == 2) { fl = v[0]; fr = v[1]; }
+            else {
+                /* Full unity stereo gain (no -6.8 dB attenuation) + smooth soft-knee limiter. */
+                fl = v[0] + 0.7071f * v[2] + 0.5f * (v[4] + v[6]);
+                fr = v[1] + 0.7071f * v[2] + 0.5f * (v[5] + v[7]);
+            }
+            fl = soft_limit(fl);
+            fr = soft_limit(fr);
+            int il = (int)lrintf(fl * 32767.0f);
+            int ir = (int)lrintf(fr * 32767.0f);
+            if (il > 32767) il = 32767; else if (il < -32768) il = -32768;
+            if (ir > 32767) ir = 32767; else if (ir < -32768) ir = -32768;
+            stereo[i * 2 + 0] = (int16_t)il;
+            stereo[i * 2 + 1] = (int16_t)ir;
+        }
+        wrote_fifo = fifo_write_blocking(stereo, (size_t)frames * 4u, &write_dur_ns);
+        ++buffers_out;
+    }
+    if (!wrote_fifo) {
+        /* No reader attached / headless silent mode: pace on 48 kHz monotonic clock. */
+        a3d_pace(a3d_last_frames);
+    } else if (write_dur_ns >= 500000ULL) {
+        /* Blocking FIFO write waited for AudioTrack's 48 kHz DAC: do NOT fight the DAC clock! */
+        a3d_next_deadline_ns = 0;
+    } else {
+        /* Write returned immediately (pipe prefilling or unthrottled /dev/null sink): allow a
+         * 25 ms burst to keep the pipe cushion full, then cap rate to 48 kHz so NGS2 never spins. */
+        uint64_t period_ns = (uint64_t)a3d_last_frames * 1000000000ULL / 48000ULL;
+        uint64_t now = now_ns();
+        if (!a3d_next_deadline_ns || now > a3d_next_deadline_ns + 40000000ULL) {
+            a3d_next_deadline_ns = now + period_ns;
+        } else {
+            a3d_next_deadline_ns += period_ns;
+        }
+        if (a3d_next_deadline_ns > now + 25000000ULL) {
+            sleep_until(a3d_next_deadline_ns - 25000000ULL);
+        }
+    }
+#else
+    a3d_pace(a3d_last_frames);
+#endif
     return (int32_t)frames; /* frames consumed */
 }
-static ABI int32_t a3d_audioout_open(const void *param, void *out) {
-    (void)param; (void)out; return 0;
+static ABI int32_t a3d_audioout_open(int32_t port, int32_t user_id, int32_t type,
+                                      int32_t index, uint32_t len, uint32_t freq, uint32_t param) {
+    (void)port; (void)user_id; (void)type; (void)index; (void)len; (void)freq; (void)param;
+    audio_backend();
+    return 1; /* valid AudioOut handle */
 }
 static ABI int32_t a3d_audioout_close(int32_t handle) { (void)handle; return 0; }
-/* (handle, buffer): the buffer's first u32 is the frame count. */
 static ABI int32_t a3d_audioout_output(int32_t handle, void *ptr) {
     (void)handle; (void)ptr;
-    return 256; /* frames consumed */
+    return 256; /* paced once in a3d_bed_write; do NOT double-sleep here */
 }
 
 static const RuntimeExport exports[]={

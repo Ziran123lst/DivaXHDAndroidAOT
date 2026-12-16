@@ -66,7 +66,11 @@ void runtime_memory_set_prepare_write_hook(RuntimeGpuRange hook);
 Frontend::WindowSDL* g_window = nullptr;
 
 namespace Libraries::GnmDriver { void RegisterLib(Core::Loader::SymbolsResolver* sym); }
+#ifdef BB_WITH_AVPLAYER
 namespace Libraries::AvPlayer { void RegisterLib(Core::Loader::SymbolsResolver* sym); }
+#else
+namespace Libraries::AvPlayer { u32 PlayingCount() { return 0; } }
+#endif
 namespace Libraries::VideoOut { void RegisterLib(Core::Loader::SymbolsResolver* sym); }
 namespace Libraries::Kernel { void RegisterEventQueue(Core::Loader::SymbolsResolver* sym); }
 
@@ -326,7 +330,9 @@ extern "C" void bbgpu_register_kernel(void) {
     Libraries::Kernel::StartKernelService();
     Core::Loader::SymbolsResolver resolver;
     Libraries::Kernel::RegisterEventQueue(&resolver);
+#ifdef BB_WITH_AVPLAYER
     Libraries::AvPlayer::RegisterLib(&resolver);
+#endif
 }
 
 extern "C" uintptr_t bbgpu_resolve(const char* scoped_nid) {

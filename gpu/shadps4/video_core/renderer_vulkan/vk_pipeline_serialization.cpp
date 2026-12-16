@@ -15,8 +15,8 @@
 namespace Serialization {
 /* You should increment versions below once corresponding serialization scheme is changed. */
 static constexpr u32 ShaderBinaryVersion = 11u; // UI edge stretch in vertex shaders (Profile::ui_edge_stretch)
-static constexpr u32 ShaderMetaVersion = 7u; // bbport: ImageResource::needs_native
-static constexpr u32 PipelineKeyVersion = 5u; // bbport: Info layout (ImageResource::needs_native)
+static constexpr u32 ShaderMetaVersion = 8u; // bbport: persist Info::stores for QuadList/RectList TCS
+static constexpr u32 PipelineKeyVersion = 6u; // bbport: invalidate poisoned QuadList/RectList TCS caches
 } // namespace Serialization
 
 namespace Vulkan {
@@ -478,6 +478,7 @@ void Info::Serialize(Serialization::Archive& ar) const {
     Serialization::Writer info{ar};
 
     info.Write(this, sizeof(InfoPersistent));
+    info.Write(&stores.flags, sizeof(stores.flags));
     info.Write(flattened_ud_buf);
     srt_info.Serialize(ar);
 }
@@ -486,6 +487,7 @@ bool Info::Deserialize(Serialization::Archive& ar) {
     Serialization::Reader info{ar};
 
     info.Read(this, sizeof(Shader::InfoPersistent));
+    info.Read(&stores.flags, sizeof(stores.flags));
     info.Read(flattened_ud_buf);
 
     return srt_info.Deserialize(ar);

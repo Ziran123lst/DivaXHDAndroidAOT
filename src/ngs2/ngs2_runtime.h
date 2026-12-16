@@ -33,6 +33,8 @@ enum class VoiceParamId : u32 {
     SamplerWaveformBlocks = 0x10000001,
     SamplerExitLoop = 0x10000003,
     SamplerPitch = 0x10000005,
+    SubmixerSetup = 0x20000000,
+    ReverbSetup = 0x20010000,
     MasteringSetup = 0x30000000,
     MasteringGain = 0x30000004,
     MasteringOutput = 0x30000005,
@@ -151,6 +153,14 @@ public:
 
     bool IsSetup() const {
         return setup;
+    }
+
+    u32 NumInputChannels() const {
+        return numInputChannels;
+    }
+
+    std::span<const float> Input() const {
+        return input;
     }
 
     bool playing{};

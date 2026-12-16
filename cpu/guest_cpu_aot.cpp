@@ -17,9 +17,11 @@
 #include "guest_cpu_native.h"
 #include "guest_cpu.h"
 
+#include <dirent.h>
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <pthread.h>
+#include <sched.h>
 #include <signal.h>
 #include <sys/mman.h>
 #include <sys/syscall.h>
@@ -531,6 +533,85 @@ bool IsUnitEntry(uint64_t offset) {
 // Guarded by an exact byte signature check at +0x118465 so it only ever activates on this exact binary.
 [[gnu::noinline]] void Slow(GuestState* s, uint64_t target, bool tail);
 [[gnu::noinline]] bool DivaSaveSwitchFallback(GuestState* s, uint64_t offset) {
+    // CUSA02908 RenderJobThread shader switch fallback: all 25 targets of Switch 1 (0x4f59fe) &
+    // Switch 2 (0x4f5b23) inside function 0x4f5920, plus 0x4f617a / 0x4f6193.
+    if (E.size >= 0x9b6a88 && E.size <= 0xc20000 && offset >= 0x4f59e0 && offset <= 0x4f61a0) {
+        static constexpr unsigned char xhd_sig[8] = {0xbe, 0x39, 0x00, 0x00, 0x00, 0xba, 0x04, 0x00};
+        if (std::memcmp(reinterpret_cast<const void*>(E.base + 0x4f6058), xhd_sig, sizeof(xhd_sig)) == 0) {
+            auto Call593d20 = [&](uint32_t esi, uint32_t edx) {
+                s->gregs[RDI] = s->gregs[R15];
+                s->gregs[RSI] = esi;
+                s->gregs[RDX] = edx;
+                s->gregs[RSP] -= 8;
+                *reinterpret_cast<uint64_t*>(s->gregs[RSP]) = E.base + 0x4f6150;
+                s->rip = E.base + 0x593d20;
+                if (UnitFn u = Lookup(0x593d20)) u(s);
+                else Slow(s, E.base + 0x593d20, false);
+            };
+            auto EpilogueX = [&](uint32_t ebx_val, bool load_r14_from_rbp) {
+                if (load_r14_from_rbp) {
+                    s->gregs[R14] = *reinterpret_cast<const uint32_t*>(s->gregs[RBP] - 0x2c);
+                }
+                s->gregs[RCX] = 0;
+                s->gregs[RDI] = s->gregs[R15];
+                s->gregs[RSI] = ebx_val;
+                s->gregs[RDX] = static_cast<uint32_t>(s->gregs[R14]);
+                s->gregs[RSP] += 8;
+                s->gregs[RBX] = *reinterpret_cast<uint64_t*>(s->gregs[RSP]); s->gregs[RSP] += 8;
+                s->gregs[R12] = *reinterpret_cast<uint64_t*>(s->gregs[RSP]); s->gregs[RSP] += 8;
+                s->gregs[R13] = *reinterpret_cast<uint64_t*>(s->gregs[RSP]); s->gregs[RSP] += 8;
+                s->gregs[R14] = *reinterpret_cast<uint64_t*>(s->gregs[RSP]); s->gregs[RSP] += 8;
+                s->gregs[R15] = *reinterpret_cast<uint64_t*>(s->gregs[RSP]); s->gregs[RSP] += 8;
+                s->gregs[RBP] = *reinterpret_cast<uint64_t*>(s->gregs[RSP]); s->gregs[RSP] += 8;
+                s->rip = E.base + 0x593510;
+                if (UnitFn u = Lookup(0x593510)) u(s);
+                else Slow(s, E.base + 0x593510, true);
+            };
+            const uint32_t r12b = static_cast<uint32_t>(s->gregs[R12] & 0xffu);
+            const uint32_t r13b = static_cast<uint32_t>(s->gregs[R13] & 0xffu);
+            const uint32_t sel1 = r12b ^ 1u;
+            const uint32_t sel2 = (r12b == 0u) ? 2u : 0u;
+            auto FinishN = [&](uint32_t ebx_val, uint32_t r16_val) {
+                Call593d20(16u, r16_val);
+                Call593d20(34u, r13b ^ 1u);
+                const uint32_t m48 = *reinterpret_cast<const uint32_t*>(s->gregs[RBP] - 0x30);
+                Call593d20(23u, (m48 & 0xffu) ^ 1u);
+                EpilogueX(ebx_val, true);
+            };
+            switch (offset) {
+            case 0x4f59e0:
+                EpilogueX(static_cast<uint32_t>(s->gregs[RBX]), true);
+                return true;
+            case 0x4f5a00: Call593d20(30u, 1u); FinishN(38u, 0u); return true;
+            case 0x4f5ee3: Call593d20(30u, 0u); FinishN(38u, 0u); return true;
+            case 0x4f5efb: Call593d20(30u, 1u); FinishN(38u, sel1); return true;
+            case 0x4f5f07: Call593d20(30u, 0u); FinishN(38u, sel1); return true;
+            case 0x4f5f62: Call593d20(57u, 0u); Call593d20(31u, 0u); FinishN(34u, sel2); return true;
+            case 0x4f5f6b: Call593d20(57u, 1u); Call593d20(31u, 0u); FinishN(34u, sel2); return true;
+            case 0x4f5f77: Call593d20(57u, 2u); Call593d20(31u, 0u); FinishN(34u, sel2); return true;
+            case 0x4f5f83: Call593d20(57u, 3u); Call593d20(31u, 0u); FinishN(34u, sel2); return true;
+            case 0x4f5f8f: Call593d20(57u, 4u); Call593d20(31u, 0u); FinishN(34u, sel2); return true;
+            case 0x4f5fc0: Call593d20(30u, 0u); Call593d20(31u, 0u); FinishN(33u, sel2); return true;
+            case 0x4f5fc9: Call593d20(30u, 1u); Call593d20(31u, 0u); FinishN(33u, sel2); return true;
+            case 0x4f5fe2: Call593d20(30u, 0u); Call593d20(31u, 1u); FinishN(33u, sel2); return true;
+            case 0x4f5feb: Call593d20(30u, 1u); Call593d20(31u, 1u); FinishN(33u, sel2); return true;
+            case 0x4f6009: Call593d20(30u, 0u); FinishN(33u, sel2); return true;
+            case 0x4f6012: Call593d20(30u, 1u); FinishN(33u, sel2); return true;
+            case 0x4f5b25: Call593d20(57u, 0u); Call593d20(31u, 0u); FinishN(34u, sel1); return true;
+            case 0x4f6034: Call593d20(57u, 1u); Call593d20(31u, 0u); FinishN(34u, sel1); return true;
+            case 0x4f6040: Call593d20(57u, 2u); Call593d20(31u, 0u); FinishN(34u, sel1); return true;
+            case 0x4f604c: Call593d20(57u, 3u); Call593d20(31u, 0u); FinishN(34u, sel1); return true;
+            case 0x4f6058: Call593d20(57u, 4u); Call593d20(31u, 0u); FinishN(34u, sel1); return true;
+            case 0x4f60c5: Call593d20(30u, 0u); Call593d20(31u, 0u); FinishN(33u, sel1); return true;
+            case 0x4f60ce: Call593d20(30u, 1u); Call593d20(31u, 0u); FinishN(33u, sel1); return true;
+            case 0x4f60e9: Call593d20(30u, 0u); Call593d20(31u, 1u); FinishN(33u, sel1); return true;
+            case 0x4f60f2: Call593d20(30u, 1u); Call593d20(31u, 1u); FinishN(33u, sel1); return true;
+            case 0x4f617a: Call593d20(5u, 1u); EpilogueX(18u, false); return true;
+            case 0x4f6193: Call593d20(5u, 2u); EpilogueX(18u, true); return true;
+            default: break;
+            }
+        }
+    }
     if (offset != 0x118465 && offset != 0x118357 && offset != 0x118542) return false;
     if (E.size < 0xb14000) return false;
     static constexpr unsigned char sig[8] = {0xbe, 0x03, 0x00, 0x00, 0x00, 0xba, 0x03, 0x00};
@@ -1127,15 +1208,183 @@ BBR_EXPORT void bbr_dispatch_tail(GuestState* s) {
     }
     Slow(s, target, true);
 }
+// CUSA02908 (Project DIVA X HD) has 3 units in libbbaot.so with unsupported x86-64 ops
+// (VPCMPISTRX x2 in libc.prx strncpy/strncmp, and VStoreNonTemporalPair x1 in an AVX 32B-block copy).
+// Also force BB_NO_GPU_PATCH=1 (avoid FTDX OOB image patch), BB_DMEM_MB=12000 (avoid direct-memory OOM),
+// BB_SUBMIT_AHEAD=0 (avoid BbHeapSites::InstallCounters dereferencing Bloodborne's 0x80579a190),
+// and DivaFTAndroidAOT v20-v23 60 FPS Turnip/Adreno tuning (BB_SUBMIT_LOCK=ahead + hot pages + async draw pipe).
+static cpu_set_t g_big_core_set;
+static int g_little_cpu = -1;
+
+static void ApplyBigCoresToAllThreads() {
+    if (g_little_cpu < 0) return;
+    DIR* dir = opendir("/proc/self/task");
+    if (!dir) return;
+    while (struct dirent* ent = readdir(dir)) {
+        if (ent->d_name[0] < '0' || ent->d_name[0] > '9') continue;
+        pid_t tid = static_cast<pid_t>(std::atoi(ent->d_name));
+        if (tid <= 0) continue;
+        cpu_set_t cur;
+        CPU_ZERO(&cur);
+        if (sched_getaffinity(tid, sizeof(cur), &cur) == 0 && CPU_ISSET(g_little_cpu, &cur)) {
+            (void)sched_setaffinity(tid, sizeof(g_big_core_set), &g_big_core_set);
+        }
+    }
+    closedir(dir);
+}
+
+static void* BigCoreKeeperThread(void*) {
+    for (;;) {
+        usleep(1500000); // Re-enforce big/prime cores every 1.5s if Android cpuset resets affinity
+        ApplyBigCoresToAllThreads();
+    }
+    return nullptr;
+}
+
+static void PinProcessToBigCores() {
+    if (const char* env = std::getenv("BB_NO_BIGCORE_PIN"); env && env[0] == '1') return;
+    long ncpu = sysconf(_SC_NPROCESSORS_CONF);
+    if (ncpu < 6 || ncpu > CPU_SETSIZE) return;
+    unsigned long freqs[CPU_SETSIZE] = {};
+    unsigned long min_khz = ~0UL, max_khz = 0;
+    int valid = 0;
+    for (long c = 0; c < ncpu; ++c) {
+        char path[128];
+        std::snprintf(path, sizeof(path), "/sys/devices/system/cpu/cpu%ld/cpufreq/cpuinfo_max_freq", c);
+        if (FILE* f = std::fopen(path, "r")) {
+            unsigned long khz = 0;
+            if (std::fscanf(f, "%lu", &khz) == 1 && khz > 0) {
+                freqs[c] = khz;
+                if (khz < min_khz) min_khz = khz;
+                if (khz > max_khz) max_khz = khz;
+                ++valid;
+            }
+            std::fclose(f);
+        }
+    }
+    if (valid < 6 || max_khz <= min_khz) return;
+    CPU_ZERO(&g_big_core_set);
+    int big_count = 0;
+    for (long c = 0; c < ncpu; ++c) {
+        if (freqs[c] > min_khz) {
+            CPU_SET(static_cast<int>(c), &g_big_core_set);
+            ++big_count;
+        } else if (g_little_cpu < 0 && freqs[c] > 0) {
+            g_little_cpu = static_cast<int>(c);
+        }
+    }
+    if (big_count >= 4) {
+        if (sched_setaffinity(0, sizeof(g_big_core_set), &g_big_core_set) == 0) {
+            std::printf("AOT: pinned process & guest threads to %d big/prime CPUs (>%lu kHz)\n",
+                        big_count, min_khz);
+            pthread_t keeper{};
+            pthread_attr_t attr{};
+            pthread_attr_init(&attr);
+            pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+            pthread_attr_setstacksize(&attr, 65536);
+            (void)pthread_create(&keeper, &attr, BigCoreKeeperThread, nullptr);
+            pthread_attr_destroy(&attr);
+        }
+    }
+}
+
+__attribute__((constructor(101))) static void DivaXhdDefaultEnv() {
+    setenv("BB_NO_GPU_PATCH", "1", 1);
+    setenv("BB_DMEM_MB", "12000", 1);
+    setenv("BB_SUBMIT_AHEAD", "0", 1);
+    unsetenv("BB_HEAP_SITES");
+    setenv("BB_FAST_CLEAR_CS", "1", 1);
+    setenv("BB_GC_ADAPT", "0", 1);
+    setenv("BB_GC_BUDGET_MB", "3600", 1);
+    setenv("BB_VK_RECORD_THREAD", "0", 1);
+    setenv("BB_VK_RECORD_THREADS", "0", 1);
+    setenv("BB_VBLANK_HZ", "240", 1);
+    setenv("BB_FRAMES_AHEAD", "2", 1);
+    setenv("BB_SUBMIT_LOCK", "ahead", 0);
+    setenv("BB_HONEST_LABELS", "0", 1);
+    setenv("BB_DRAW_PIPE", "1", 0);
+    setenv("BB_ASYNC_SUBMIT", "1", 0);
+    setenv("BB_HOT_PAGES", "1", 0);
+    setenv("BB_STREAM_BUFFER_MB", "64", 0);
+    setenv("BB_CONSTANT_RING_MB", "32", 0);
+    setenv("BB_TEX_DIRTY_HASH", "1", 0);
+    setenv("BB_COPY_SKIP_SAME", "1", 0);
+    setenv("BB_READBACKS", "0", 0);
+    setenv("BB_READBACK_QUEUE", "0", 0);
+    const char* allow_upscaler = std::getenv("BB_ALLOW_UPSCALER");
+    if (!(allow_upscaler && allow_upscaler[0] == '1')) {
+        // Override launcher's default BB_UPSCALER=gsr2: GSR2 adds GPU overhead without helping DIVA X HD.
+        setenv("BB_UPSCALER", "none", 1);
+    }
+    const char* cur_preset = std::getenv("BB_UPSCALE_PRESET");
+    const char* force_1080 = std::getenv("BB_NATIVE_1080P");
+    if (!(force_1080 && force_1080[0] == '1')) {
+        setenv("BB_SCREEN_W", "1280", 1);
+        setenv("BB_SCREEN_H", "720", 1);
+        if (!cur_preset || !cur_preset[0] || std::strcmp(cur_preset, "0") == 0) {
+            setenv("BB_UPSCALE_PRESET", "3", 1);
+        }
+    }
+    setenv("BB_SCALE_SHADOWS", "1", 1);
+    setenv("BB_ANISO", "0", 1);
+    setenv("BB_ASYNC_PIPELINES", "1", 0);
+    setenv("BB_ASYNC_PIPELINE_THREADS", "4", 0);
+    setenv("BB_PREP_WORKERS", "3", 0);
+    setenv("BB_GPU_LOG", "error", 0);
+    setenv("TU_DEBUG", "sysmem", 0);
+    PinProcessToBigCores();
+}
+
+[[gnu::noinline]] static bool DivaXhdDirtyFallback(GuestState* s, uint64_t vaddr) {
+    if (E.size < 0x9b6a88 || E.size > 0xc20000) return false;
+    if (vaddr == 0x9b69e0) {
+        char* dst = reinterpret_cast<char*>(s->gregs[RDI]);
+        const char* src = reinterpret_cast<const char*>(s->gregs[RSI]);
+        const size_t n = static_cast<size_t>(s->gregs[RDX]);
+        s->gregs[RAX] = reinterpret_cast<uint64_t>(std::strncpy(dst, src, n));
+        s->rip = *reinterpret_cast<const uint64_t*>(s->gregs[RSP]);
+        s->gregs[RSP] += 8;
+        return true;
+    }
+    if (vaddr == 0x9b6910) {
+        const char* s1 = reinterpret_cast<const char*>(s->gregs[RDI]);
+        const char* s2 = reinterpret_cast<const char*>(s->gregs[RSI]);
+        const size_t n = static_cast<size_t>(s->gregs[RDX]);
+        const int res = std::strncmp(s1, s2, n);
+        s->gregs[RAX] = static_cast<uint64_t>(static_cast<uint32_t>(res));
+        s->rip = *reinterpret_cast<const uint64_t*>(s->gregs[RSP]);
+        s->gregs[RSP] += 8;
+        return true;
+    }
+    if (vaddr == 0x5bdc30) {
+        static constexpr unsigned char sig[8] = {0x41, 0x89, 0xd0, 0x48, 0x89, 0xd1, 0x48, 0xc1};
+        if (std::memcmp(reinterpret_cast<const void*>(E.base + 0x5bdc30), sig, sizeof(sig)) != 0)
+            return false;
+        void* dst = reinterpret_cast<void*>(s->gregs[RDI]);
+        const void* src = reinterpret_cast<const void*>(s->gregs[RSI]);
+        const size_t blocks = static_cast<size_t>(s->gregs[RDX]);
+        if (blocks) std::memcpy(dst, src, blocks * 32);
+        __sync_synchronize();
+        s->gregs[RAX] = s->gregs[RDI];
+        s->rip = *reinterpret_cast<const uint64_t*>(s->gregs[RSP]);
+        s->gregs[RSP] += 8;
+        return true;
+    }
+    return false;
+}
+
 // A dirty unit's entry check (bbr_dirty[i] set): the patch variant of the function when the library has one, else the game stops.
 BBR_EXPORT void bbr_dirty_entry(GuestState* s, uint64_t vaddr) {
     if (UnitFn variant = VariantRedirect(vaddr)) { variant(s); return; }  // a patch variant of this unit is active (guest_cpu_aot_hooks.inc)
+    if (DivaXhdDirtyFallback(s, vaddr)) return;
     s->rip = E.base + vaddr;
     NoteMiss(s, E.base + vaddr, Current(), MissKind::Patched);
 }
 BBR_EXPORT void bbr_trap(GuestState* s, uint64_t kind) {
-    if (kind & TrapUnliftable)  // a function the tool could not lift
+    if (kind & TrapUnliftable) {  // a function the tool could not lift
+        if (DivaXhdDirtyFallback(s, kind & 0xFFFFFFFFull)) return;
         NoteMiss(s, E.base + (kind & 0xFFFFFFFFull), Current(), MissKind::Patched);
+    }
     if (kind & TrapUnsupported)  // the tool starts such units dirty (bbr_dirty[i] = 1): only an old tool's .so gets here
         Fatal("a unit contains an IR op the tool does not lower (IR op index, rip offset); rebuild the .so with a newer bb-recomp",
               kind & ~TrapUnsupported, s->rip - E.base);

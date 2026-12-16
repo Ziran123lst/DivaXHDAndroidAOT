@@ -203,6 +203,24 @@ static int32_t dialog_term(int i) {
     static ABI int32_t tag##_term(void) { return dialog_term(i); }
 DIALOG(msg,1) DIALOG(profile,3) DIALOG(commerce,4)
 
+typedef struct {
+    int32_t mode;
+    int32_t result;
+    int32_t buttonId;
+    uint8_t reserved[32];
+} MsgDialogResult;
+static ABI int32_t msg_result(MsgDialogResult *r) {
+    if (!dialogs[1].initialized) return DIALOG_NOT_INITIALIZED;
+    if (dialogs[1].status != 3) return (int32_t)0x80B80005; /* NOT_FINISHED */
+    if (!r) return (int32_t)0x80B8000D;                     /* ARG_NULL */
+    memset(r, 0, sizeof(*r));
+    r->mode = 1;     /* USER_MSG */
+    r->result = 0;   /* OK */
+    r->buttonId = 1; /* OK / YES */
+    printf("Runtime: MsgDialog GetResult -> OK (buttonId=1)\n");
+    return 0;
+}
+
 /* ---- SaveDataDialog: shadPS4-style interactive UI, bridged to the Android app.
  * shadPS4 (savedatadialog.cpp + savedatadialog_ui.cpp) runs a real state machine:
  *   Open -> RUNNING, the ImGui frontend draws a slot picker, the player picks,
@@ -307,7 +325,7 @@ static void savedlg_scan_slots(char *out,size_t outsz) {
             if (!slots) continue;
             struct dirent *se;
             while ((se=readdir(slots))) {
-                if (strncmp(se->d_name,"SAVEDATA",8)) continue;
+                if (strncasecmp(se->d_name,"SAVEDATA",8)) continue;
                 /* Only real slot dirs (SAVEDATA00, SAVEDATA01, ...). The
                  * "<slot>.sce_sys" metadata dirs are NOT selectable slots;
                  * offering them lets the player pick a bogus entry which the
@@ -872,6 +890,7 @@ static const RuntimeExport exports[]={
     {"sceCommonDialogInitialize",common_init}, {"sceCommonDialogIsUsed",common_is_used},
     {"sceMsgDialogInitialize",msg_init}, {"sceMsgDialogOpen",msg_open},
     {"sceMsgDialogUpdateStatus",msg_status}, {"sceMsgDialogTerminate",msg_term},
+    {"sceMsgDialogGetResult",msg_result},
     {"sceSaveDataDialogInitialize",save_init}, {"sceSaveDataDialogOpen",save_open},
     {"sceSaveDataDialogUpdateStatus",save_status}, {"sceSaveDataDialogTerminate",save_term},
     {"sceSaveDataDialogGetResult",save_get_result},

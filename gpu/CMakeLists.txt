@@ -150,12 +150,21 @@ set(COMMON
     shadps4/common/path_util.cpp shadps4/common/rdtsc.cpp shadps4/common/spin_lock.cpp shadps4/common/recursive_lock.cpp
     shadps4/common/string_util.cpp shadps4/common/thread.cpp shadps4/common/signal_context.cpp
     shim/common/logging/log.cpp)
-file(GLOB AVPLAYER CONFIGURE_DEPENDS shadps4/core/libraries/avplayer/*.cpp)
-if (ANDROID)
-    set(PKG_CONFIG_ARGN --static) # static FFmpeg: its private libraries (-lm, ...) too
+option(BB_WITH_AVPLAYER "Build FFmpeg-backed sceAvPlayer" OFF)
+if (BB_WITH_AVPLAYER)
+    file(GLOB AVPLAYER CONFIGURE_DEPENDS shadps4/core/libraries/avplayer/*.cpp)
+    if (ANDROID)
+        set(PKG_CONFIG_ARGN --static) # static FFmpeg: its private libraries (-lm, ...) too
+    endif()
+    pkg_check_modules(FFMPEG REQUIRED IMPORTED_TARGET libavformat libavcodec libavutil libswscale libswresample)
+    unset(PKG_CONFIG_ARGN)
+    set(VIDEODEC_UTILS shadps4/core/libraries/videodec/video_utils.cpp)
+else()
+    set(AVPLAYER "")
+    set(VIDEODEC_UTILS "")
+    add_library(bb_no_ffmpeg INTERFACE)
+    add_library(PkgConfig::FFMPEG ALIAS bb_no_ffmpeg)
 endif()
-pkg_check_modules(FFMPEG REQUIRED IMPORTED_TARGET libavformat libavcodec libavutil libswscale libswresample)
-unset(PKG_CONFIG_ARGN)
 file(GLOB SHIM_SOURCES CONFIGURE_DEPENDS shim/*.cpp shim/*/*.cpp)
 if (NOT ANDROID)
     # Bionic only: the glibc build links libvulkan, direct vk* calls resolve there.
@@ -171,7 +180,10 @@ add_library(bbgpu SHARED ${VIDEO_CORE} ${RECOMPILER} ${COMMON} ${SHIM_SOURCES} $
     shadps4/core/libraries/gnmdriver/gnmdriver.cpp
     shadps4/core/libraries/videoout/driver.cpp shadps4/core/libraries/videoout/video_out.cpp
     shadps4/core/libraries/kernel/equeue.cpp ${AVPLAYER}
-    shadps4/core/libraries/videodec/video_utils.cpp)
+    ${VIDEODEC_UTILS})
+if (BB_WITH_AVPLAYER)
+    target_compile_definitions(bbgpu PRIVATE BB_WITH_AVPLAYER=1)
+endif()
 add_dependencies(bbgpu host_shaders)
 # In-game settings menu: Dear ImGui (third_party/imgui, MIT) with its Vulkan backend, and an
 # embedded Cyrillic font (third_party/fonts).

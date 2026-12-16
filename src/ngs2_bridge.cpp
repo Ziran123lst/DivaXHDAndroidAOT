@@ -68,6 +68,24 @@ s32 PS4_SYSV_ABI wrap_SystemRender(OrbisNgs2Handle h, const OrbisNgs2RenderBuffe
                 std::fflush(stdout);
             }
         }
+        if (n >= 2 && bufs[1].buffer && bufs[1].bufferSize > 0) {
+            const uint8_t* p1 = static_cast<const uint8_t*>(bufs[1].buffer);
+            size_t sz1 = bufs[1].bufferSize;
+            bool nz1 = false;
+            for (size_t i = 0; i < sz1; i += 4) {
+                if (p1[i] || (i + 1 < sz1 && p1[i + 1])) { nz1 = true; break; }
+            }
+            if (nz1) {
+                static std::atomic<uint64_t> nz1c{0};
+                uint64_t k = nz1c.fetch_add(1, std::memory_order_relaxed) + 1;
+                if (k == 1 || (k % 1000) == 0) {
+                    std::printf("Ngs2: SystemRender BUF[1] non-silent #%llu (total=%llu, wf=0x%x, ch=%u, sz=%zu)\n",
+                                (unsigned long long)k, (unsigned long long)c,
+                                bufs[1].waveformType, bufs[1].numChannels, sz1);
+                    std::fflush(stdout);
+                }
+            }
+        }
     }
     if (c == 1 || c == 500) {
         std::printf("Ngs2: SystemRender #%llu r=0x%x n=%u wf=0x%x ch=%u sz=%zu nonzero=%llu ctrl=%llu errs=%llu\n",
@@ -153,24 +171,31 @@ s32 PS4_SYSV_ABI wrap_ParseWaveformData(const void* data, size_t dataSize,
     };
     const u32 payload = rd32be(0x0c);
     const u32 rate = rd32be(0x10);
-    // +0x1c is 00 01 / 00 02 (interleave); channels is the high halfword at +0x1e.
-    const u32 ch = b[0x1d] ? b[0x1d] : 1;
+    // Standard PS4/DIVA VAGp header stores channel count at +0x1e (0x01=mono, 0x02=stereo,
+    // 16-byte unit interleaved per channel); fall back to +0x1d or 1 if zero.
+    const u32 ch = b[0x1e] ? b[0x1e] : (b[0x1d] ? b[0x1d] : 1u);
     const u32 samples = rd32be(0x20);
+    const u32 dataSz = payload ? payload : (u32)(dataSize - 0x30);
+    const u32 unitBytes = 16u * ch;
+    const u32 totalSamples = samples ? samples : ((dataSz / unitBytes) * 28u);
     static std::atomic<u32> printed{0};
     if (printed.fetch_add(1) < 8) {
         std::printf("Ngs2: VAGp parsed rate=%u ch=%u samples=%u payload=%u total=%zu\n",
-                    rate, ch, samples, payload, dataSize);
+                    rate, ch, totalSamples, dataSz, dataSize);
         std::fflush(stdout);
     }
     outInfo->format.waveformType = 0x1c; // VAG
     outInfo->format.numChannels = ch;
     outInfo->format.sampleRate = rate ? rate : 44100;
+    outInfo->format.configData = 1; // 1 ADPCM unit (16 bytes) interleave per channel
     outInfo->dataOffset = 0x30;
-    outInfo->dataSize = payload ? payload : (u32)(dataSize - 0x30);
-    outInfo->numSamples = samples;
-    outInfo->audioUnitSize = 16;
+    outInfo->dataSize = dataSz;
+    outInfo->numSamples = totalSamples;
+    outInfo->audioUnitSize = unitBytes;
     outInfo->numAudioUnitSamples = 28;
     outInfo->numAudioUnitPerFrame = 1;
+    outInfo->audioFrameSize = unitBytes;
+    outInfo->numAudioFrameSamples = 28;
     outInfo->numBlocks = 1;
     outInfo->aBlock[0].dataOffset = 0x30;
     outInfo->aBlock[0].dataSize = outInfo->dataSize;

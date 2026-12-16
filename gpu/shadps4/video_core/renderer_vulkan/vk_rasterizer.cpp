@@ -17,6 +17,7 @@
 #include "bbport_guest_memory.h"
 #include "bbport_uma.h"
 #include "video_core/renderer_vulkan/vk_frame_capture.h"
+#include <vk_mem_alloc.h>
 #include "common/hash.h"
 #include "common/debug.h"
 #include "core/debug_state.h"
@@ -1939,6 +1940,43 @@ void Rasterizer::DrawRecord(const GraphicsPipeline* pipeline, const PreparedDraw
     if (FrameCapture::Active()) {
         const auto* ps = pipeline->GetStages()[u32(Shader::SwStage::Fragment)];
         FrameCapture::Draw(vs_info.pgm_hash, ps ? ps->pgm_hash : 0, num_indices, num_instances);
+        static u32 fc_pass_draws = 0;
+        static VAddr fc_last_cb0 = ~0ULL;
+        static VAddr fc_last_db = ~0ULL;
+        const VAddr cb0_addr = regs.color_buffers[0] ? regs.color_buffers[0].Address() : 0;
+        const VAddr db_addr = regs.depth_buffer.DepthValid() ? regs.depth_buffer.DepthAddress() : 0;
+        if (cb0_addr != fc_last_cb0 || db_addr != fc_last_db) {
+            fc_last_cb0 = cb0_addr;
+            fc_last_db = db_addr;
+            fc_pass_draws = 0;
+        }
+        if (fc_pass_draws++ < 4) {
+            const auto& cb0 = regs.color_buffers[0];
+            const auto& dc = regs.depth_control;
+            const auto& sc = regs.stencil_control;
+            const auto& sf = regs.stencil_ref_front;
+            const auto& vp = regs.viewports[0];
+            char note[384];
+            std::snprintf(
+                note, sizeof(note),
+                "\n  diag vs=%08x ps=%08x idx=%u inst=%u v0=%u i0=%u prim=%u cull=%u "
+                "cb0[sl=%u..%u samp=%u mask=%#x] state_layers=%u "
+                "db[sl=%u..%u z=%u/%u/fn%u st=%u/fn%u/tv%u/ov%u/m%#x/wm%#x/op=%u,%u,%u] "
+                "vp[xs=%.1f xo=%.1f ys=%.1f yo=%.1f zs=%.3f zo=%.3f clip=%u]",
+                u32(vs_info.pgm_hash), u32(ps ? ps->pgm_hash : 0), num_indices, num_instances,
+                first_vertex, first_instance, u32(regs.primitive_type),
+                u32(regs.polygon_control.cull_front) | (u32(regs.polygon_control.cull_back) << 1),
+                u32(cb0.view.slice_start), u32(cb0.view.slice_max), u32(cb0.NumSamples()),
+                u32(regs.color_target_mask.GetMask(0)), u32(state.num_layers),
+                u32(regs.depth_view.slice_start), u32(regs.depth_view.slice_max),
+                u32(dc.depth_enable), u32(dc.depth_write_enable), u32(dc.depth_func),
+                u32(dc.stencil_enable), u32(dc.stencil_ref_func), u32(sf.stencil_test_val),
+                u32(sf.stencil_op_val), u32(sf.stencil_mask), u32(sf.stencil_write_mask),
+                u32(sc.stencil_fail_front), u32(sc.stencil_zpass_front), u32(sc.stencil_zfail_front),
+                vp.xscale, vp.xoffset, vp.yscale, vp.yoffset, vp.zscale, vp.zoffset,
+                u32(regs.IsClipDisabled()));
+            FrameCapture::Note(note);
+        }
         if (const auto& bc = regs.blend_control[0]; bc.enable && regs.color_buffers[0]) {
             char note[128];
             std::snprintf(note, sizeof(note), "\n  blend ps %08x idx %u: src %u dst %u func %u z %u%u",
@@ -2145,10 +2183,21 @@ void Rasterizer::DispatchRecord(const ComputePipeline* pipeline) {
         const char* env = std::getenv("BB_FAST_CLEAR_CS");
         return !(env && env[0] == '0');
     }();
-    if (fast_clear_cs && cs.pgm_hash == 0x900ef98dull && cs.buffers.size() >= 3) {
+    if (fast_clear_cs && (cs.pgm_hash == 0x900ef98dull || cs.pgm_hash == 0x7179c471ull) &&
+        cs.buffers.size() >= 3) {
+        const Shader::BufferResource* dst_res = nullptr;
+        for (size_t bi = 2; bi < cs.buffers.size(); ++bi) {
+            if (cs.buffers[bi].is_written) {
+                dst_res = &cs.buffers[bi];
+                break;
+            }
+        }
+        if (!dst_res) {
+            dst_res = &cs.buffers[2];
+        }
         const auto b0 = cs.buffers[0].GetSharp(cs);
         const auto b1 = cs.buffers[1].GetSharp(cs);
-        const auto b2 = cs.buffers[2].GetSharp(cs);
+        const auto b2 = dst_res->GetSharp(cs);
         u32 s0_count = 0, s0_mask = 0xFFFFFFFFu;
         if (b0.base_address && memory->IsValidGpuMapping(b0.base_address, 8)) {
             std::memcpy(&s0_count, reinterpret_cast<const void*>(b0.base_address), 4);
@@ -2192,14 +2241,17 @@ void Rasterizer::DispatchRecord(const ComputePipeline* pipeline) {
                 auto& img = texture_cache.GetImage(img_id);
                 const auto fmt = img.info.pixel_format;
                 const bool is_rgba16f = (fmt == vk::Format::eR16G16B16A16Sfloat && s0_mask == 1u);
+                const bool is_rg32f   = (fmt == vk::Format::eR32G32Sfloat && s0_mask == 1u);
+                const bool is_rg16f   = (fmt == vk::Format::eR16G16Sfloat && s0_mask == 0u);
+                const bool is_r32f    = (fmt == vk::Format::eR32Sfloat && s0_mask == 0u);
                 const bool is_rgba8 =
                     (s0_mask == 0u) &&
                     (fmt == vk::Format::eR8G8B8A8Unorm ||
                      (fmt == vk::Format::eR8G8B8A8Srgb && (val0 == 0u || val0 == 0xFFFFFFFFu)));
                 if (img.info.guest_address == dst_addr && img.info.guest_size == bytes &&
                     !img.info.props.is_depth && img.info.num_samples == 1 &&
-                    (is_rgba16f || is_rgba8) && img.info.resources.levels == 1 &&
-                    img.info.resources.layers == 1) {
+                    (is_rgba16f || is_rg32f || is_rg16f || is_r32f || is_rgba8) &&
+                    img.info.resources.levels == 1 && img.info.resources.layers >= 1) {
                     vk::ClearColorValue clear{};
                     if (is_rgba16f) {
                         clear.float32 = std::array<float, 4>{
@@ -2207,6 +2259,27 @@ void Rasterizer::DispatchRecord(const ComputePipeline* pipeline) {
                             fp16_to_f32(u16(val0 >> 16)),
                             fp16_to_f32(u16(val1 & 0xFFFFu)),
                             fp16_to_f32(u16(val1 >> 16)),
+                        };
+                    } else if (is_rg32f) {
+                        clear.float32 = std::array<float, 4>{
+                            std::bit_cast<float>(val0),
+                            std::bit_cast<float>(val1),
+                            0.0f,
+                            1.0f,
+                        };
+                    } else if (is_rg16f) {
+                        clear.float32 = std::array<float, 4>{
+                            fp16_to_f32(u16(val0 & 0xFFFFu)),
+                            fp16_to_f32(u16(val0 >> 16)),
+                            0.0f,
+                            1.0f,
+                        };
+                    } else if (is_r32f) {
+                        clear.float32 = std::array<float, 4>{
+                            std::bit_cast<float>(val0),
+                            0.0f,
+                            0.0f,
+                            1.0f,
                         };
                     } else {
                         clear.float32 = std::array<float, 4>{
@@ -2226,9 +2299,11 @@ void Rasterizer::DispatchRecord(const ComputePipeline* pipeline) {
                     runtime.FlushBarriers();
                     img.scene_proxy = had_proxy;
                     const vk::Image vk_img = img.GetImage();
-                    const vk::ImageSubresourceRange range{vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1};
+                    const vk::ImageSubresourceRange range{
+                        vk::ImageAspectFlagBits::eColor, 0, 1, 0, img.info.resources.layers};
                     scheduler.Record([vk_img, clear, range](vk::CommandBuffer cmd) {
-                        cmd.clearColorImage(vk_img, vk::ImageLayout::eTransferDstOptimal, clear, range);
+                        cmd.clearColorImage(vk_img, vk::ImageLayout::eTransferDstOptimal, clear,
+                                            range);
                     });
                     if (had_proxy) {
                         scene_targets->OnNativeColorClear(img, clear);
@@ -3406,6 +3481,12 @@ void Rasterizer::BindBuffers(const Shader::Info& stage, const PreparedStage* pre
                     memory->IsValidGpuMapping(ring->address, 0)) {
                     camera_motion->OnConstants(reinterpret_cast<const float*>(ring->address));
                 }
+                if (FrameCapture::Active() && ring->address != 0 && ring->size != 0 &&
+                    memory->IsValidGpuMapping(ring->address, 0)) {
+                    FrameCapture::Buffer(stage.pgm_hash, binding.buffer, ring->address,
+                                         reinterpret_cast<const void*>(ring->address),
+                                         memory->ClampRangeSize(ring->address, ring->size));
+                }
                 push_data.AddOffset(binding.buffer, 0);
             }
             buffer_infos.emplace_back(constant_ring->Handle(), ring->offset, ring->size);
@@ -4151,19 +4232,24 @@ RenderState Rasterizer::BeginRenderingFull(const GraphicsPipeline* pipeline) {
     std::pair<vk::ImageView, vk::ImageLayout> original_color{};
     const auto& regs = Regs();
     const auto& key = pipeline->GetGraphicsKey();
+    const bool is_non_bb = !Game::Active() || Game::Active()->rhythm_60fps;
     if (std::popcount(key.mrt_mask & 0x7f) >= 5 && db_desc.first &&
         scene_targets->EligibleScene(texture_cache.GetImage(db_desc.first))) {
         scene_started = true;
-    } else if (!Game::Active() && scene_targets->Reduced()) {
-        // Generic/DIVA scene scaling: DIVA renders 3D & post-process to 1920x1088 / 960x544
-        // and shadow maps to 2048x2048, while writing final UI/present to 1920x1080 sRGB.
+    } else if (is_non_bb && scene_targets->Reduced()) {
+        // Generic/DIVA scene scaling: DIVA FTDX renders 3D & post-process to 1920x1088 / 960x544 / 2048x2048;
+        // DIVA X HD renders 3D & post-process to 1920x1120 / 960x560 / 1536x1536, while final UI is 1920x1080/1120 LDR.
         if (db_desc.first && scene_targets->Eligible(texture_cache.GetImage(db_desc.first))) {
             scene_started = true;
         } else if (cb_descs[0].first) {
             const auto& cb0 = texture_cache.GetImage(cb_descs[0].first);
-            if (((cb0.info.size.width == 1920 && cb0.info.size.height == 1088) ||
-                 (cb0.info.size.width == 960 && cb0.info.size.height == 544) ||
-                 (cb0.info.size.width == 2048 && cb0.info.size.height == 2048)) &&
+            if (((cb0.info.size.width == 1920 &&
+                  (cb0.info.size.height == 1088 || cb0.info.size.height == 1120)) ||
+                 (cb0.info.size.width == 960 &&
+                  (cb0.info.size.height == 544 || cb0.info.size.height == 560)) ||
+                 (cb0.info.size.width == 2048 && cb0.info.size.height == 2048) ||
+                 (cb0.info.size.width == 1536 && cb0.info.size.height == 1536) ||
+                 (cb0.info.size.width == 1024 && cb0.info.size.height == 1024)) &&
                 scene_targets->Eligible(cb0)) {
                 scene_started = true;
             }
@@ -4172,12 +4258,20 @@ RenderState Rasterizer::BeginRenderingFull(const GraphicsPipeline* pipeline) {
     // A proxy attachment cannot represent MSAA or a feedback loop that reads the
     // same image through the guest's native descriptor during this draw.
     bool reduced = scene_started && upscaler->RasterScaling() && key.num_samples == 1;
-    if (reduced && !Game::Active() && !db_desc.first && cb_descs[0].first) {
-        const auto& cb0 = texture_cache.GetImage(cb_descs[0].first);
-        if (cb0.info.size.height == 1080 &&
-            (cb0.info.pixel_format == vk::Format::eR8G8B8A8Srgb ||
-             cb0.info.pixel_format == vk::Format::eB8G8R8A8Srgb)) {
-            reduced = false; // Keep final 1920x1080 sRGB display/UI pass crisp at native resolution.
+    if (reduced && is_non_bb && !db_desc.first && cb_descs[0].first) {
+        static const bool native_ui = [] {
+            const char* env = std::getenv("BB_NATIVE_UI");
+            return env && env[0] == '1';
+        }();
+        if (native_ui) {
+            const auto& cb0 = texture_cache.GetImage(cb_descs[0].first);
+            if ((cb0.info.size.height == 1080 || cb0.info.size.height == 1120) &&
+                (cb0.info.pixel_format == vk::Format::eR8G8B8A8Srgb ||
+                 cb0.info.pixel_format == vk::Format::eB8G8R8A8Srgb ||
+                 cb0.info.pixel_format == vk::Format::eR8G8B8A8Unorm ||
+                 cb0.info.pixel_format == vk::Format::eB8G8R8A8Unorm)) {
+                reduced = false;
+            }
         }
     }
     // BB_SCENE_DEBUG=<file>: once the file exists, why the passes of one frame keep the
@@ -4236,14 +4330,14 @@ RenderState Rasterizer::BeginRenderingFull(const GraphicsPipeline* pipeline) {
     }
     if (reduced) {
         SceneResolution::Size frag_size = scene_targets->Size();
-        if (pass_size && !Game::Active()) {
+        if (pass_size && is_non_bb) {
             const u32 ref_w = cb_descs[0].first
                                   ? texture_cache.GetImage(cb_descs[0].first).info.size.width
                                   : (db_desc.first
                                          ? texture_cache.GetImage(db_desc.first).info.size.width
                                          : 1920u);
-            if (ref_w == 2048u && pass_size->width > 0) {
-                const u32 ratio = std::max(1u, 2048u / pass_size->width);
+            if ((ref_w == 2048u || ref_w == 1536u || ref_w == 1024u) && pass_size->width > 0) {
+                const u32 ratio = std::max(1u, ref_w / pass_size->width);
                 frag_size = {1920u / ratio, 1080u / ratio};
             }
         }
@@ -4485,8 +4579,9 @@ RenderState Rasterizer::BeginRenderingFull(const GraphicsPipeline* pipeline) {
         const u32 native_h = state.height;
         state.width = proxy.width;
         state.height = proxy.height;
-        if (!Game::Active() && native_w == 2048u && native_h == 2048u) {
-            target_scale = {float(proxy.width) / 2048.0f, float(proxy.height) / 2048.0f};
+        if (is_non_bb && native_w > 0 && native_h > 0) {
+            target_scale = {float(proxy.width) / float(native_w),
+                            float(proxy.height) / float(native_h)};
         } else {
             target_scale = {float(size.width) / 1920.0f, float(size.height) / 1080.0f};
         }
@@ -5218,8 +5313,12 @@ void Rasterizer::UpdateDepthStencilState() const {
     const auto& regs = Regs();
     auto& dynamic_state = scheduler.GetDynamicState();
 
+    static const bool dbg_depth_disable = [] {
+        const char* e = std::getenv("BB_DEPTH_DISABLE");
+        return e && e[0] == '1';
+    }();
     const auto depth_test_enabled =
-        regs.depth_control.depth_enable && regs.depth_buffer.DepthValid();
+        !dbg_depth_disable && regs.depth_control.depth_enable && regs.depth_buffer.DepthValid();
     dynamic_state.SetDepthTestEnabled(depth_test_enabled);
     if (depth_test_enabled) {
         dynamic_state.SetDepthWriteEnabled(regs.depth_control.depth_write_enable &&
@@ -5280,18 +5379,9 @@ void Rasterizer::UpdateDepthStencilState() const {
             regs.depth_control.backface_enable
                 ? uses_op_val(sc.stencil_fail_back, sc.stencil_zpass_back, sc.stencil_zfail_back)
                 : front_op;
-        const auto ref_conflict = [](AmdGpu::CompareFunc func, const AmdGpu::StencilRefMask& ref) {
-            return func != AmdGpu::CompareFunc::Always && func != AmdGpu::CompareFunc::Never &&
-                   ref.stencil_test_val != ref.stencil_op_val;
-        };
-        if ((front_op && ref_conflict(regs.depth_control.stencil_ref_func, front)) ||
-            (back_op && regs.depth_control.backface_enable &&
-             ref_conflict(regs.depth_control.stencil_bf_func, back))) {
-            LOG_WARNING(Render_Vulkan, "Stencil test requires test_val while ReplaceOp requires "
-                                       "op_val; the stencil test will use op_val");
-        }
-        dynamic_state.SetStencilReferences(front_op ? front.stencil_op_val : front.stencil_test_val,
-                                           back_op ? back.stencil_op_val : back.stencil_test_val);
+        const u8 f_ref = front_op ? front.stencil_op_val : front.stencil_test_val;
+        const u8 b_ref = back_op ? back.stencil_op_val : back.stencil_test_val;
+        dynamic_state.SetStencilReferences(f_ref, b_ref);
         dynamic_state.SetStencilWriteMasks(!stencil_clear ? front.stencil_write_mask : 0U,
                                            !stencil_clear ? back.stencil_write_mask : 0U);
         dynamic_state.SetStencilCompareMasks(front.stencil_mask, back.stencil_mask);

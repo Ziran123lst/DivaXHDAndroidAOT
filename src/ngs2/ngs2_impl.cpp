@@ -418,13 +418,18 @@ void QueryBuffer(OrbisNgs2ContextBufferInfo& buffer, size_t size) {
     std::ranges::fill(buffer.reserved, 0);
 }
 
+static inline s32 InvokeGuestBufferHandler(auto fn, OrbisNgs2ContextBufferInfo* info) {
+    const uint64_t arg = reinterpret_cast<uint64_t>(info);
+    return static_cast<s32>(guest_cpu_call(reinterpret_cast<uintptr_t>(fn), 1, &arg));
+}
+
 struct ReleasedBuffer {
     OrbisNgs2ContextBufferInfo buffer;
     OrbisNgs2BufferFreeHandler freeHandler;
 
     void Release(OrbisNgs2ContextBufferInfo* outInfo = nullptr) {
         if (freeHandler) {
-            freeHandler(&buffer);
+            InvokeGuestBufferHandler(freeHandler, &buffer);
         }
 
         if (outInfo) {
@@ -511,7 +516,8 @@ s32 CreateRack(const std::shared_ptr<System>& system, const RackConfig& config,
         BufferArena arena{buffer};
         rack->info = arena.Allocate<OrbisNgs2RackInfo>();
         rack->voices = arena.Allocate<Voice>(config.option.maxVoices);
-        if (config.type == RackType::Sampler || config.type == RackType::Mastering) {
+        if (config.type == RackType::Sampler || config.type == RackType::Effect ||
+            config.type == RackType::Mastering) {
             rack->runtime.resize(config.option.maxVoices);
             for (u32 i = 0; i < config.option.maxVoices; ++i) {
                 rack->runtime[i].ports.assign(config.option.maxPorts, VoicePort{});
@@ -785,6 +791,42 @@ s32 ApplyVoiceParam(const HandleEntry& entry, const OrbisNgs2VoiceParamHeader& h
         runtime.sampler.SetPitch(ParamAs<OrbisNgs2SamplerVoicePitchParam>(header).ratio);
         return ORBIS_OK;
     }
+    case VoiceParamId::SubmixerSetup: {
+        if (rack.config.id != RackId::Submixer) {
+            return ORBIS_NGS2_ERROR_INVALID_VOICE_CONTROL_ID;
+        }
+        if (!sizeIs(sizeof(OrbisNgs2SubmixerVoiceSetupParam))) {
+            return ORBIS_NGS2_ERROR_INVALID_VOICE_CONTROL_SIZE;
+        }
+        const auto& sp = ParamAs<OrbisNgs2SubmixerVoiceSetupParam>(header);
+        const auto result = runtime.mastering.Setup(sp.numIoChannels ? sp.numIoChannels : 2u);
+        if (result >= 0) {
+            if (runtime.ports.size() != rack.config.option.maxPorts ||
+                runtime.matrices.size() != rack.config.option.maxMatrices) {
+                ResetVoicePorts(rack, runtime);
+            }
+            state |= StateFlagInUse;
+        }
+        return result;
+    }
+    case VoiceParamId::ReverbSetup: {
+        if (rack.config.id != RackId::Reverb) {
+            return ORBIS_NGS2_ERROR_INVALID_VOICE_CONTROL_ID;
+        }
+        if (!sizeIs(sizeof(OrbisNgs2ReverbVoiceSetupParam))) {
+            return ORBIS_NGS2_ERROR_INVALID_VOICE_CONTROL_SIZE;
+        }
+        const auto& rp = ParamAs<OrbisNgs2ReverbVoiceSetupParam>(header);
+        const auto result = runtime.mastering.Setup(rp.numInputChannels ? rp.numInputChannels : 2u);
+        if (result >= 0) {
+            if (runtime.ports.size() != rack.config.option.maxPorts ||
+                runtime.matrices.size() != rack.config.option.maxMatrices) {
+                ResetVoicePorts(rack, runtime);
+            }
+            state |= StateFlagInUse;
+        }
+        return result;
+    }
     case VoiceParamId::MasteringSetup: {
         if (rack.config.id != RackId::Mastering) {
             return ORBIS_NGS2_ERROR_INVALID_VOICE_CONTROL_ID;
@@ -822,6 +864,7 @@ s32 ApplyVoiceParam(const HandleEntry& entry, const OrbisNgs2VoiceParamHeader& h
     default: {
         const u32 family = header.id & 0xF0000000;
         if ((family == 0x10000000 && rack.config.id == RackId::Sampler) ||
+            (family == 0x20000000 && rack.config.type == RackType::Effect) ||
             (family == 0x30000000 && rack.config.id == RackId::Mastering)) {
             static u32 s_unimpl_logs = 0;
             if (s_unimpl_logs++ < 24) {
@@ -837,6 +880,7 @@ s32 ApplyVoiceParam(const HandleEntry& entry, const OrbisNgs2VoiceParamHeader& h
 
 void RenderSystem(System& system, std::span<const OrbisNgs2RenderBufferInfo> buffers, u32 grain) {
     std::vector<std::shared_ptr<Rack>> samplerRacks;
+    std::vector<std::shared_ptr<Rack>> effectRacks;
     std::vector<std::shared_ptr<Rack>> masteringRacks;
     for (const auto handle : system.racks) {
         const auto entry = FindHandle(handle, HandleType::Rack);
@@ -845,11 +889,20 @@ void RenderSystem(System& system, std::span<const OrbisNgs2RenderBufferInfo> buf
         }
         if (entry.rack->config.id == RackId::Sampler) {
             samplerRacks.push_back(entry.rack);
+        } else if (entry.rack->config.type == RackType::Effect) {
+            effectRacks.push_back(entry.rack);
         } else if (entry.rack->config.id == RackId::Mastering) {
             masteringRacks.push_back(entry.rack);
         }
     }
 
+    for (const auto& rack : effectRacks) {
+        for (auto& runtime : rack->runtime) {
+            if (runtime.mastering.IsSetup()) {
+                runtime.mastering.BeginGrain(grain);
+            }
+        }
+    }
     for (const auto& rack : masteringRacks) {
         for (auto& runtime : rack->runtime) {
             if (runtime.mastering.IsSetup()) {
@@ -857,6 +910,36 @@ void RenderSystem(System& system, std::span<const OrbisNgs2RenderBufferInfo> buf
             }
         }
     }
+
+    auto routePorts = [&](VoiceRuntime& srcRuntime, std::span<const float> srcPcm, u32 srcCh,
+                          bool allowEffectDest, bool allowMasterDest) {
+        for (auto& port : srcRuntime.ports) {
+            if (!port.destHandle) {
+                continue;
+            }
+            const auto dest = FindHandle(port.destHandle, HandleType::Voice);
+            if (!dest.rack) {
+                continue;
+            }
+            const bool isEff = dest.rack->config.type == RackType::Effect;
+            const bool isMaster = dest.rack->config.id == RackId::Mastering;
+            if ((isEff && !allowEffectDest) || (isMaster && !allowMasterDest) ||
+                (!isEff && !isMaster)) {
+                continue;
+            }
+            auto& target = dest.rack->runtime[dest.voiceIndex].mastering;
+            if (!target.IsSetup()) {
+                continue;
+            }
+            std::span<const float> matrix;
+            if (port.matrixId >= 0 &&
+                static_cast<size_t>(port.matrixId) < srcRuntime.matrices.size()) {
+                matrix = srcRuntime.matrices[port.matrixId];
+            }
+            target.Mix(srcPcm, srcCh, grain, port.volume, matrix, port.smoothedVolume);
+            port.smoothedVolume = port.volume;
+        }
+    };
 
     std::vector<float> voiceOutput;
     // Waveform-block-complete callbacks are deferred until after all racks have
@@ -890,28 +973,27 @@ void RenderSystem(System& system, std::span<const OrbisNgs2RenderBufferInfo> buf
                 sampler.TakeFinishedBlocks(); // drain, no handler registered
             }
 
-            for (auto& port : runtime.ports) {
-                if (!port.destHandle) {
-                    continue;
-                }
-                const auto dest = FindHandle(port.destHandle, HandleType::Voice);
-                if (!dest.rack || dest.rack->config.id != RackId::Mastering) {
-                    continue;
-                }
-                auto& mastering = dest.rack->runtime[dest.voiceIndex].mastering;
-                if (!mastering.IsSetup()) {
-                    continue;
-                }
+            routePorts(runtime, voiceOutput, channels, true, true);
+        }
+    }
 
-                std::span<const float> matrix;
-                if (port.matrixId >= 0 &&
-                    static_cast<size_t>(port.matrixId) < runtime.matrices.size()) {
-                    matrix = runtime.matrices[port.matrixId];
-                }
-                mastering.Mix(voiceOutput, channels, grain, port.volume, matrix,
-                              port.smoothedVolume);
-                port.smoothedVolume = port.volume;
+    // Pass 1: Effect -> Effect (e.g. Submixer -> Reverb); Pass 2: Effect -> Mastering
+    for (const auto& rack : effectRacks) {
+        for (auto& runtime : rack->runtime) {
+            if (!runtime.mastering.IsSetup() || !runtime.mastering.playing) {
+                continue;
             }
+            routePorts(runtime, runtime.mastering.Input(), runtime.mastering.NumInputChannels(),
+                       true, false);
+        }
+    }
+    for (const auto& rack : effectRacks) {
+        for (auto& runtime : rack->runtime) {
+            if (!runtime.mastering.IsSetup() || !runtime.mastering.playing) {
+                continue;
+            }
+            routePorts(runtime, runtime.mastering.Input(), runtime.mastering.NumInputChannels(),
+                       false, true);
         }
     }
 
@@ -935,6 +1017,23 @@ void RenderSystem(System& system, std::span<const OrbisNgs2RenderBufferInfo> buf
             }
             written[outIdx] = true;
         }
+    }
+
+    // DIVA X HD routes UI/SFX to Mastering Voice 0 (buffers[0]) and copyrighted PV/BGM songs to
+    // Mastering Voice 1 (buffers[1]), while only submitting buffers[0] to sceAudio3dBedWrite.
+    // Mix buffers[1] into buffers[0] in float before conversion so PV songs play in sample-exact
+    // lockstep alongside SFX.
+    if (buffers.size() >= 2 && written[1] && !output[1].empty() &&
+        buffers[0].numChannels == buffers[1].numChannels &&
+        buffers[0].waveformType == buffers[1].waveformType) {
+        if (output[0].empty()) {
+            output[0].assign(output[1].size(), 0.0f);
+        }
+        const size_t n = std::min(output[0].size(), output[1].size());
+        for (size_t k = 0; k < n; ++k) {
+            output[0][k] += output[1][k];
+        }
+        written[0] = true;
     }
 
     for (size_t i = 0; i < buffers.size(); ++i) {
@@ -1015,7 +1114,7 @@ s32 SystemCreateWithAllocator(const OrbisNgs2SystemOption* option,
     OrbisNgs2ContextBufferInfo buffer{};
     QueryBuffer(buffer, SystemBufferSize(normalized));
     buffer.userData = callbacks.userData;
-    result = callbacks.allocHandler(&buffer);
+    result = InvokeGuestBufferHandler(callbacks.allocHandler, &buffer);
     if (result < 0) {
         return result;
     }
@@ -1026,7 +1125,7 @@ s32 SystemCreateWithAllocator(const OrbisNgs2SystemOption* option,
     }
 
     if (result < 0 && callbacks.freeHandler) {
-        callbacks.freeHandler(&buffer);
+        InvokeGuestBufferHandler(callbacks.freeHandler, &buffer);
     }
 
     return result;
@@ -1123,7 +1222,7 @@ s32 RackCreateWithAllocator(OrbisNgs2Handle systemHandle, u32 rackId,
     OrbisNgs2ContextBufferInfo buffer{};
     QueryBuffer(buffer, RackBufferSize(config));
     buffer.userData = callbacks.userData;
-    result = callbacks.allocHandler(&buffer);
+    result = InvokeGuestBufferHandler(callbacks.allocHandler, &buffer);
     if (result < 0) {
         return result;
     }
@@ -1137,7 +1236,7 @@ s32 RackCreateWithAllocator(OrbisNgs2Handle systemHandle, u32 rackId,
     }
 
     if (result < 0 && callbacks.freeHandler) {
-        callbacks.freeHandler(&buffer);
+        InvokeGuestBufferHandler(callbacks.freeHandler, &buffer);
     }
 
     return result;

@@ -75,50 +75,102 @@ static bool IsDivaShadowTarget(const VideoCore::ImageInfo& i, SceneResolution::S
         const char* env = std::getenv("BB_SCALE_SHADOWS");
         return env && env[0] == '1';
     }();
-    return scale_shadows && !Game::Active() && scene.width < 1920 &&
-           i.size.width == 2048 && i.size.height == 2048;
+    const bool is_non_bb = !Game::Active() || Game::Active()->rhythm_60fps;
+    return scale_shadows && is_non_bb && scene.width < 1920 &&
+           ((i.size.width == 2048 && i.size.height == 2048) ||
+            (i.size.width == 1536 && i.size.height == 1536) ||
+            (i.size.width == 1024 && i.size.height == 1024) ||
+            (i.size.width == 512 && i.size.height == 512 &&
+             i.pixel_format == vk::Format::eR16Sfloat));
+}
+static bool IsDivaBloomTarget(const VideoCore::ImageInfo& i, SceneResolution::Size scene) {
+    const bool is_non_bb = !Game::Active() || Game::Active()->rhythm_60fps;
+    return is_non_bb && scene.width < 1920 && i.size.width == 672 && i.size.height == 392 &&
+           i.resources.layers == 1;
+}
+static bool IsDivaEnvMapTarget(const VideoCore::ImageInfo& i, SceneResolution::Size scene) {
+    const bool is_non_bb = !Game::Active() || Game::Active()->rhythm_60fps;
+    return is_non_bb && scene.width < 1920 && !i.props.is_depth && i.resources.layers == 1 &&
+           ((i.size.width == 2048 && i.size.height == 1024) ||
+            (i.size.width == 1024 && i.size.height == 512));
 }
 // 1 for the scene size, 2 for half resolution (the game's post-processing chain), else 0.
 // Half resolution needs a scene size that halves exactly: the proxy keeps the scene's factor,
 // so the shaders' FragCoord conversion (1920 / scene width) stays correct for it.
 static u32 SizeDivisor(const VideoCore::ImageInfo& i, SceneResolution::Size scene) {
-    if (i.size.width == 1920 && (i.size.height == 1080 || i.size.height == 1088)) return 1;
-    if (i.size.width == 960 && (i.size.height == 540 || i.size.height == 544) &&
+    if (i.size.width == 1920 &&
+        (i.size.height == 1080 || i.size.height == 1088 || i.size.height == 1120))
+        return 1;
+    if (i.size.width == 960 &&
+        (i.size.height == 540 || i.size.height == 544 || i.size.height == 560) &&
         scene.width % 2 == 0 && scene.height % 2 == 0 &&
         !BbToggle::Disabled(BbToggle::SceneHalfRes)) {
         return 2;
     }
-    if (IsDivaShadowTarget(i, scene)) return 1;
+    if (IsDivaShadowTarget(i, scene) || IsDivaBloomTarget(i, scene) ||
+        IsDivaEnvMapTarget(i, scene))
+        return 1;
     return 0;
 }
 bool SceneTargets::Eligible(const VideoCore::Image& image) const {
     const auto& i = image.info;
     const u32 div = SizeDivisor(i, size);
-    if (!div || i.size.depth != 1 || i.resources.layers != 1 || i.num_samples != 1 ||
+    const bool is_non_bb = !Game::Active() || Game::Active()->rhythm_60fps;
+    const bool valid_layers =
+        i.resources.layers == 1 ||
+        (is_non_bb && i.resources.layers == 4 && i.size.width == 1920 &&
+         i.size.height == 1120);
+    if (!div || i.size.depth != 1 || !valid_layers || i.num_samples != 1 ||
         i.props.is_block || !image.backing || image.backing->num_samples != 1) {
         return false;
     }
     if (i.resources.levels != 1) {
-        // Mip chains (the bloom pyramid at half resolution): one blitted proxy per level.
-        return div == 2 && i.resources.levels <= 16 && !i.props.is_depth &&
-               Blittable(image.backing->image.image_ci.format);
+        // Mip chains (the bloom pyramid at half resolution, or DIVA X HD 2048x1024 envmap pyramid).
+        return (div == 2 || IsDivaEnvMapTarget(i, size)) && i.resources.levels <= 16 &&
+               !i.props.is_depth && Blittable(image.backing->image.image_ci.format);
     }
     return Blittable(image.backing->image.image_ci.format) || ShaderResampled(image);
 }
 bool SceneTargets::EligibleScene(const VideoCore::Image& image) const {
     return image.info.size.width == 1920 &&
-           (image.info.size.height == 1080 || image.info.size.height == 1088) &&
+           (image.info.size.height == 1080 || image.info.size.height == 1088 ||
+            image.info.size.height == 1120) &&
            Eligible(image);
 }
 SceneResolution::Size SceneTargets::ProxySize(const VideoCore::Image& image, u32 level) const {
     if (IsDivaShadowTarget(image.info, size)) {
-        const u32 shadow_dim = size.width <= 640 ? 512u : 1024u;
+        const u32 shadow_dim = (image.info.size.width == 512)
+                                   ? 256u
+                                   : (image.info.size.width == 1024)
+                                         ? 512u
+                                         : (image.info.size.width == 1536)
+                                               ? (size.width <= 960 ? 512u : 768u)
+                                               : (size.width <= 640 ? 512u : 1024u);
         return {std::max(1u, shadow_dim >> level), std::max(1u, shadow_dim >> level)};
     }
+    if (IsDivaBloomTarget(image.info, size)) {
+        // Scale 672x392 bloom blur chain proportionally with 16-px UBWC alignment (448x256 @ 720p, 336x192 @ 540p).
+        const u32 bw = (size.width <= 960u) ? 336u : 448u;
+        const u32 bh = (size.width <= 960u) ? 192u : 256u;
+        return {std::max(1u, bw >> level), std::max(1u, bh >> level)};
+    }
+    if (IsDivaEnvMapTarget(image.info, size)) {
+        // Halve 2048x1024 / 1024x512 FP16 stage reflection blur pyramid (4x fewer pixels).
+        const u32 ew = image.info.size.width / 2u;
+        const u32 eh = image.info.size.height / 2u;
+        return {std::max(1u, ew >> level), std::max(1u, eh >> level)};
+    }
     const u32 div = std::max(1u, SizeDivisor(image.info, size));
+    // Snap non-UBWC-aligned preset widths (e.g. 1130 -> 1152, 636 -> 648) so Adreno UBWC
+    // stays active on every scaled render target (1280x752, 1152x672, 960x560).
+    const u32 base_w = (size.width == 1130u) ? 1152u : size.width;
+    const u32 base_h_1080 = (size.width == 1130u) ? 648u : size.height;
     const bool aligned1088 = (image.info.size.height == 1088 || image.info.size.height == 544);
-    const u32 base_h = aligned1088 ? ((size.height * 1088u + 540u) / 1080u) : size.height;
-    return {std::max(1u, size.width / div >> level), std::max(1u, base_h / div >> level)};
+    const bool aligned1120 = (image.info.size.height == 1120 || image.info.size.height == 560);
+    const u32 base_h = aligned1120
+                           ? ((((base_h_1080 * 1120u + 540u) / 1080u) + 15u) & ~15u)
+                           : (aligned1088 ? ((base_h_1080 * 1088u + 540u) / 1080u) : base_h_1080);
+    return {std::max(1u, base_w / div >> level), std::max(1u, base_h / div >> level)};
 }
 bool SceneTargets::SetSize(SceneResolution::Size next) {
     if (next == size) return false;
@@ -482,6 +534,7 @@ SceneTargets::Entry& SceneTargets::Get(VideoCore::ImageId id, u32 level) {
         const auto proxy = ProxySize(original, level);
         ci.extent = vk::Extent3D{proxy.width, proxy.height, 1};
         ci.mipLevels = 1;
+        ci.arrayLayers = 1;
         entry->image.Create(ci);
         tracked.insert(original.image_uid);
     }
@@ -545,6 +598,10 @@ vk::ImageLayout SceneTargets::PrepareSample(const VideoCore::Image& image, u32 l
 }
 std::optional<SceneTargets::Target> SceneTargets::SampleProxy(
     const VideoCore::Image& image, const VideoCore::ImageViewInfo& info) {
+    if (info.range.base.layer != 0 || info.range.extent.layers != 1 ||
+        info.type != AmdGpu::ImageType::Color2D) {
+        return std::nullopt;
+    }
     const u32 level = info.range.base.level;
     if (!ProxyCurrent(image, level, info.range.extent.levels)) {
         return std::nullopt;

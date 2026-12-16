@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""
+Hatsune Miku: Project DIVA X HD (CUSA02908) Save Data Unlocker (`savefile01`).
+
+Unlocks all Modules (服装模组), Accessories (饰品), Songs & Difficulties (全歌曲与全难度含 EXTREME),
+Areas/Clouds (全云区), Quests (全地区任务与特殊任务), Events (全事件任务), Home Room Menu items,
+Stage/Concert items, and Free Play mode directly in the unencrypted `LGM0`/`PRM0`/`FLAG` chunk.
+
+All FLAG bit ranges are reverse-engineered directly from CUSA02908 `eboot.bin` (`GetFlag=0x460ee0`,
+`SetFlag=0x460f20`, flag ID = 1,000,000 + bit_index) and cross-verified against live saves.
+
+Usage:
+    python3 tools/divax_save_unlock.py <path/to/savefile01> [--backup <path>] [--dry-run]
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import struct
+import sys
+from pathlib import Path
+
+# Verified FLAG bit ranges (inclusive start, exclusive end) from CUSA02908 eboot.bin:
+# NOTE: Inverted flags (getter uses `xorb $1, %al`, such as NEW badges at 8841/9041/21259/23259/
+# 24459/24658/25008/25948/29952/46436/20258) are intentionally NOT touched so UI badges stay sane.
+UNLOCK_RANGES: list[tuple[str, int, int]] = [
+    # Song charts: EASY / NORMAL / HARD / EXTREME for all 30 songs (+ extra/DLC slots)
+    ("song_charts_unlocked", 256, 1106),      # FLAG[255 + 1..850]  (0x47390b)
+    ("song_charts_seen", 1106, 1956),         # FLAG[1105 + 1..850] (0x47396b)
+
+    # All 30 songs (24 regular + 6 medleys + DLC slots, 1..99)
+    ("songs_unlocked", 8642, 8741),           # FLAG[8641 + 1..99]  (0x46ef0b)
+    ("songs_available", 8742, 8841),          # FLAG[8741 + 1..99]  (0x46ef6b)
+    ("songs_seen", 8942, 9041),               # FLAG[8941 + 1..99]  (0x46f18b)
+    ("songs_freeplay", 46336, 46435),         # FLAG[46335 + 1..99] (0x46efcb)
+
+    # All Modules / Costumes (衣服/模组, 500 slots: 0..499)
+    ("modules_owned", 20259, 20759),          # FLAG[20259 + 0..499] (0x4818ef)
+    ("modules_seen", 20759, 21259),           # FLAG[20759 + 0..499] (0x48194a)
+
+    # All Accessories (饰品, 500 slots: 0..499)
+    ("accessories_owned", 22259, 22759),      # FLAG[22259 + 0..499] (0x48271f)
+    ("accessories_seen", 22759, 23259),       # FLAG[22759 + 0..499] (0x482777)
+
+    # Stage / Concert items & room gifts (non-inverted owned/seen pairs)
+    ("stages_unlocked", 24259, 24359),        # FLAG[24259 + 0..99]  (0x471360)
+    ("stages_seen", 24359, 24459),            # FLAG[24359 + 0..99]  (0x4713c0)
+    ("room_themes_owned", 24560, 24608),      # FLAG[24559 + 1..48]  (0x483543)
+    ("room_themes_seen", 24609, 24658),       # FLAG[24608 + 1..49]  (0x4835a3)
+    ("concert_effects_owned", 25259, 25408),  # FLAG[25258 + 1..149] (0x483fc5)
+    ("concert_effects_seen", 25409, 25558),   # FLAG[25408 + 1..149] (0x4840f5)
+
+    # All Areas / Clouds (Neutral, Cute, Cool, Beauty, Chaos, Final, 1..120)
+    ("areas_unlocked", 25709, 25829),         # FLAG[25708 + 1..120] (0x464db3)
+    ("areas_available", 25829, 25949),        # FLAG[25828 + 1..120] (0x464e13)
+
+    # All Quests (地区任务 / 特殊任务 / 进阶任务, 1..1024)
+    ("quests_unlocked", 26069, 27093),        # FLAG[26068 + 1..1024] (0x465bbe)
+    ("quests_selectable", 27093, 28117),      # FLAG[27092 + 1..1024] (0x465cde)
+
+    # All Events & Live/Festival Quests (事件任务)
+    ("events_unlocked", 29490, 29540),        # FLAG[29489 + 1..50]  (0x46b9e3)
+    ("events_seen", 29540, 29590),            # FLAG[29539 + 1..50]  (0x46ba43)
+    ("festival_unlocked", 29590, 29670),      # FLAG[29589 + 1..80]  (0x46712d)
+    ("festival_seen", 29670, 29750),          # FLAG[29669 + 1..80]  (0x46725d)
+
+    # All 7 Home Room Menu items (地區任務/事件任務/禮物/更換樣式/後台準備/確認親密度/相簿)
+    ("home_menu_unlocked", 29830, 29837),     # FLAG[29830 + 0..6]   (0x46a913)
+    ("home_menu_seen", 29837, 29844),         # FLAG[29837 + 0..6]   (0x46a953)
+
+    # Free Play / Concert Editor global mode unlock
+    ("freeplay_mode_flag", 29954, 29955),     # FLAG[29954]          (0x46dffd)
+]
+
+
+def find_flag_chunk(buf: bytes) -> tuple[int, int]:
+    """Locate the `FLAG` section payload inside an `LGM0`/`PRM0` DIVA X HD savefile."""
+    if len(buf) < 0x60 or buf[0:4] != b"LGM0":
+        raise ValueError("Invalid savefile: missing LGM0 header")
+    if buf[0x20:0x24] != b"PRM0":
+        raise ValueError("Invalid savefile: missing PRM0 container at 0x20")
+
+    off = 0x40
+    while off + 0x20 <= len(buf):
+        magic, sec_sz, hdr_sz, _flags, _depth, data_sz = struct.unpack_from("<4sIIIII", buf, off)
+        if magic == b"EOFC":
+            break
+        if magic == b"FLAG":
+            data_off = off + hdr_sz
+            if data_off + data_sz > len(buf):
+                raise ValueError("FLAG chunk exceeds file size")
+            return data_off, data_sz
+        if hdr_sz < 0x20 or sec_sz == 0:
+            break
+        off += hdr_sz + sec_sz
+    raise ValueError("FLAG chunk not found in savefile")
+
+
+def unlock_save(
+    save_path: Path,
+    backup_path: Path | None = None,
+    *,
+    mark_quests_cleared: bool = False,
+    dry_run: bool = False,
+) -> dict[str, int]:
+    raw = bytearray(save_path.read_bytes())
+    data_off, data_sz = find_flag_chunk(raw)
+    max_bits = data_sz * 8
+
+    ranges = list(UNLOCK_RANGES)
+    if mark_quests_cleared:
+        ranges.append(("quests_cleared", 28117, 29141))
+
+    before_bits = sum(bin(b).count("1") for b in raw[data_off : data_off + data_sz])
+    stats: dict[str, int] = {}
+
+    for name, start, end in ranges:
+        if end > max_bits:
+            raise ValueError(f"Range {name} ({start}..{end}) exceeds FLAG bit capacity ({max_bits})")
+        newly_set = 0
+        for bit in range(start, end):
+            byte_idx = data_off + (bit >> 3)
+            mask = 1 << (bit & 7)
+            if not (raw[byte_idx] & mask):
+                raw[byte_idx] |= mask
+                newly_set += 1
+        stats[name] = newly_set
+
+    after_bits = sum(bin(b).count("1") for b in raw[data_off : data_off + data_sz])
+
+    if not dry_run:
+        if backup_path is not None:
+            backup_path.parent.mkdir(parents=True, exist_ok=True)
+            if not backup_path.exists():
+                shutil.copy2(save_path, backup_path)
+        tmp_path = save_path.with_suffix(save_path.suffix + ".tmp")
+        tmp_path.write_bytes(raw)
+        os.replace(tmp_path, save_path)
+
+    stats["_before_total_bits"] = before_bits
+    stats["_after_total_bits"] = after_bits
+    return stats
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Unlock all modules, accessories, songs, areas, quests, and events in DIVA X HD savefile01."
+    )
+    parser.add_argument("savefile", type=Path, help="Path to savefile01")
+    parser.add_argument(
+        "--backup",
+        type=Path,
+        default=None,
+        help="Backup path for original savefile01 (recommended: OUTSIDE savedata0/)",
+    )
+    parser.add_argument(
+        "--mark-quests-cleared",
+        action="store_true",
+        help="Also mark all quests as cleared (default: keep uncleared so they remain playable)",
+    )
+    parser.add_argument("--dry-run", action="store_true", help="Inspect changes without writing")
+    args = parser.parse_args()
+
+    if not args.savefile.is_file():
+        print(f"ERROR: savefile not found: {args.savefile}", file=sys.stderr)
+        return 1
+
+    stats = unlock_save(
+        args.savefile,
+        args.backup,
+        mark_quests_cleared=args.mark_quests_cleared,
+        dry_run=args.dry_run,
+    )
+    before = stats.pop("_before_total_bits")
+    after = stats.pop("_after_total_bits")
+    mode = "DRY-RUN" if args.dry_run else "APPLIED"
+    print(f"[{mode}] {args.savefile}")
+    if args.backup and not args.dry_run:
+        print(f"  Backup: {args.backup}")
+    print(f"  FLAG set bits: {before} -> {after} (+{after - before})")
+    for k, v in stats.items():
+        if v:
+            print(f"    + {k}: {v} bits")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

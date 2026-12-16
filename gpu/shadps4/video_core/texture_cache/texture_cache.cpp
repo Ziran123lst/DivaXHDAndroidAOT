@@ -123,7 +123,10 @@ void TextureCache::ProcessDownloadImages() {
     std::unique_lock lk{download_images_mutex};
     downloads_queued.store(false, std::memory_order_relaxed);
     for (const ImageId image_id : download_images) {
-        DownloadImageMemory(image_id, true);
+        const auto& info = slot_images[image_id].info;
+        const bool tiny_async =
+            !readback_linear_images && info.size.width <= 16 && info.size.height <= 16;
+        DownloadImageMemory(image_id, !tiny_async);
     }
     download_images.clear();
 }
@@ -943,7 +946,8 @@ ImageView& TextureCache::FindTexture(ImageId image_id, const ImageDesc& desc, Vi
         image.flags |= ImageFlagBits::GpuModified;
         image.gpu_write_tick = scheduler.CurrentTick();
         image.NoteGpuWritten();
-        if (readback_linear_images && (!image.info.props.is_tiled || image.info.size.width <= 8) &&
+        const bool tiny_readback = image.info.size.width <= 16 && image.info.size.height <= 16;
+        if ((tiny_readback || (readback_linear_images && !image.info.props.is_tiled)) &&
             image.info.guest_address != 0) {
             std::unique_lock lk{download_images_mutex};
             download_images.emplace(image_id);
@@ -978,7 +982,9 @@ ImageView& TextureCache::FindRenderTarget(ImageId image_id, const ImageDesc& des
     image.flags |= ImageFlagBits::GpuModified;
     image.gpu_write_tick = scheduler.CurrentTick();
     image.NoteGpuWritten();
-    if (readback_linear_images && (!image.info.props.is_tiled || image.info.size.width <= 8)) {
+    const bool tiny_readback = image.info.size.width <= 16 && image.info.size.height <= 16;
+    if ((tiny_readback || (readback_linear_images && !image.info.props.is_tiled)) &&
+        image.info.guest_address != 0) {
         std::unique_lock lk{download_images_mutex};
         download_images.emplace(image_id);
         downloads_queued.store(true, std::memory_order_release);

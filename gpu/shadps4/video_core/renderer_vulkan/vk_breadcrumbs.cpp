@@ -128,7 +128,8 @@ void Init(const Instance& instance) {
     // bbport: on non-Bloodborne mobile titles (Project DIVA FT), default breadcrumbs off to
     // avoid ~400 per-draw VK_AMD_buffer_marker BOTTOM_OF_PIPE writes on Turnip; set
     // BB_BREADCRUMBS=1 to re-enable for hang debugging.
-    if ((env && env[0] == '0') || (!Game::Active() && !(env && env[0] == '1'))) {
+    const bool is_non_bb = !Game::Active() || Game::Active()->rhythm_60fps;
+    if ((env && env[0] == '0') || (is_non_bb && !(env && env[0] == '1'))) {
         return;
     }
     if (!instance.IsBufferMarkerSupported()) {

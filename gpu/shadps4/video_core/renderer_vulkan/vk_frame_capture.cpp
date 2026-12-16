@@ -18,7 +18,7 @@ namespace {
 struct Target {
     VAddr address{};
     vk::Format format{};
-    u32 width{}, height{};
+    u32 width{}, height{}, layers{}, samples{};
     bool operator==(const Target&) const = default;
 };
 
@@ -57,14 +57,16 @@ std::array<std::atomic<VAddr>, 16> display_list{};
 std::atomic<u32> display_count{0};
 
 Target ToTarget(const VideoCore::ImageInfo& info) {
-    return {info.guest_address, info.pixel_format, info.size.width, info.size.height};
+    return {info.guest_address, info.pixel_format, info.size.width, info.size.height,
+            info.resources.layers, info.num_samples};
 }
 
 std::string Describe(const Target& t) {
     if (!t.address) {
         return "-";
     }
-    return std::format("{:#x} {} {}x{}", t.address, vk::to_string(t.format), t.width, t.height);
+    return std::format("{:#x} {} {}x{}x{} ({}x)", t.address, vk::to_string(t.format), t.width,
+                       t.height, t.layers, t.samples);
 }
 
 void AddSampled(Entry& entry) {

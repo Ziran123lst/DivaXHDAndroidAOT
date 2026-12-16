@@ -127,8 +127,9 @@ Scheduler::Scheduler(const Instance& instance, bool threaded_recording)
     // direct recording unless BB_VK_RECORD_THREAD=1 or BB_VK_RECORD_THREADS>=1 is requested.
     const char* env = std::getenv("BB_VK_RECORD_THREAD");
     const char* env_threads = std::getenv("BB_VK_RECORD_THREADS");
+    const bool is_non_bb = !Game::Active() || Game::Active()->rhythm_60fps;
     const bool diva_default_direct =
-        !Game::Active() && !(env && env[0] == '1') && !(env_threads && std::atoi(env_threads) > 0);
+        is_non_bb && !(env && env[0] == '1') && !(env_threads && std::atoi(env_threads) > 0);
     if (threaded_recording && !(env && env[0] == '0') && !diva_default_direct) {
         record_chunk = AcquireChunk();
         ordered_chunk = AcquireChunk();

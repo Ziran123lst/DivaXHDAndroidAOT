@@ -55,9 +55,10 @@ ObjectMotion::ObjectMotion(const Instance& instance_, Scheduler& scheduler_)
     // Pipeline selection limits the extra attachment and vertex stores to likely
     // animated draws. A setting or environment override can still disable the path.
     const char* om_env = std::getenv("BB_OBJECT_MOTION");
+    const bool is_non_bb = !Game::Active() || Game::Active()->rhythm_60fps;
     if (!BbSettings::Get().object_motion ||
         BbSettings::Get().upscaler == BbSettings::UpscalerOff ||
-        (!Game::Active() && !(om_env && om_env[0] == '1'))) {
+        (is_non_bb && !(om_env && om_env[0] == '1'))) {
         std::puts("Object motion: off (enable in menu or BB_OBJECT_MOTION=1)");
         return;
     }

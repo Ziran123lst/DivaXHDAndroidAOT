@@ -205,7 +205,7 @@ void DecodeHevagUnit(const u8 unit[16], float (&hist)[4], float out28[28], u8& o
             const s32 signed4 = (raw & 8) ? (raw - 16) : raw;
             const float code = static_cast<float>(signed4 * 16) * scale;
             sample = code + h1 * c0 + h2 * c1 + h3 * c2 + h4 * c3;
-            sample = std::clamp(sample, -2.0f, 2.0f);
+            sample = std::clamp(sample, -1.0f, 32767.0f / 32768.0f);
         }
         out28[i] = sample;
         h4 = h3;
@@ -316,8 +316,6 @@ s32 SamplerVoice::AddBlocks(const void* data, u32 blockFlags, u32 numBlocks,
 
     if ((blockFlags & 0x1u) != 0) {
         blocks.clear();
-        std::memset(vagHist, 0, sizeof(vagHist));
-    } else if (blocks.empty()) {
         std::memset(vagHist, 0, sizeof(vagHist));
     }
 
@@ -460,7 +458,7 @@ void SamplerVoice::Render(std::span<float> out, u32 numFrames, u32 systemSampleR
     const double step =
         (static_cast<double>(format.sampleRate) * static_cast<double>(pitch)) / systemSampleRate;
 
-    for (u32 frame = 0; frame < numFrames; ++frame) {
+    auto retireFinishedBlocks = [&]() {
         while (!blocks.empty() && blocks.front().position >= blocks.front().numFrames) {
             auto& finished = blocks.front();
             const double carry = finished.position - finished.numFrames;
@@ -488,6 +486,10 @@ void SamplerVoice::Render(std::span<float> out, u32 numFrames, u32 systemSampleR
                 }
             }
         }
+    };
+
+    for (u32 frame = 0; frame < numFrames; ++frame) {
+        retireFinishedBlocks();
         if (blocks.empty()) {
             break;
         }
@@ -496,10 +498,16 @@ void SamplerVoice::Render(std::span<float> out, u32 numFrames, u32 systemSampleR
         const u32 index = static_cast<u32>(block.position);
         const float fraction = static_cast<float>(block.position - index);
         const bool hasNext = index + 1 < block.numFrames;
+        const SamplerBlock* nextBlock =
+            (!hasNext && blocks.size() > 1 && blocks[1].numFrames > 0) ? &blocks[1] : nullptr;
 
         if (!block.decodedPcm.empty()) {
             const float* cur = block.decodedPcm.data() + static_cast<size_t>(index) * channels;
-            const float* nxt = hasNext ? (cur + channels) : cur;
+            const float* nxt = hasNext
+                                   ? (cur + channels)
+                                   : (nextBlock && !nextBlock->decodedPcm.empty()
+                                          ? nextBlock->decodedPcm.data()
+                                          : cur);
             for (u32 channel = 0; channel < channels; ++channel) {
                 const float first = cur[channel];
                 const float second = nxt[channel];
@@ -512,12 +520,13 @@ void SamplerVoice::Render(std::span<float> out, u32 numFrames, u32 systemSampleR
                 continue;
             }
             const u8* current = block.data + static_cast<size_t>(index) * frameBytes;
+            const u8* nextPtr = hasNext
+                                    ? (current + frameBytes)
+                                    : (nextBlock && nextBlock->data ? nextBlock->data : nullptr);
             for (u32 channel = 0; channel < channels; ++channel) {
                 const float first = ReadWaveformSample(current + channel * sampleBytes, rawType);
                 const float second =
-                    hasNext
-                        ? ReadWaveformSample(current + frameBytes + channel * sampleBytes, rawType)
-                        : first;
+                    nextPtr ? ReadWaveformSample(nextPtr + channel * sampleBytes, rawType) : first;
                 out[static_cast<size_t>(frame) * channels + channel] =
                     first + (second - first) * fraction;
             }
@@ -528,6 +537,10 @@ void SamplerVoice::Render(std::span<float> out, u32 numFrames, u32 systemSampleR
         numDecodedSamples += reached - block.countedFrames;
         block.countedFrames = reached;
     }
+    // Retire blocks that completed on the final sample of this grain immediately so
+    // SystemRender fires the waveform-block callback at the end of THIS grain instead of
+    // waiting until the next grain (which otherwise dropped 256 frames of silence every 512 frames!).
+    retireFinishedBlocks();
 }
 
 } // namespace Libraries::Ngs2

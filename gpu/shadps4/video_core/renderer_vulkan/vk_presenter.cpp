@@ -536,7 +536,8 @@ Frame* Presenter::PrepareFrame(const Libraries::VideoOut::BufferAttributeGroup& 
     // timing) came in bursts: 12.5/25 ms alternation at 80 FPS. 0 turns it off.
     static const u32 frames_ahead = [] {
         const char* env = std::getenv("BB_FRAMES_AHEAD");
-        return env ? u32(std::max(0, std::atoi(env))) : (Game::Active() ? 1u : 2u);
+        const bool is_non_bb = !Game::Active() || Game::Active()->rhythm_60fps;
+        return env ? u32(std::max(0, std::atoi(env))) : (is_non_bb ? 2u : 1u);
     }();
     if (frames_ahead) {
         recent_frame_ticks.push_back(frame->ready_tick);
