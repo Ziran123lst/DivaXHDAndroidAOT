@@ -110,14 +110,15 @@ apksigner sign --ks debug.keystore --ks-pass pass:android \
   DIVA-Launcher-XHD-aligned.apk
 ```
 
-### 2. 存档解锁工具 (`tools/divax_save_unlock.py`)
-默认只写**服装模组与饰品**（已在游戏内验证不影响任务流程）；`--full` 为实验性，会额外写歌曲/任务/云区/菜单标志，实测可能导致无法进入「最初的聲音」。
+### 2. 存档解锁工具 (`tools/divax_save_unlock.py`) 与成品存档 (`saves/`)
+本仓库同时提供**直接可用的实机验证成品存档** [`saves/CUSA02908/savedata0/savefile01`](saves/CUSA02908/savedata0/savefile01)（使用说明见 [`saves/README.md`](saves/README.md)）以及可复现的解锁脚本 `tools/divax_save_unlock.py`。
 
-基于对 CUSA02908 `eboot.bin`（`GetFlag=0x460ee0` / `SetFlag=0x460f20`，ID = 1,000,000 + bit）的逆向分析，直接修改未加密 `LGM0`/`PRM0`/`FLAG` 位图，批量写入：全部服装模组与饰品（拥有/已见）、全部歌曲及四难度、全部云区标志、舞台/房间主题/礼物/插画、主房间 7 项菜单与自由模式标志。
+基于对 CUSA02908 `eboot.bin`（`GetFlag=0x460ee0` / `SetFlag=0x460f20`，ID = 1,000,000 + bit）与解密后 `rom/firstread.bin` (`PRDB`) 的逆向分析，默认安全模式一次性写入以下已实机验证内容（**不触碰 `quests_unlocked`/`quests_selectable` 任务解锁位**）：
+- **自由模式全 30 首歌曲 + 全 4 难度（EASY/NORMAL/HARD/EXTREME）**：除常规歌曲/难度位外，精准写入 `0x48c4a0` 校验所需的 32 个基础曲目槽位完成标记（`FLAG[1955 + slot]`），确保全部 24 首单曲 + 6 首组曲（含终极组曲）立即在自由模式出现。
+- **全 5 大云区 + 最终区**：解锁并开放云区 1~6（`FLAG[21..26]` & `FLAG[29482..29487]`），并置位主房间剧情已看标志（`FLAG[27093..28116]` & `FLAG[29540..29590]`）避免进入房间时触发长过场动画。
+- **100% 服装模组 / 饰品 / 房间道具**：写入全服装模组、全饰品（含 `accessories_used`）、全舞台、全房间样式、全礼物及 `I8` 礼物数量（每项 5 个）；在实机 `記錄 → 綜合記錄` 中均为 **100%**。
 
-> **已知限制（实测）**：主房间菜单（更换样式/礼物等）与云区是否显示，还受**教程进度**控制（提示"完成地區任務「最初的聲音」來獲得服裝模組"），该进度并不只由 FLAG 位决定。
-> 建议流程：先在游戏里正常通关第一个地区任务「最初的聲音」，再运行本工具补全其余内容。
-> 工具**有意不写** `FLAG[26068..29830)`（相册/房间事件区）：全部置 1 会触发连续生日/角色介绍过场。
+> **提示**：对新建存档建议先通关第一个地区任务「最初的聲音」保存一次后再运行本工具（或直接使用 [`saves/CUSA02908/savedata0/savefile01`](saves/CUSA02908/savedata0/savefile01)）。首次进入主界面时会有约 6 个「OK」解锁弹窗，点完保存一次后不再重复出现。如需连同全部地区/事件任务一起解锁，可附加 `--full` 参数。
 
 ```bash
 python3 tools/divax_save_unlock.py /path/to/savedata0/savefile01 --dry-run

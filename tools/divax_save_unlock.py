@@ -26,11 +26,11 @@ from pathlib import Path
 # NOTE: Inverted flags (getter uses `xorb $1, %al`, such as NEW badges at 8841/9041/21259/23259/
 # 24459/24658/25008/25948/29952/46436/20258) are intentionally NOT touched so UI badges stay sane.
 UNLOCK_RANGES: list[tuple[str, int, int]] = [
-    # All Clouds / Areas (Neutral, Cute, Cool, Beauty, Chaos, Final, 1..8)
-    ("clouds_unlocked", 21, 29),              # FLAG[20 + 1..8]      (0x485e90)
-    ("clouds_opened", 29482, 29490),          # FLAG[29481 + 1..8]   (0x485ef0, AET_AREA_OPEN)
+    # All Clouds / Areas (Neutral, Cute, Cool, Beauty, Chaos, Final: 1..6)
+    ("clouds_unlocked", 21, 27),              # FLAG[20 + 1..6]      (0x485e90)
+    ("clouds_opened", 29482, 29488),          # FLAG[29481 + 1..6]   (0x485ef0, AET_AREA_OPEN)
 
-    # All Quests: Area Quests, Special Quests, Medley Quests, Event Quests (1..850)
+    # All Quests: Area Quests, Special Quests, Medley Quests, Event Quests (1..850, opt-in only)
     ("quests_unlocked", 256, 1106),           # FLAG[255 + 1..850]   (0x4738f0)
     ("quests_selectable", 1106, 1956),        # FLAG[1105 + 1..850]  (0x473950, AET_QUEST_LIST01)
 
@@ -48,6 +48,7 @@ UNLOCK_RANGES: list[tuple[str, int, int]] = [
     # All Accessories (饰品, 500 slots: 0..499)
     ("accessories_owned", 22259, 22759),      # FLAG[22259 + 0..499] (0x482700)
     ("accessories_seen", 22759, 23259),       # FLAG[22759 + 0..499] (0x482750, SPR_DRITM_THMB)
+    ("accessories_used", 23759, 24259),       # FLAG[23759 + 0..499] (0x482850, completion check)
 
     # All Stages / Home Room Themes / Presents / Album Illustrations / Titles
     ("stages_unlocked", 24259, 24359),        # FLAG[24259 + 0..99]  (0x471340)
@@ -60,9 +61,10 @@ UNLOCK_RANGES: list[tuple[str, int, int]] = [
     ("titles_unlocked", 25709, 25829),        # FLAG[25708 + 1..120] (0x464d90, AET_SEL_RECORD)
     ("titles_seen", 25829, 25949),            # FLAG[25828 + 1..120] (0x464df0)
 
-    # NOTE: FLAG[26069..29140] (AET_HOME_ALBM_MAIN), FLAG[29490..29589], and FLAG[29590..29749]
-    # control pending Home Room auto-play cutscenes (e.g., Happy Birthday) and MUST NOT be set
-    # to pending, otherwise entering Home Room triggers an unskippable cutscene marathon.
+    # Mark story/cloud-intro Home Room events as already watched so opening Clouds 2..6
+    # does NOT trigger an unskippable cutscene marathon upon entering Home Room.
+    ("events_watched_main", 27093, 28117),    # FLAG[27093..28116]   (watched event flags)
+    ("events_watched_cloud", 29540, 29591),   # FLAG[29540..29590]   (watched cloud-intro flags)
 
     # All 7 Home Room Menu items (地區任務/事件任務/禮物/更換樣式/後台準備/確認親密度/相簿)
     ("home_menu_unlocked", 29830, 29837),     # FLAG[29830 + 0..6]   (0x46a900)
@@ -72,34 +74,55 @@ UNLOCK_RANGES: list[tuple[str, int, int]] = [
     ("freeplay_mode_flag", 29954, 29955),     # FLAG[29954]          (0x46df60)
 ]
 
+# Exact 32 base quest slots (PRDB +0x48, quests 180100..183000 + Final Medley 299900/299901).
+# Free Play visibility (0x48c670 -> 0x48c4a0) requires at least one quest of each song to have
+# FLAG[1955 + qslot] == 1 (0x4739b0). Setting ONLY these 32 bits unlocks all 30 songs (24 regular
+# + 6 medleys) in Free Play WITHOUT touching quests_unlocked (256..1106) or quests_selectable.
+SONG_BASE_QUEST_SLOTS: tuple[int, ...] = (
+    1, 10, 19, 28, 37, 46, 55, 64, 73, 84, 95, 104, 113, 122, 131, 140,
+    149, 158, 167, 176, 185, 194, 203, 212, 221, 230, 239, 248, 257, 266,
+    329, 330,
+)
 
-# Default (safe) groups, verified in-game: quest entry / area flow still works.
-# All other groups are EXPERIMENTAL (--full): the quest/song-chart groups were observed to
-# break entering the first area quest ("最初的聲音"), so they are off by default.
-SAFE_GROUPS = {"modules_owned", "modules_seen", "accessories_owned", "accessories_seen"}
+# Default verified groups: All 30 Free Play songs + 4 diffs, all 5 Clouds + Final Cloud,
+# 100% Modules, 100% Accessories, 100% Room Items/Presents, Stages — quests left untouched.
+SAFE_GROUPS = {
+    "clouds_unlocked", "clouds_opened",
+    "songs_unlocked", "songs_available", "songs_seen", "songs_freeplay", "songs_all_diffs",
+    "freeplay_mode_flag", "freeplay_song_quests",
+    "modules_owned", "modules_seen",
+    "accessories_owned", "accessories_seen", "accessories_used",
+    "stages_unlocked", "stages_seen",
+    "room_themes_owned", "room_themes_seen",
+    "presents_unlocked", "presents_qty",
+    "events_watched_main", "events_watched_cloud",
+    "home_menu_unlocked", "home_menu_seen",
+}
 
 
-def find_flag_chunk(buf: bytes) -> tuple[int, int]:
-    """Locate the `FLAG` section payload inside an `LGM0`/`PRM0` DIVA X HD savefile."""
+def find_chunks(buf: bytes) -> dict[str, tuple[int, int]]:
+    """Locate sections inside an `LGM0`/`PRM0` DIVA X HD savefile."""
     if len(buf) < 0x60 or buf[0:4] != b"LGM0":
         raise ValueError("Invalid savefile: missing LGM0 header")
     if buf[0x20:0x24] != b"PRM0":
         raise ValueError("Invalid savefile: missing PRM0 container at 0x20")
 
+    chunks: dict[str, tuple[int, int]] = {}
     off = 0x40
     while off + 0x20 <= len(buf):
         magic, sec_sz, hdr_sz, _flags, _depth, data_sz = struct.unpack_from("<4sIIIII", buf, off)
         if magic == b"EOFC":
             break
-        if magic == b"FLAG":
-            data_off = off + hdr_sz
-            if data_off + data_sz > len(buf):
-                raise ValueError("FLAG chunk exceeds file size")
-            return data_off, data_sz
+        data_off = off + hdr_sz
+        if data_off + data_sz > len(buf):
+            raise ValueError(f"{magic!r} chunk exceeds file size")
+        chunks[magic.decode("ascii")] = (data_off, data_sz)
         if hdr_sz < 0x20 or sec_sz == 0:
             break
         off += hdr_sz + sec_sz
-    raise ValueError("FLAG chunk not found in savefile")
+    if "FLAG" not in chunks:
+        raise ValueError("FLAG chunk not found in savefile")
+    return chunks
 
 
 def unlock_save(
@@ -109,12 +132,15 @@ def unlock_save(
     mark_quests_cleared: bool = False,
     dry_run: bool = False,
     full: bool = False,
+    groups: set[str] | None = None,
 ) -> dict[str, int]:
     raw = bytearray(save_path.read_bytes())
-    data_off, data_sz = find_flag_chunk(raw)
+    chunks = find_chunks(raw)
+    data_off, data_sz = chunks["FLAG"]
     max_bits = data_sz * 8
 
-    ranges = [r for r in UNLOCK_RANGES if full or r[0] in SAFE_GROUPS]
+    active = groups if groups else (({r[0] for r in UNLOCK_RANGES} | {"freeplay_song_quests", "presents_qty"}) if full else SAFE_GROUPS)
+    ranges = [r for r in UNLOCK_RANGES if r[0] in active]
     if mark_quests_cleared:
         ranges.append(("quests_cleared", 1956, 2806))
 
@@ -132,6 +158,27 @@ def unlock_save(
                 raw[byte_idx] |= mask
                 newly_set += 1
         stats[name] = newly_set
+
+    if "freeplay_song_quests" in active:
+        newly_set = 0
+        for qslot in SONG_BASE_QUEST_SLOTS:
+            bit = 1955 + qslot
+            byte_idx = data_off + (bit >> 3)
+            mask = 1 << (bit & 7)
+            if not (raw[byte_idx] & mask):
+                raw[byte_idx] |= mask
+                newly_set += 1
+        stats["freeplay_song_quests"] = newly_set
+
+    if "presents_qty" in active and "I8  " in chunks:
+        i8_off, i8_sz = chunks["I8  "]
+        filled = 0
+        for pid in range(1, 251):
+            idx = i8_off + 2392 + pid
+            if idx < i8_off + i8_sz and raw[idx] == 0:
+                raw[idx] = 5
+                filled += 1
+        stats["presents_qty_i8"] = filled
 
     after_bits = sum(bin(b).count("1") for b in raw[data_off : data_off + data_sz])
 
@@ -166,6 +213,7 @@ def main() -> int:
         help="Also mark all quests as cleared (default: keep uncleared so they remain playable)",
     )
     parser.add_argument("--full", action="store_true", help="EXPERIMENTAL: also write quest/song/cloud/menu flags (can break quest entry)")
+    parser.add_argument("--groups", default="", help="comma-separated group names to write (overrides default), e.g. songs_unlocked,songs_all_diffs")
     parser.add_argument("--dry-run", action="store_true", help="Inspect changes without writing")
     args = parser.parse_args()
 
@@ -179,6 +227,7 @@ def main() -> int:
         mark_quests_cleared=args.mark_quests_cleared,
         dry_run=args.dry_run,
         full=args.full,
+        groups=set(filter(None, args.groups.split(","))) or None,
     )
     before = stats.pop("_before_total_bits")
     after = stats.pop("_after_total_bits")
