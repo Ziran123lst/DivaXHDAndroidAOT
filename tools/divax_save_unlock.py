@@ -85,9 +85,10 @@ SONG_BASE_QUEST_SLOTS: tuple[int, ...] = (
 )
 
 # Default verified groups: All 30 Free Play songs + 4 diffs, all 5 Clouds + Final Cloud,
+# story_progress >= 20100 (unlocks 5-area Area Select wheel & Home menu),
 # 100% Modules, 100% Accessories, 100% Room Items/Presents, Stages — quests left untouched.
 SAFE_GROUPS = {
-    "clouds_unlocked", "clouds_opened",
+    "clouds_unlocked", "clouds_opened", "story_progress",
     "songs_unlocked", "songs_available", "songs_seen", "songs_freeplay", "songs_all_diffs",
     "freeplay_mode_flag", "freeplay_song_quests",
     "modules_owned", "modules_seen",
@@ -139,7 +140,7 @@ def unlock_save(
     data_off, data_sz = chunks["FLAG"]
     max_bits = data_sz * 8
 
-    active = groups if groups else (({r[0] for r in UNLOCK_RANGES} | {"freeplay_song_quests", "presents_qty"}) if full else SAFE_GROUPS)
+    active = groups if groups else (({r[0] for r in UNLOCK_RANGES} | {"freeplay_song_quests", "presents_qty", "story_progress"}) if full else SAFE_GROUPS)
     ranges = [r for r in UNLOCK_RANGES if r[0] in active]
     if mark_quests_cleared:
         ranges.append(("quests_cleared", 1956, 2806))
@@ -179,6 +180,18 @@ def unlock_save(
                 raw[idx] = 5
                 filled += 1
         stats["presents_qty_i8"] = filled
+
+    # Story progression counter I32[11] (ID 0x2191cb = 2,200,011, checked via 0xa5eb0 -> 0x465420).
+    # Area Select wheel (0x105972) computes `areas = 1 + (I32[11] >= 20000) * 4`: below 20000 it
+    # hard-locks the wheel to 1 area (Neutral only) even if all clouds_opened FLAG bits are set!
+    # Raising to 20100 unlocks all 5 areas (Neutral/Cute/Cool/Beauty/Chaos) + all 7 Home menu items.
+    if "story_progress" in active and "I32 " in chunks:
+        i32_off, i32_sz = chunks["I32 "]
+        if 12 * 4 <= i32_sz:
+            cur_prog = struct.unpack_from("<i", raw, i32_off + 11 * 4)[0]
+            if cur_prog < 20100:
+                struct.pack_into("<i", raw, i32_off + 11 * 4, 20100)
+                stats["story_progress_i32_11"] = 20100
 
     after_bits = sum(bin(b).count("1") for b in raw[data_off : data_off + data_sz])
 
