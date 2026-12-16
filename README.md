@@ -17,7 +17,8 @@
 | **帧率性能（Adreno + Turnip）** | ✅ 已优化 | 默认开启 720p 显示输出与预设 3 场景/阴影/模糊金字塔 UBWC 对齐缩放、大核绑核、`BB_FAST_CLEAR_CS=1`、异步管线与提交管线：**主房间与菜单稳定 60.0 FPS，实时 3D 舞台 PV（330~410 draws）平均 56~60 FPS** |
 | **NGS2 音频与人声同步** | ✅ 已完成 | 彻底修复 3 大根因：① 流式 Ogg 块退休机制（消除 62.5 Hz 周期静音空洞）；② `Submixer`/`Reverb` 机架与 Mastering Voice 1 (`buffers[1]`) BGM 总线浮点混音（实时 PV 人声与 SFX 采样级同步）；③ `VAGp` 头部 `+0x1e` 立体声声道解析（修复全部 1,359 个 `.farc` 立体声 `.vag` 音效爆音）；④ 阻塞式 DAC 节拍 FIFO 输出 |
 | **视频解码 (`sceVideodec2`)** | ✅ 已完成 | `src/runtime_videodec2.c` 适配 Android 端 H.264/AVC 视频解码与帧队列同步 |
-| **PS4 本地存档 (`sceSaveData`)** | ✅ 已完成 | `src/runtime_services.c` 支持 `user/savedata/1/CUSA02908/savedata0/savefile01` 真实挂载与读写持久化，并附带 `tools/divax_save_unlock.py` 存档解锁工具 |
+| **PS4 本地存档 (`sceSaveData`)** | ✅ 已完成 | `src/runtime_services.c` 支持 `user/savedata/1/CUSA02908/savedata0/savefile01` 真实挂载与读写持久化，附带 `tools/divax_save_unlock.py` 与已验证成品存档 `saves/` |
+| **原生 DLC 挂载 (`libSceAppContent`)** | ✅ 已完成 | `src/runtime_content.c` + `src/runtime_file.c` 实现 `sceAppContentAddcontMount` / `sceAppContentAddcontUnmount`（`MAX_MOUNTS=96`），自动跨区挂载 `<user>/addcont/<title_id>/PJDX*` 全部 20 个美/日/亚版 DLC（含 *Sharing The World*、*Hand in Hand*、雪未来与亚种服装包等） |
 | **Android APK 打包与对齐** | ✅ 已完成 | `tools/android/repack_align_apk.py` 支持 4096 字节页对齐重打包所有未压缩 `.so` 与 4 字节对齐 `resources.arsc`，满足 Android 12+/14+ `extractNativeLibs=false` 要求 |
 
 ---

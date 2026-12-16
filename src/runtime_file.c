@@ -19,7 +19,7 @@
 #include <sys/stat.h>
 #define ERR(n) ((int32_t)(UINT32_C(0x80020000)|(n)))
 #define MAX_FILES 1024
-#define MAX_MOUNTS 16
+#define MAX_MOUNTS 96
 
 typedef struct { int64_t sec, nsec; } GuestTimespec;
 typedef struct {
@@ -227,7 +227,8 @@ static int game_path(const char *p) {
     if (!p || !*p) return 0;
     if (*p!='/') return 1;
     return (!strncmp(p,"/app0",5) && (!p[5] || p[5]=='/')) ||
-           (!strncmp(p,"/hostapp",8) && (!p[8] || p[8]=='/'));
+           (!strncmp(p,"/hostapp",8) && (!p[8] || p[8]=='/')) ||
+           (!strncmp(p,"/addcont",8));
 }
 /* Saves (/savedataN): see File. The copy starts as the old file unless the open truncates. */
 static unsigned temp_serial;

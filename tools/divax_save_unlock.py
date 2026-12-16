@@ -74,14 +74,15 @@ UNLOCK_RANGES: list[tuple[str, int, int]] = [
     ("freeplay_mode_flag", 29954, 29955),     # FLAG[29954]          (0x46df60)
 ]
 
-# Exact 32 base quest slots (PRDB +0x48, quests 180100..183000 + Final Medley 299900/299901).
+# Exact 34 base quest slots (PRDB +0x48: 30 base songs 180100..183000 + Final Medley 299900/299901
+# + DLC songs Sharing The World 183100 [slot 332] & Hand in Hand 183200 [slot 341]).
 # Free Play visibility (0x48c670 -> 0x48c4a0) requires at least one quest of each song to have
-# FLAG[1955 + qslot] == 1 (0x4739b0). Setting ONLY these 32 bits unlocks all 30 songs (24 regular
-# + 6 medleys) in Free Play WITHOUT touching quests_unlocked (256..1106) or quests_selectable.
+# FLAG[1955 + qslot] == 1 (0x4739b0). Setting ONLY these 34 bits unlocks all 30 base songs +
+# 2 DLC songs in Free Play WITHOUT touching quests_unlocked (256..1106) or quests_selectable.
 SONG_BASE_QUEST_SLOTS: tuple[int, ...] = (
     1, 10, 19, 28, 37, 46, 55, 64, 73, 84, 95, 104, 113, 122, 131, 140,
     149, 158, 167, 176, 185, 194, 203, 212, 221, 230, 239, 248, 257, 266,
-    329, 330,
+    329, 330, 332, 341,
 )
 
 # Default verified groups: All 30 Free Play songs + 4 diffs, all 5 Clouds + Final Cloud,
